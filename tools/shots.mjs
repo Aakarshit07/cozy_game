@@ -14,6 +14,8 @@ export const VIEWS = {
   portrait: [0.42, [0.75, 1.6, -1.15], [0, 1.4, 0], 0], walk: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.37], run: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.5, 'run'],
   chop: [0.42, [2.6, 1.5, 1.6], [0, 1, 0.4], 0, 'chop'], carry: [0.42, [-2, 1.6, 2.6], [0, 0.95, 0], 0.9, 'carry'], wall: [0.42, [0, 0, 0], [0, 0, 0], 0, 'wall'], eaves: [0.42, [0, 0, 0], [0, 0, 0], 0, 'eaves'],
   grass: [0.42, [8, 1.1, 14], [2, 0.2, 9]], hearth: [0.44, [10, 6, -20], [20, 6, -36]], face: [0.45, [4.4, 1.6, 14.6], [1.5, 0.95, 12]],
+  pondlow: [0.4, [-9.5, 0.6, -14], [-21, -0.3, -26]], pondhigh: [0.5, [-8, 15, -8], [-20.5, -1, -24.5]], pondsunset: [0.725, [-31, 2.4, -32], [-18, -0.4, -23]], pondnight: [0.93, [-31, 2.6, -17.5], [-16, -0.2, -25.5]],
+  pondasleep: [0.4, [-6, 4, -9], [-20, -0.6, -24], null, 'asleep'], shore: [0.44, [-11.6, 0.9, -16.6], [-15.2, -0.7, -20.4]], pondfar: [0.4, [2, 9, 2], [-14, 0, -20]], toes: [0.42, [0, 0, 0], [0, 0, 0], 0, 'toes'], mirror: [0.44, [-19.5, 1.7, -25.5], [-13.6, -0.3, -18.6], 0, 'mirror'],
 }
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } })
@@ -72,7 +74,7 @@ if (which === 'play') {
   console.log(JSON.stringify(await p.evaluate(() => window.game.state())))
 } else for (const n of which.split(',')) {
   const [t, eye, at, walk, pose] = VIEWS[n]
-  await open('?lit&time=' + t)
+  await open((pose === 'asleep' ? '?time=' : '?lit&time=') + t)
   console.log(n, await p.evaluate(([e, l, walk, pose]) => {
     const g = window.game, q = g.player.pos
     g.run(1.2)
@@ -80,6 +82,8 @@ if (which === 'play') {
     if (pose === 'run') dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft' }))
     if (pose === 'chop') { g.player.swing = 1; for (let i = 0; i < 9; i++) { g.t += 1 / 30; g.step(1 / 30, g.t) } }
     if (pose === 'wall' || pose === 'eaves') { document.getElementById('play').click(); pose === 'wall' ? q.set(-4.6, 0, 8.6) : q.set(-4.25, 0, 6.9); g.cam(Math.PI + 0.5, 0.4, 9); g.run(2); g.draw(); return 'game camera, ' + g.camera.position.distanceTo(q).toFixed(1) + ' m away' }
+    if (pose === 'mirror') { q.set(-13.4, 0, -18.4); g.run(0.6); g.view(e, l); g.draw(); return 'the player seen from across the water' }
+    if (pose === 'toes') { document.getElementById('play').click(); q.set(-12.2, 0, -17); g.cam(0.75, 0.32, 6); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); g.run(2.2); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' })); g.run(0.5); g.renderer.info.autoReset = false; g.renderer.info.reset(); g.draw(); return `player at ${q.x.toFixed(2)}, ${q.z.toFixed(2)}: ${g.renderer.info.render.triangles} triangles, ${g.renderer.info.render.calls} calls` }
     if (walk) { document.getElementById('play').click(); g.cam(0, 0.4, 9); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); g.run(walk) }
     if (walk !== null) { e = [e[0] + q.x, e[1] + q.y, e[2] + q.z]; l = [l[0] + q.x, l[1] + q.y, l[2] + q.z] }
     g.view(e, l)

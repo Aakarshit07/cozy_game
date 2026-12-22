@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { misty, softLeaf } from './mist'
-import { HEARTH, PLAY, POND, groundColor, height, inYard, isShore, noise, pathDistance, rng, toYard } from './terrain'
+import { HEARTH, PLAY, groundColor, height, inYard, isShore, noise, pathDistance, rng, toYard } from './terrain'
 
 const SPAN = 136 // metres covered by the baked ground maps
 
@@ -16,7 +16,7 @@ function bake() {
     const y = toYard(x, z)
     let tall = 0.62 + noise(x * 2.1 + 9, z * 2.1) * 0.35 + (r() - 0.5) * 0.1
     if (inYard(x, z)) tall *= 0.62
-    if (isShore(x, z) || Math.hypot(x - POND.x, z - POND.z) < POND.r) tall = 0
+    if (isShore(x, z)) tall = 0
     if (Math.abs(y.x) < 3.35 && Math.abs(y.z) < 2.45) tall = 0
     if (Math.abs(y.x + 4.9) < 1.9 && Math.abs(y.z - 5.2) < 1.7) tall = 0
     if (Math.hypot(x - HEARTH.x, z - HEARTH.z) < 3.6) tall = 0

@@ -3,7 +3,7 @@ import '@fontsource/alegreya/latin-500.css'
 import '@fontsource/alegreya/latin-700.css'
 import './style.css'
 import { mist, lambert } from './world/mist'
-import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, height, fromYard, makeTerrain, pathDistance } from './world/terrain'
+import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, WATER_Y, height, fromYard, makeTerrain, pathDistance } from './world/terrain'
 import { Sky } from './world/sky'
 import { makeGrass } from './world/grass'
 import { makeLook } from './game/look'
@@ -11,7 +11,8 @@ import { makeChoppable, makeFlowers, makeTrees, makeWaterside } from './world/pl
 import { GLOW, makeHearth } from './world/buildings'
 import { makeCottage } from './world/cottage'
 import { GATE, makeYard } from './world/yard'
-import { makeBirds, makeCat, makeDucks } from './world/critters'
+import { makeBirds, makeCat } from './world/critters'
+import { makePond } from './world/pond'
 import { Player } from './game/player'
 import { Input } from './game/input'
 import { Sound } from './game/audio'
@@ -36,18 +37,19 @@ const camera = new THREE.PerspectiveCamera(36, 1, 0.3, 600)
 
 const sky = new Sky()
 const cottage = makeCottage()
-const yard = makeYard(cottage.lampGlass), cat = makeCat(), birds = makeBirds(), ducks = makeDucks()
+const yard = makeYard(cottage.lampGlass), cat = makeCat(), birds = makeBirds(), pond = makePond()
 const hearth = makeHearth(HEARTH.x, HEARTH.z)
 const farHearth = makeHearth(FAR_HEARTH.x, FAR_HEARTH.z)
 farHearth.group.scale.setScalar(2.4) // a landmark you can read from across the valley
 const trees = makeTrees(), grass = makeGrass()
 const chops = [makeChoppable(10.4, 1.5, 61), makeChoppable(4.2, -8.5, 62)]
-scene.add(sky.group, makeTerrain(), grass.group, makeFlowers(), makeWaterside(), trees.group, cottage.group, yard.group, cat.group, birds.group, ducks.group, hearth.group, farHearth.group, ...chops.map((c) => c.group))
+scene.add(sky.group, makeTerrain(), grass.group, makeFlowers(), makeWaterside(), trees.group, cottage.group, yard.group, cat.group, birds.group, pond.group, hearth.group, farHearth.group, ...chops.map((c) => c.group))
 
 const player = new Player()
 scene.add(player.group)
 const sparks = new Particles(500, true), dust = new Particles(300, false)
 scene.add(sparks.points, dust.points)
+pond.mirrors(scene, sky, trees.group)
 const solids = [...trees.solids, ...yard.solids, { x: HEARTH.x, z: HEARTH.z, r: 3.2 }]
 /** Each stretch of fence, as one circle that slides along it to stay beside the player. No gaps to slip through. */
 const rails = yard.rails.map((l) => ({ ...l, x: 0, z: 0, r: 0.2 }))
@@ -208,7 +210,7 @@ function ambient(time: number) {
   const pos = flyGeo.attributes.position as THREE.BufferAttribute
   flies.forEach((f, i) => {
     const x = f.x + Math.sin(time * 0.4 + f.p) * 1.6, z = f.z + Math.cos(time * 0.33 + f.p * 2) * 1.6
-    pos.setXYZ(i, x, height(x, z) + 0.8 + Math.sin(time * 0.7 + f.p * 3) * 0.5, z)
+    pos.setXYZ(i, x, Math.max(height(x, z), WATER_Y) + 0.8 + Math.sin(time * 0.7 + f.p * 3) * 0.5, z)
   })
   pos.needsUpdate = true
   flyMat.opacity = sky.night * wake * (0.75 + Math.sin(time * 2) * 0.2)
@@ -308,10 +310,15 @@ function moveCamera(dt: number, time: number, snap = false) {
 let quality = 1, simple = false
 const { composer, focus } = makeLook(renderer, scene, camera)
 /** The lens effects are the first thing to go on a computer that struggles. */
-const draw = () => (quality > 0.8 && !simple ? composer.render() : renderer.render(scene, camera))
+const draw = () => {
+  pond.reflect(renderer, scene, camera)
+  if (quality > 0.8 && !simple) composer.render()
+  else renderer.render(scene, camera)
+}
 function setDetail(low: boolean) {
   simple = low
   grass.density(low ? 0.5 : 1)
+  pond.water.setLow(low)
   const size = low ? 1024 : 2048, shadow = sky.sun.shadow
   if (shadow.mapSize.x !== size) {
     shadow.mapSize.set(size, size)
@@ -442,7 +449,6 @@ function step(dt: number, time: number) {
   cottage.update(wake, sky.night)
   yard.update(wake, sky.night)
   cat.update(dt, time, player.pos.x, player.pos.z)
-  ducks.update(time, wake > 0.8)
   if (birds.update(dt, time, player.pos, wake > 0.95, sky.night)) sound.flutter()
 
   ambient(time)
@@ -454,7 +460,8 @@ function step(dt: number, time: number) {
   focus.value = camera.position.distanceTo(stage === 'waking' ? hearth.group.position : player.pos)
   sky.update(clock, wake, stage === 'waking' ? tmp.set(HEARTH.x - 4, 0, HEARTH.z + 14) : stage === 'title' ? tmp.set(0, 0, 0) : player.pos, camera.position)
   const fireNear = lit ? Math.max(0, 1 - Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) / 18) : 0
-  sound.update(time, wake, fireNear, sky.night)
+  pond.update(dt, time, player, wake, sky)
+  sound.update(time, wake, fireNear, sky.night, pond.nearness(player.pos))
 }
 
 resize()
@@ -466,7 +473,7 @@ if (debug.has('lit')) {
 }
 let last = performance.now(), time = 0
 moveCamera(0, 0, true)
-if (import.meta.env.DEV) Object.assign(window, { game: { watchSpeed, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { pond, watchSpeed, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - last) / 1000)
   watchSpeed((now - last) / 1000)

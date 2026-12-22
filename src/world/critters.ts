@@ -1,6 +1,8 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { float } from '../../engine/water/index.ts'
 import { plain } from './mist'
-import { PLAY, POND, WATER_Y, fromYard, height, isShore, pathDistance, COTTAGE } from './terrain'
+import { PLAY, POND, WATER_Y, fromYard, height, pathDistance, shoreDistance, COTTAGE } from './terrain'
 
 const part = (p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => {
   const o = new THREE.Mesh(g, m)
@@ -64,7 +66,7 @@ export function makeBirds() {
   const spot = () => {
     for (;;) {
       const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * (PLAY.r - 8), x = PLAY.x + Math.cos(a) * d, z = PLAY.z + Math.sin(a) * d
-      if (!isShore(x, z) && Math.hypot(x - POND.x, z - POND.z) > POND.r && Math.hypot(x - COTTAGE.x, z - COTTAGE.z) > 9 && pathDistance(x, z) < 9) return new THREE.Vector3(x, height(x, z), z)
+      if (shoreDistance(x, z) > 1 && Math.hypot(x - COTTAGE.x, z - COTTAGE.z) > 9 && pathDistance(x, z) < 9) return new THREE.Vector3(x, height(x, z), z)
     }
   }
   const birds = Array.from({ length: 12 }, (_, i) => {
@@ -114,31 +116,65 @@ export function makeBirds() {
   }
 }
 
-export function makeDucks() {
-  const group = new THREE.Group()
+/** One duck as a single painted shape, so a whole family costs four draws. */
+function duck(coat: string, cheek: string) {
+  const parts: THREE.BufferGeometry[] = [], c = new THREE.Color()
+  const add = (g: THREE.BufferGeometry, color: string, x: number, y: number, z: number) => {
+    g.translate(x, y, z).deleteAttribute('uv')
+    c.set(color)
+    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => [c.r, c.g, c.b]).flat(), 3))
+    parts.push(g)
+  }
+  add(ball(0.2, 0.85, 0.65, 1.25), coat, 0, 0.08, 0)
+  add(ball(0.115), coat, 0, 0.32, 0.17)
+  add(ball(0.075, 0.8, 1.4, 0.8), coat, 0, 0.2, 0.15)
+  add(ball(0.05, 1, 0.4, 1.3), '#f09a3a', 0, 0.3, 0.29)
+  add(new THREE.ConeGeometry(0.07, 0.14, 8).rotateX(-1), coat, 0, 0.16, -0.25)
+  for (const s of [-1, 1]) {
+    add(ball(0.013), '#33241d', s * 0.07, 0.35, 0.26)
+    add(ball(0.13, 0.3, 0.6, 1.15), cheek, s * 0.15, 0.12, -0.02)
+  }
+  return mergeGeometries(parts)
+}
+
+/** A mother and her ducklings, who swim round the pond in a line. `ring` marks the water where they pass. */
+export function makeDucks(ring: (x: number, z: number, strength: number) => void) {
+  const group = new THREE.Group(), coat = plain({ vertexColors: true })
+  const big = duck('#fff6e6', '#f0e2cc'), small = duck('#ffd976', '#f5c75c')
   const ducks = [0, 1, 2, 3].map((i) => {
-    const g = new THREE.Group(), big = i === 0, coat = plain({ color: big ? '#fff6e6' : '#ffd976' }), beak = plain({ color: '#f09a3a' }), eye = plain({ color: '#33241d' })
-    part(g, ball(0.2, 0.85, 0.65, 1.25), coat, 0, 0.08, 0)
-    part(g, ball(0.115), coat, 0, 0.32, 0.17)
-    part(g, ball(0.075, 0.8, 1.4, 0.8), coat, 0, 0.2, 0.15)
-    part(g, ball(0.05, 1, 0.4, 1.3), beak, 0, 0.3, 0.29)
-    part(g, new THREE.ConeGeometry(0.07, 0.14, 8).rotateX(-1), coat, 0, 0.16, -0.25)
-    for (const s of [-1, 1]) {
-      part(g, ball(0.013), eye, s * 0.07, 0.35, 0.26)
-      part(g, ball(0.13, 0.3, 0.6, 1.15), coat, s * 0.15, 0.12, -0.02)
-    }
-    g.scale.setScalar(big ? 1.35 : 0.7)
-    group.add(g)
-    return g
+    const m = new THREE.Mesh(i ? small : big, coat)
+    m.scale.setScalar(i ? 0.7 : 1.35)
+    m.castShadow = true
+    group.add(m)
+    return { m, next: i * 0.7 }
   })
+  // how far out they may swim in each direction: well clear of the reeds, evened out into one smooth loop
+  const N = 48, room = Array.from({ length: N }, (_, i) => {
+    const a = (i / N) * Math.PI * 2
+    let d = 0.5
+    while (d < POND.r && shoreDistance(POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d) < -1.7) d += 0.05
+    return d
+  })
+  const loop = room.map((_, i) => { let s = 0; for (let k = -4; k <= 4; k++) s += room[(i + k + N) % N]; return Math.min(room[i], s / 9) * 0.9 })
+  const at = (a: number, out: THREE.Vector3) => {
+    const t = ((((a / (Math.PI * 2)) % 1) + 1) % 1) * N, i = Math.floor(t), f = t - i, d = loop[i % N] * (1 - f) + loop[(i + 1) % N] * f
+    return out.set(POND.x + Math.cos(a) * d, WATER_Y - 0.02, POND.z + Math.sin(a) * d)
+  }
+  const ahead = new THREE.Vector3()
   return {
     group,
-    update(time: number, awake: boolean) {
+    update(dt: number, time: number, awake: boolean) {
       group.visible = awake
+      if (!awake) return
       ducks.forEach((d, i) => {
-        const a = time * 0.09 - i * 0.17, r = 4.4 + Math.sin(a * 2.3) * 1.3
-        d.position.set(POND.x + Math.cos(a) * r, WATER_Y - 0.02 + Math.sin(time * 1.8 + i * 2) * 0.02, POND.z + Math.sin(a) * r)
-        d.rotation.y = -a
+        const a = time * 0.085 - i * 0.19, p = at(a, d.m.position), f = float(p.x, p.z, time)
+        at(a + 0.12, ahead)
+        d.m.rotation.set(f.leanX * 0.06, Math.atan2(ahead.x - p.x, ahead.z - p.z), f.leanZ * 0.06)
+        p.y += f.y * 0.018
+        if ((d.next -= dt) < 0) {
+          ring(p.x, p.z, i ? 0.22 : 0.5)
+          d.next = i ? 2.4 : 1.3
+        }
       })
     },
   }

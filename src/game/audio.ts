@@ -5,6 +5,7 @@ export class Sound {
   private wind!: GainNode
   private windTone!: BiquadFilterNode
   private fire!: GainNode
+  private lap!: GainNode
   private music!: GainNode
   private noise!: AudioBuffer
   private nextBird = 0
@@ -42,6 +43,7 @@ export class Sound {
     this.wind = w.g
     this.windTone = w.fl
     this.fire = loop('lowpass', 420, 0.3).g
+    this.lap = loop('bandpass', 520, 0.9).g
     this.music = c.createGain()
     this.music.gain.value = 0
     // a gentle echo gives the music and birds a sense of open air
@@ -131,13 +133,16 @@ export class Sound {
     this.music.gain.setTargetAtTime(0.9, t, 0.2)
   }
 
-  /** Called every frame. `near` is how close the player is to a burning fire, 0..1. */
-  update(time: number, awake: number, near: number, night: number) {
+  /** Called every frame. `near` is how close the player is to a burning fire, `shore` how close to the pond, both 0..1. */
+  update(time: number, awake: number, near: number, night: number, shore = 0) {
     if (!this.ctx) return
     const c = this.ctx, t = c.currentTime
     this.wind.gain.setTargetAtTime(0.17 - awake * 0.115 + Math.sin(time * 0.31) * 0.025, t, 0.6)
     this.windTone.frequency.setTargetAtTime(280 + Math.sin(time * 0.23) * 90 + awake * 160, t, 0.8)
     this.fire.gain.setTargetAtTime(near * 0.17, t, 0.3)
+    // small waves: two slow swells that never quite repeat, silent while the pond sleeps
+    const swell = Math.max(0, Math.sin(time * 1.5)) ** 2 * 0.7 + Math.max(0, Math.sin(time * 1.07 + 2)) ** 3
+    this.lap.gain.setTargetAtTime(shore * shore * awake * (0.008 + swell * 0.05), t, 0.12)
     if (near > 0.05 && time > this.nextCrackle) {
       this.burst(1800 + Math.random() * 2600, 0.025, near * (0.1 + Math.random() * 0.2), undefined, 'bandpass', 3)
       this.nextCrackle = time + 0.05 + Math.random() * 0.3
