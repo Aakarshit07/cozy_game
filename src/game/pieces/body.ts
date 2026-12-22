@@ -4,7 +4,7 @@ import { KNIT, LEATHER, LINEN, METAL, SKIN, SOLE, TWILL, ball, cord, lock, loft,
 import type { Bolts, Make } from '../clothes'
 
 const BELT = '#6a4c35', DARK = '#46352a', BRASS = '#c7a25c'
-const SKIRT: Finish = { ...LINEN, move: 'skirt', sway: (p) => THREE.MathUtils.smoothstep(p.y, 0.72, 0.56) === 1 ? 0 : 1 - THREE.MathUtils.smoothstep(p.y, 0.56, 0.72) }
+const SKIRT: Finish = { ...LINEN, move: 'skirt', layer: 1, sway: (p) => THREE.MathUtils.smoothstep(p.y, 0.72, 0.56) === 1 ? 0 : 1 - THREE.MathUtils.smoothstep(p.y, 0.56, 0.72) }
 const both = (f: (s: number, i: number) => void) => [-1, 1].forEach(f)
 const wide = (w: (a: number, t: number) => number): Shape => (p, a, t) => { const k = w(a, t); p.x *= k; p.z *= k }
 
@@ -71,11 +71,11 @@ export const dress: Make = (bolts, { dyes: [c, apron], skin }) => {
   // an apron tied behind
   const over: Ring[] = [[0.81, 0.15, 0.124], [0.74, 0.181, 0.158], [0.6, 0.221, 0.202], [0.43, 0.262, 0.243]]
   const panel = loft(over, (p, a, t) => { cut(p, a, t); p.z *= 1.015; p.y += (1 - Math.cos(a)) * 0.06 * t }, 30, 6, (t) => -0.85 - t * 0.1)
-  body.add(panel, apron, SKIRT)
+  body.add(panel, apron, { ...SKIRT, layer: 1.6 })
   body.add(loft([[0.835, 0.15, 0.12], [0.822, 0.158, 0.129], [0.79, 0.16, 0.131], [0.78, 0.155, 0.126]], undefined, 40, 3), apron, LINEN)
   both((s, i) => {
     body.add(lock([[0, 0.81, -0.14], [s * 0.04, 0.845, -0.165], [s * 0.085, 0.82, -0.155], [s * 0.05, 0.785, -0.16], [0, 0.808, -0.148]], 0.017, 0.006, () => 0.9, [0, 0.81, 0]), apron, LINEN)
-    body.add(lock([[0, 0.8, -0.145], [s * 0.025, 0.7, -0.19], [s * 0.05, 0.58, -0.235]], 0.022, 0.004, (t) => 0.6 + t * 0.4, [0, 0.7, 0]), apron, SKIRT)
+    body.add(lock([[0, 0.8, -0.145], [s * 0.025, 0.7, -0.19], [s * 0.05, 0.58, -0.235]], 0.022, 0.004, (t) => 0.6 + t * 0.4, [0, 0.7, 0]), apron, { ...SKIRT, layer: 1.6 })
     // full to the elbow, then a bare arm
     arms[i].add(loft([[0.05, 0.004, 0.004], [0.04, 0.034, 0.036], [0.0, 0.058, 0.062], [-0.1, 0.07, 0.074], [-0.145, 0.064, 0.067, 0.004], [-0.168, 0.046, 0.048, 0.006]], (p, a, t) => { const w = 1 + Math.sin(a * 9) * 0.05 * Math.sin(t * Math.PI); p.x *= w; p.z *= w; p.x += s * 0.016 * t }, 45), c, LINEN)
     arms[i].add(loft([[-0.155, 0.046, 0.048, 0.006], [-0.163, 0.051, 0.053, 0.006], [-0.18, 0.047, 0.049, 0.007]], undefined, 24, 2), apron, LINEN, [s * 0.017, 0, 0])
@@ -118,7 +118,7 @@ export const cloak: Make = ({ body }, { dyes: [c, lining] }) => {
 export const waistcoat: Make = ({ body }, { dyes: [c, trim] }) => { // quilted wool, open at the front
   const gap = (t: number) => 0.2 + Math.abs(t - 0.45) * 0.42
   const quilt: Shape = (p, a, t) => { const w = 1 + 0.02 * Math.sqrt(Math.abs(Math.sin(a * 7 + t * 15) * Math.sin(a * 7 - t * 15))) + t * t * Math.sin(a * 5) * 0.02; p.x *= w; p.z *= w }
-  const way: Finish = { ...KNIT, move: 'skirt', sway: SKIRT.sway }
+  const way: Finish = { ...KNIT, move: 'skirt', layer: 2.4, sway: SKIRT.sway }
   body.add(loft(OUTLINE.waistcoat, quilt, 84, 6, gap), c, way)
   const rings = OUTLINE.waistcoat, side = (s: number) => Array.from({ length: 16 }, (_, i): P3 => {
     const t = i / 15, j = t * (rings.length - 1), n = Math.min(rings.length - 2, j | 0), f = j - n, a = s * gap(t), k = 1.012

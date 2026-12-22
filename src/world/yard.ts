@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { lambert, misty, softLeaf } from './mist'
+import { lambert, misty } from './mist'
 import { COTTAGE, fromYard, height, rng } from './terrain'
 import { Bits, box, mesh, pick } from './bits'
-import { bloomMat, leafGeometry, roseGeometry } from './cottage'
+import { bloomMat, roseGeometry } from './cottage'
 import { sprigCard, sprigMaterial } from './leaves'
 import type { Circle } from './plants'
 
@@ -18,7 +18,7 @@ export function makeYard(lampGlass: THREE.Material) {
   const solid = (x: number, z: number, rad: number) => solids.push({ ...fromYard(x, z), r: rad })
   const wood = lambert({ color: '#a37c54' }), dark = lambert({ color: '#7a5c42' }), iron = lambert({ color: '#55565a' }), clay = lambert({ color: '#c0714e' })
   const planks = new Bits(box(1, 1, 1, 0.14, 1), lambert({})), stones = new Bits(new THREE.IcosahedronGeometry(0.5, 2), lambert({}))
-  const leaves = new Bits(sprigCard(0.28), sprigMaterial('ivy')), veg = new Bits(leafGeometry(), softLeaf(misty(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })), 'yardleaf'))
+  const leaves = new Bits(sprigCard(0.28), sprigMaterial('ivy'))
   const roses = new Bits(roseGeometry(), bloomMat())
   const rock = (x: number, z: number, s: [number, number, number], dy = 0) => stones.add([x, y(x, z) + dy, z], [0, r() * 6.28, 0], s, pick(r, ['#c9b592', '#b9a9a4', '#c4ae82', '#aba0aa']), 0.92 + r() * 0.16)
 
@@ -81,44 +81,9 @@ export function makeYard(lampGlass: THREE.Material) {
     rock(x, z, [0.62 + r() * 0.16, 0.1, 0.5 + r() * 0.12], 0.0)
   }
 
-  // ── vegetable patch
-  const soil = lambert({ color: '#7a6452' }), bx = -4.9, bz = 5.2
-  for (let row = 0; row < 3; row++) {
-    const z = bz - 1.05 + row * 1.02
-    const m = mesh(new THREE.CapsuleGeometry(0.31, 2.7, 6, 14).rotateZ(Math.PI / 2).scale(1, 0.5, 1), soil, bx, y(bx, z) + 0.02, z)
-    g.add(m)
-    for (let i = 0; i < 6; i++) {
-      const x = bx - 1.3 + i * 0.52, gy = y(x, z) + 0.17
-      if (row === 0) { // cabbages
-        for (let k = 0; k < 15; k++) {
-          const a = k * 2.4, d = 0.03 + k * 0.0095, up = 1.5 - k * 0.085
-          const n = new THREE.Vector3(Math.cos(a), up, Math.sin(a)).normalize()
-          veg.stick(new THREE.Vector3(x + Math.cos(a) * d, gy + 0.12 - k * 0.005, z + Math.sin(a) * d), n, -a, 1.55, pick(r, ['#a9bd8c', '#98ae80', '#bccb9c']), 0.95 + r() * 0.15)
-        }
-      } else if (row === 1) { // carrots, tops showing
-        g.add(mesh(new THREE.SphereGeometry(0.065, 10, 8), lambert({ color: '#d9905a' }), x, gy - 0.02, z))
-        for (let k = 0; k < 12; k++) {
-          const a = r() * 6.28, n = new THREE.Vector3(Math.cos(a), 0.4, Math.sin(a)).normalize()
-          veg.stick(new THREE.Vector3(x + Math.cos(a) * 0.06, gy + 0.08 + r() * 0.2, z + Math.sin(a) * 0.06), n, (r() - 0.5) * 0.6, 0.85, '#8fa860', 0.9 + r() * 0.3)
-        }
-      } else if (i % 2 === 0) { // pumpkins
-        const p = new THREE.Group()
-        for (let k = 0; k < 8; k++) {
-          const lobe = mesh(new THREE.SphereGeometry(0.15, 10, 8).scale(0.75, 1, 1), lambert({ color: '#d99a5e' }), Math.cos(k * 0.785) * 0.1, 0, Math.sin(k * 0.785) * 0.1)
-          lobe.rotation.y = -k * 0.785
-          p.add(lobe)
-        }
-        p.add(mesh(new THREE.CylinderGeometry(0.02, 0.035, 0.12, 6), dark, 0, 0.17, 0))
-        p.position.set(x, gy + 0.05, z)
-        p.scale.setScalar(0.85 + r() * 0.5)
-        g.add(p)
-        for (let k = 0; k < 12; k++) veg.stick(new THREE.Vector3(x + (r() - 0.5) * 0.7, gy + 0.03 + r() * 0.1, z + (r() - 0.5) * 0.5), new THREE.Vector3((r() - 0.5) * 0.6, 1, (r() - 0.5) * 0.6).normalize(), r() * 6, 1.4, pick(r, LEAVES))
-      }
-    }
-  }
-  for (const [x, z, w, d] of [[bx, bz - 1.65, 3.7, 0.1], [bx, bz + 1.65, 3.7, 0.1], [bx - 1.85, bz, 0.1, 3.3], [bx + 1.85, bz, 0.1, 3.3]]) planks.add([x, y(x, z) + 0.1, z], [0, 0, 0], [w, 0.24, d], '#b98f62')
-  solid(bx - 0.9, bz, 1.55)
-  solid(bx + 0.9, bz, 1.55)
+  // ── a frame around the vegetable patch; what grows in it lives in crops.ts
+  const bx = -4.9, bz = 5.2
+  for (const [x, z, w, d] of [[bx, bz - 1.65, 3.7, 0.1], [bx, bz + 1.65, 3.7, 0.1], [bx - 1.85, bz, 0.1, 3.3], [bx + 1.85, bz, 0.1, 3.3]]) planks.add([x, y(x, z) + 0.05, z], [0, 0, 0], [w, 0.2, d], '#b98f62')
 
   // ── woodpile under the left wall
   const logs = new Bits(new THREE.CylinderGeometry(0.13, 0.13, 0.75, 9).rotateZ(Math.PI / 2), lambert({ color: '#937a62' })), ends = new Bits(new THREE.CircleGeometry(0.115, 10), lambert({ color: '#e3c597' }))
@@ -226,8 +191,8 @@ export function makeYard(lampGlass: THREE.Material) {
   g.add(mesh(box(0.3, 0.34, 0.3, 0.03, 1), lambert({ color: '#9fb4b8' }), 6.6, y(6.6, 6.3) + 2.05, 6.3), mesh(new THREE.ConeGeometry(0.32, 0.26, 4).rotateY(Math.PI / 4), lambert({ color: '#b07d66' }), 6.6, y(6.6, 6.3) + 2.34, 6.3), mesh(new THREE.CircleGeometry(0.06, 14), dark, 6.6, y(6.6, 6.3) + 2.06, 6.455))
   solid(6.6, 6.3, 0.15)
 
-  g.add(planks.build(), stones.build(), leaves.build(), veg.build(), roses.build(false), logs.build(), ends.build(false), bulbs.build(false))
+  g.add(planks.build(), stones.build(), leaves.build(), roses.build(false), logs.build(), ends.build(false), bulbs.build(false))
   g.position.set(COTTAGE.x, 0, COTTAGE.z)
   g.rotation.y = COTTAGE.turn
-  return { group: g, solids, rails, update: (wake: number, night: number) => { gateLight.intensity = wake * night * 11 } }
+  return { group: g, solids, rails, can, update: (wake: number, night: number) => { gateLight.intensity = wake * night * 11 } }
 }

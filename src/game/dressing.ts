@@ -6,9 +6,10 @@ import { wardrobe } from './clothes'
 import type { Player } from './player'
 import { save } from './save'
 
+type Flat = { x: number; z: number }
 /** What the camera needs to know about the world to find a clear view. */
 type Sight = {
-  spin: number; move: number; yaw: number; sun: THREE.DirectionalLight; solids: Circle[]
+  spin: number; move: number; yaw: number; sun: THREE.DirectionalLight; solids: Circle[]; fences: { from: Flat; to: Flat }[]
   clearView: (from: THREE.Vector3, out: THREE.Vector3, far: number) => number
 }
 /** Slots that are best seen from close by. */
@@ -139,7 +140,10 @@ export function makeDressing(player: Player, panel: HTMLElement, button: HTMLBut
         const x = centre.x + dir.x * d, z = centre.z + dir.z * d
         if (height(x, z) > centre.y + dir.y * d - 0.3 || s.solids.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.4)) room = d
       }
-      const score = (room / far) * 4 - Math.abs(k) * 0.07 + Math.cos(yaw - sun) * 0.45
+      const across = (a: Flat, b: Flat, p: Flat) => (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x)
+      const end = { x: centre.x + dir.x * far, z: centre.z + dir.z * far }
+      const fenced = s.fences.some(({ from, to }) => across(centre, end, from) * across(centre, end, to) < 0 && across(from, to, centre) * across(from, to, end) < 0)
+      const score = (room / far) * 4 - (fenced ? 1.3 : 0) - Math.abs(k) * 0.07 + Math.cos(yaw - sun) * 0.45
       if (score > most) { most = score; best = yaw }
     }
     return best

@@ -5,21 +5,19 @@ import type { Leg, V3 } from '../../engine/motion/index.ts'
 import { IDLES, LOWER } from './moves'
 import { height, rng } from '../world/terrain'
 
-/** Joints a rig may add later: feet turn at the ankle inside the shins, elbows inside the arms. Everything works without them. */
-type Joints = Rig & { feet?: THREE.Object3D[]; elbows?: THREE.Object3D[] }
 export type Spot = { x: number; z: number; y?: number }
 
 /** Where the bottom of a boot is, as seen from the knee. Falls back to the first boots if there are none to measure. */
-function measure(rig: Joints): Leg {
-  const box = new THREE.Box3(), part = new THREE.Box3(), foot = rig.feet?.[0]
-  for (const o of (foot ?? rig.shins[0]).children) if (o instanceof THREE.Mesh && o.geometry.attributes.position?.count) {
+function measure(rig: Rig): Leg {
+  const box = new THREE.Box3(), part = new THREE.Box3(), foot = rig.feet[0]
+  for (const o of foot.children) if (o instanceof THREE.Mesh && o.geometry.attributes.position?.count) {
     o.geometry.computeBoundingBox()
     o.updateMatrix()
     box.union(part.copy(o.geometry.boundingBox!).applyMatrix4(o.matrix))
   }
-  const ok = !box.isEmpty() && box.max.z > 0.05 && box.min.y < -0.02, sole = ok ? -box.min.y : foot ? 0.09 : 0.338
+  const ok = !box.isEmpty() && box.max.z > 0.05 && box.min.y < -0.02, sole = ok ? -box.min.y : 0.098
   // it pushes off with the ball of the foot, not the tip of the boot
-  return { thigh: -rig.shins[0].position.y, shin: sole - (foot?.position.y ?? 0), heel: ok ? -box.min.z : 0.09, toe: (ok ? box.max.z : 0.18) * 0.75, ankle: foot ? sole : undefined }
+  return { thigh: -rig.shins[0].position.y, shin: sole - foot.position.y, heel: ok ? -box.min.z : 0.09, toe: (ok ? box.max.z : 0.18) * 0.75, ankle: sole }
 }
 
 export class Animator {
@@ -45,7 +43,7 @@ export class Animator {
   private hip = new THREE.Vector3()
   private at = new THREE.Vector3()
   private along = new THREE.Vector3()
-  private rig: Joints
+  private rig: Rig
   private calm: boolean
 
   constructor(rig: Rig, calm = false) {
@@ -108,7 +106,7 @@ export class Animator {
       const pose = solveLeg({ at: at.toArray() as V3, along: along.toArray() as V3, pitch: f.pitch, roll: f.roll }, this.leg)
       rig.legs[i].quaternion.set(...pose.hip)
       rig.shins[i].rotation.x = pose.knee
-      if (rig.feet?.[i]) rig.feet[i].rotation.x = pose.ankle
+      rig.feet[i].rotation.x = pose.ankle
     })
 
     // ── arms, head and cloth follow ──
@@ -116,7 +114,7 @@ export class Animator {
       const side = i ? 'R' : 'L', out = on(`arm${side}z`, 0.12 + st.run * 0.06 + breath * 0.012 * rest)
       rig.arms[i].rotation.set(on(`arm${side}x`, a.swing - lean * 0.5 - push * 0.004), 0, (i ? 1 : -1) * out)
       rig.arms[i].position.y = this.arms[i] + breath * 0.004 * rest
-      if (rig.elbows?.[i]) rig.elbows[i].rotation.x = -on(`elbow${side}`, a.elbow)
+      rig.elbows[i].rotation.x = -on(`elbow${side}`, a.elbow)
     })
     rig.axe.rotation.x = on('axe', 1.35)
     const stow = clamp(on('stow', 0))

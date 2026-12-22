@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { misty } from '../world/mist'
 
 /** How a surface behaves. `weave` shows threads, or strands of hair when negative; `fuzz` lights the edges like wool. */
-export type Finish = { weave?: number; fuzz?: number; move?: 'cape' | 'tail' | 'skirt'; /** How strongly each point moves. */ sway?: (p: THREE.Vector3) => number }
+export type Finish = { weave?: number; fuzz?: number; move?: 'cape' | 'tail' | 'skirt'; /** Which layer of skirts this is, counting outwards from 0. */ layer?: number; /** How strongly each point moves. */ sway?: (p: THREE.Vector3) => number }
 export const LINEN: Finish = { weave: 0.05 }, TWILL: Finish = { weave: 0.04 }, KNIT: Finish = { weave: 0.05, fuzz: 0.5 }, LEATHER: Finish = { fuzz: 0.2 }
 export const SOLE: Finish = { fuzz: 0.1 }, SKIN: Finish = { fuzz: 0.15 }, HAIR: Finish = { weave: -0.3, fuzz: 0.4 }, METAL: Finish = { fuzz: 0.2 }, FLAT: Finish = { fuzz: 0 }
 const MOVES = { cape: 1, tail: 2, skirt: 3 }
@@ -24,9 +24,16 @@ export function clothMaterial(sway: Sway) {
       transformed.z += push - amount*(uGo*.03+sin(uTime*2.3+position.x*9.)*.008*(.3+uGo));
       transformed.y += abs(push)*.22;
       transformed.x *= 1.+.13*amount*smoothstep(.15,.9,abs(swing));
-      float sit = smoothstep(.65,1.25,-swing)*smoothstep(-.04,.09,position.z)*smoothstep(.76,.6,position.y); // in a deep bend it lies along the thigh
+      float sit = smoothstep(.65,1.25,-swing)*smoothstep(-.17,.02,position.z)*smoothstep(.69,.55,position.y); // in a deep bend it lies along the thigh
       vec2 thigh = vec2((position.y-.62)*(1.+.18*sit), position.z*mix(1.,.44,sit));
       transformed.yz = mix(transformed.yz, vec2(.62+thigh.x*cos(swing)-thigh.y*sin(swing), thigh.x*sin(swing)+thigh.y*cos(swing)), sit);
+      for (int i = 0; i < 2; i++) { // and never lets a thigh through: outer layers keep a little further off
+        float turn = i == 0 ? uLegs.x : uLegs.y;
+        vec3 bone = vec3(0.,-cos(turn),-sin(turn)), from = transformed-vec3(i == 0 ? -.085 : .085,.62,0.);
+        vec3 off = from-bone*clamp(dot(from,bone),0.,.3);
+        float near = length(off);
+        transformed += off/max(near,.001)*max(0.,.1+(aCloth.z-3.)*.12-near)*smoothstep(.78,.69,position.y);
+      }
     } else if (aCloth.z > 1.5) { // the hanging end of a scarf
       transformed.z -= amount*amount*(uGo*.13+sin(uTime*3.1-amount*2.)*.02*(.3+uGo));
       transformed.x += sin(uTime*2.2-amount*3.)*.02*amount*uGo;
@@ -83,7 +90,7 @@ export class Bolt {
     let o = 0
     for (const { g, paint, finish, at } of this.parts) {
       const P = g.attributes.position, N = g.attributes.normal, uv = g.attributes.uv
-      const { weave = 0, fuzz = 0.3 } = finish, move = finish.move ? MOVES[finish.move] : 0
+      const { weave = 0, fuzz = 0.3 } = finish, move = (finish.move ? MOVES[finish.move] : 0) + (finish.layer ?? 0) / 10
       nm.getNormalMatrix(at)
       for (let i = 0; i < P.count; i++) {
         const k = o + i
