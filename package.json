@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "build": "npm test && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node tools/engine-check.mjs && node --test \"engine/**/*.test.ts\""
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.1",

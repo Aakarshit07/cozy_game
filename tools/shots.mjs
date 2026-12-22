@@ -1,4 +1,4 @@
-// Captures fixed viewpoints and can play the scene through. Needs `npm run dev -- --port 5199`.
+// Captures fixed viewpoints and can play the scene through. Needs `npm run dev -- --port 5199`; PORT=5201 uses another port.
 // node tools/shots.mjs <outDir> <view,view|play>   (LOW=1 for low detail)
 import { createRequire } from 'node:module'
 import { writeFileSync, mkdirSync } from 'node:fs'
@@ -22,7 +22,7 @@ let errors = 0
 p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ReadPixels/.test(m.text())) { errors++; console.log(m.type(), m.text().slice(0, 1200)) } })
 p.on('pageerror', (e) => { errors++; console.log('PAGE ERROR', e.message) })
 const open = async (q) => {
-  await p.goto('http://localhost:5199/' + q)
+  await p.goto(`http://localhost:${process.env.PORT ?? 5199}/` + q)
   await p.waitForFunction(() => window.game)
   await p.evaluate(() => {
     const g = window.game
