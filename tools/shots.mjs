@@ -14,6 +14,14 @@ export const VIEWS = {
   portrait: [0.42, [0.75, 1.6, -1.15], [0, 1.4, 0], 0], walk: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.37], run: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.5, 'run'],
   chop: [0.42, [2.6, 1.5, 1.6], [0, 1, 0.4], 0, 'chop'], carry: [0.42, [-2, 1.6, 2.6], [0, 0.95, 0], 0.9, 'carry'], wall: [0.42, [0, 0, 0], [0, 0, 0], 0, 'wall'], eaves: [0.42, [0, 0, 0], [0, 0, 0], 0, 'eaves'],
   grass: [0.42, [8, 1.1, 14], [2, 0.2, 9]], hearth: [0.44, [10, 6, -20], [20, 6, -36]], face: [0.45, [4.4, 1.6, 14.6], [1.5, 0.95, 12]],
+  // the garden: every crop at one stage (two of each, in tray order), then a player tending it
+  'crops-0': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow0'], 'crops-1': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow1'], 'crops-2': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow2'],
+  'crops-3': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow3'], 'crops-4': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow4'], 'crops-night': [0.93, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow4'],
+  pour: [0.42, [-7.6, 1.5, 10.2], [-9.2, 0.7, 11.6], null, 'pour'], planting: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'plant'], watered: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'water'], pick: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'pick'],
+  // strips of moments, from the side above and from behind below: STRIP=walk,run,chop,... picks some; any move in moves.ts works, and idle0 to idle4
+  strip: [0.42, [0, 0, 0], [0, 0, 0], null, 'strip'],
+  pondlow: [0.4, [-9.5, 0.6, -14], [-21, -0.3, -26]], pondhigh: [0.5, [-8, 15, -8], [-20.5, -1, -24.5]], pondsunset: [0.725, [-31, 2.4, -32], [-18, -0.4, -23]], pondnight: [0.93, [-31, 2.6, -17.5], [-16, -0.2, -25.5]],
+  pondasleep: [0.4, [-6, 4, -9], [-20, -0.6, -24], null, 'asleep'], shore: [0.44, [-11.6, 0.9, -16.6], [-15.2, -0.7, -20.4]], pondfar: [0.4, [2, 9, 2], [-14, 0, -20]], toes: [0.42, [0, 0, 0], [0, 0, 0], 0, 'toes'], mirror: [0.44, [-19.5, 1.7, -25.5], [-13.6, -0.3, -18.6], 0, 'mirror'],
 }
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } })
@@ -21,6 +29,7 @@ p.setDefaultTimeout(90000)
 let errors = 0
 p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ReadPixels/.test(m.text())) { errors++; console.log(m.type(), m.text().slice(0, 1200)) } })
 p.on('pageerror', (e) => { errors++; console.log('PAGE ERROR', e.message) })
+await p.addInitScript(() => { try { localStorage.clear() } catch {} }) // every picture starts from a fresh game
 const open = async (q) => {
   await p.goto(`http://localhost:${process.env.PORT ?? 5199}/` + q)
   await p.waitForFunction(() => window.game)
@@ -47,6 +56,65 @@ const snap = async (n) => {
   }, process.env.LOW === '1')
   writeFileSync(`${out}/${n}.png`, Buffer.from(d.split(',')[1], 'base64'))
 }
+/** Ten moments of one movement, seen from two sides. Only the ground and the player are drawn, so the feet are clear. */
+const strips = async () => {
+  await p.evaluate(() => {
+    const g = window.game
+    document.getElementById('play').click()
+    g.run(0.5)
+    g.ink = document.createElement('canvas').getContext('2d')
+    // keep the ground, the lights and the player
+    g.bare = () => {
+      for (const o of g.scene.children) {
+        let keep = o === g.player.group || o === g.sky.group || o.isLight
+        o.traverse((c) => { keep ||= (c.geometry?.attributes.color?.count ?? 0) > 40000 && c.receiveShadow })
+        if (!keep) o.visible = false
+      }
+    }
+  })
+  for (const name of (process.env.STRIP ?? 'walk,run,stop,turn,slope,carry,chop,plant,water,harvest,pet,lay,light,pickup').split(',')) {
+    const d = await p.evaluate(async (name) => {
+      const g = window.game, q = g.player.pos, W = 190, H = 300, N = 10, key = (t, c) => dispatchEvent(new KeyboardEvent(t, { code: c }))
+      const walking = ['walk', 'run', 'stop', 'turn', 'slope', 'carry'].includes(name), tick = (s) => { for (let i = 0; i < Math.round(s * 60); i++) { g.t += 1 / 60; g.step(1 / 60, g.t) } }
+      let every = { walk: 0.066, run: 0.05, stop: 0.066, turn: 0.066, slope: 0.066, carry: 0.066 }[name]
+      name === 'slope' ? q.set(14, 0, -28) : q.set(16, 0, 6)
+      g.player.carry(name === 'carry' ? 4 : 0)
+      g.cam(name === 'slope' ? Math.atan2(14 - 20, -28 + 36) : 2.6 + Math.PI, 0.4, 9)
+      g.player.group.rotation.y = 2.6; g.player.face(q.x + Math.sin(2.6), q.z + Math.cos(2.6))
+      tick(1)
+      if (walking) {
+        if (name === 'run') key('keydown', 'ShiftLeft')
+        key('keydown', 'KeyW'); tick(name === 'slope' ? 0.5 : 1.2)
+        if (name === 'stop') key('keyup', 'KeyW')
+        if (name === 'turn') { key('keyup', 'KeyW'); key('keydown', 'KeyS') }
+      } else if (name.startsWith('idle')) {
+        const { IDLES } = await import('/src/game/moves.ts')
+        g.player.animator.actions.play('idle', IDLES[+name.slice(4)])
+        every = IDLES[+name.slice(4)].length / N
+      } else {
+        const { MOVES } = await import('/src/game/moves.ts')
+        g.player.act(name)
+        every = Math.min(MOVES[name].length, 3) / N
+      }
+      const x = g.ink, c = x.canvas, v = g.renderer.domElement
+      c.width = W * N; c.height = H * 2
+      g.renderer.setSize(W, H, false); g.camera.aspect = W / H; g.camera.fov = 30; g.camera.updateProjectionMatrix()
+      for (let i = 0; i < N; i++) {
+        tick(every)
+        const a = g.player.group.rotation.y, s = Math.sin(a), k = Math.cos(a)
+        g.bare()
+        for (const [row, ex, ez] of [[0, k * 4.2, -s * 4.2], [1, -s * 4.2 + k, -k * 4.2 - s]]) {
+          g.view([q.x + ex, q.y + 1.15, q.z + ez], [q.x, q.y + 0.86, q.z])
+          g.renderer.render(g.scene, g.camera)
+          x.drawImage(v, i * W, row * H)
+        }
+      }
+      for (const k of ['KeyW', 'KeyS', 'ShiftLeft']) key('keyup', k)
+      return c.toDataURL('image/png')
+    }, name)
+    writeFileSync(`${out}/strip-${name}.png`, Buffer.from(d.split(',')[1], 'base64'))
+  }
+}
 if (which === 'play') {
   await open('')
   await p.evaluate(() => window.game.run(0.5)); await snap('play-1-title')
@@ -72,19 +140,38 @@ if (which === 'play') {
   console.log(JSON.stringify(await p.evaluate(() => window.game.state())))
 } else for (const n of which.split(',')) {
   const [t, eye, at, walk, pose] = VIEWS[n]
-  await open('?lit&time=' + t)
+  await open((pose === 'asleep' ? '?time=' : '?lit&time=') + t)
+  if (pose === 'strip') { await strips(); continue }
   console.log(n, await p.evaluate(([e, l, walk, pose]) => {
     const g = window.game, q = g.player.pos
     g.run(1.2)
     if (pose === 'carry') g.player.carry(4)
     if (pose === 'run') dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft' }))
-    if (pose === 'chop') { g.player.swing = 1; for (let i = 0; i < 9; i++) { g.t += 1 / 30; g.step(1 / 30, g.t) } }
+    if (pose === 'chop') { g.player.act('chop'); for (let i = 0; i < 12; i++) { g.t += 1 / 30; g.step(1 / 30, g.t) } }
     if (pose === 'wall' || pose === 'eaves') { document.getElementById('play').click(); pose === 'wall' ? q.set(-4.6, 0, 8.6) : q.set(-4.25, 0, 6.9); g.cam(Math.PI + 0.5, 0.4, 9); g.run(2); g.draw(); return 'game camera, ' + g.camera.position.distanceTo(q).toFixed(1) + ' m away' }
+    if (pose?.startsWith('grow')) { // clear the beds, then plant slow crops first so that all arrive at this stage together
+      const f = g.farm.garden, ids = ['radish', 'carrot', 'strawberry', 'cabbage', 'sunflower', 'pumpkin'], part = [0, 0.3, 0.55, 0.85, 1.001][+pose[4]]
+      for (let k = 0; k < 9; k++) { f.advance(9); for (let i = 0; i < 12; i++) f.harvest(i) }
+      const plan = Array.from({ length: 12 }, (_, i) => ({ i, id: ids[i % 6], t: (f.crop(ids[i % 6]).time * part) / 0.5 })).sort((a, b) => b.t - a.t)
+      plan.forEach((c, k) => { f.plant(c.i, c.id); f.advance(c.t - (plan[k + 1]?.t ?? 0)) })
+      g.run(1)
+    }
+    if (['plant', 'water', 'pick', 'pour'].includes(pose)) {
+      document.getElementById('play').click()
+      const f = g.farm.garden, s = g.farm.spots, i = pose === 'pick' ? 6 : 5, press = () => { dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })) }
+      if (pose === 'pick') g.farm.garden.advance(0.03)
+      q.set(s[i].x + (s[i + 4].x - s[i].x) / 2, 0, s[i].z + (s[i + 4].z - s[i].z) / 2)
+      g.player.face(s[i].x, s[i].z); g.run(0.6); press(); g.run(pose === 'plant' ? 1.3 : pose === 'pick' ? 1.9 : 2.2)
+      if (pose === 'water' || pose === 'pour') { press(); g.run(pose === 'pour' ? 1.1 : 1.7) }
+      e[3] = JSON.stringify([g.state(), f.toJSON().plots[i]])
+    }
+    if (pose === 'mirror') { q.set(-13.4, 0, -18.4); g.run(0.6); g.view(e, l); g.draw(); return 'the player seen from across the water' }
+    if (pose === 'toes') { document.getElementById('play').click(); q.set(-12.2, 0, -17); g.cam(0.75, 0.32, 6); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); g.run(2.2); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' })); g.run(0.5); g.renderer.info.autoReset = false; g.renderer.info.reset(); g.draw(); return `player at ${q.x.toFixed(2)}, ${q.z.toFixed(2)}: ${g.renderer.info.render.triangles} triangles, ${g.renderer.info.render.calls} calls` }
     if (walk) { document.getElementById('play').click(); g.cam(0, 0.4, 9); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); g.run(walk) }
     if (walk !== null) { e = [e[0] + q.x, e[1] + q.y, e[2] + q.z]; l = [l[0] + q.x, l[1] + q.y, l[2] + q.z] }
     g.view(e, l)
     g.renderer.info.autoReset = false; g.renderer.info.reset(); g.draw()
-    return `${g.renderer.info.render.triangles} triangles, ${g.renderer.info.render.calls} calls`
+    return `${e[3] ?? ''} ${g.renderer.info.render.triangles} triangles, ${g.renderer.info.render.calls} calls`
   }, [eye, at, walk ?? null, pose]))
   await snap(n)
 }

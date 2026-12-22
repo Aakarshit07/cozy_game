@@ -188,8 +188,8 @@ export class Scatter implements Viewed {
       if (!sees(c.x, c.y, c.z, c.r)) continue
       for (const i of c.ids) {
         if (!sees(s[i * 4], s[i * 4 + 1], s[i * 4 + 2], s[i * 4 + 3])) continue
-        const d = Math.hypot(m[i * 16 + 12] - eye.x, m[i * 16 + 13] - eye.y, m[i * 16 + 14] - eye.z)
-        for (const l of this.levels) if (d >= l.from && d <= l.until) l.drawn.ids[l.drawn.count++] = i
+        const x = m[i * 16 + 12] - eye.x, y = m[i * 16 + 13] - eye.y, z = m[i * 16 + 14] - eye.z, d = x * x + y * y + z * z
+        for (const l of this.levels) if (d >= l.from * l.from && d <= l.until * l.until) l.drawn.ids[l.drawn.count++] = i
       }
     }
     for (const l of this.levels) l.drawn.send(m, this.colors)

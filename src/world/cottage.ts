@@ -11,14 +11,6 @@ const TILES = ['#ab7560', '#9c6454', '#b98670', '#8f5c50', '#b07c68', '#a4705f',
 const MOSS = ['#8c8f64', '#7c8560', '#9a9068']
 const LEAVES = ['#5f8a50', '#739c56', '#527c54', '#87a95e']
 
-/** A small pointed leaf, folded along its middle so it catches the light. */
-export function leafGeometry() {
-  const g = new THREE.BufferGeometry()
-  const p = [[0, -0.1, 0], [0.075, 0.0, 0.03], [0, 0.12, 0.015], [-0.075, 0.0, 0.03]]
-  g.setAttribute('position', new THREE.Float32BufferAttribute([...p[0], ...p[1], ...p[2], ...p[0], ...p[2], ...p[3]], 3))
-  g.computeVertexNormals()
-  return g
-}
 /** One broad ivy leaf, creased along its middle, with a paler edge. */
 export function vineLeaf() {
   const rim: [number, number][] = [[0, 0.06], [0.07, 0.085], [0.115, 0.03], [0.1, -0.04], [0.05, -0.11], [0, -0.17], [-0.05, -0.11], [-0.1, -0.04], [-0.115, 0.03], [-0.07, 0.085]]

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { eachTile } from '../../engine/perf/index.ts'
 import { misty, softLeaf } from './mist'
-import { HEARTH, PLAY, POND, groundColor, height, inYard, isShore, noise, pathDistance, rng, toYard } from './terrain'
+import { HEARTH, PLAY, groundColor, height, inYard, isShore, noise, pathDistance, rng, toYard } from './terrain'
 
 const SPAN = 136 // metres covered by the baked ground maps
 
@@ -17,7 +17,7 @@ function bake() {
     const y = toYard(x, z)
     let tall = 0.62 + noise(x * 2.1 + 9, z * 2.1) * 0.35 + (r() - 0.5) * 0.1
     if (inYard(x, z)) tall *= 0.62
-    if (isShore(x, z) || Math.hypot(x - POND.x, z - POND.z) < POND.r) tall = 0
+    if (isShore(x, z)) tall = 0
     if (Math.abs(y.x) < 3.35 && Math.abs(y.z) < 2.45) tall = 0
     if (Math.abs(y.x + 4.9) < 1.9 && Math.abs(y.z - 5.2) < 1.7) tall = 0
     if (Math.hypot(x - HEARTH.x, z - HEARTH.z) < 3.6) tall = 0
@@ -136,7 +136,7 @@ export function makeGrass() {
       let count = 0, changed = false
       around.radius = half + l.spread + 0.4
       eachTile(c.x, c.y, l.size / 2, l.tile, (x, z) => {
-        if (li && Math.hypot(x - n.x, z - n.y) + half < 8.5) return // the fine layer covers this
+        if (li && (x - n.x) ** 2 + (z - n.y) ** 2 < (8.5 - half) ** 2) return // the fine layer covers this
         around.center.set(x, maps.ground(x, z), z)
         if (!frustum.intersectsSphere(around)) return
         if (list[count] !== x || list[count + 1] !== z) { list[count] = x; list[count + 1] = z; changed = true }

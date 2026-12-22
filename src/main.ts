@@ -3,7 +3,7 @@ import '@fontsource/alegreya/latin-500.css'
 import '@fontsource/alegreya/latin-700.css'
 import './style.css'
 import { mist, lambert } from './world/mist'
-import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, height, fromYard, makeTerrain, pathDistance } from './world/terrain'
+import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, WATER_Y, height, fromYard, makeTerrain, pathDistance } from './world/terrain'
 import { Sky } from './world/sky'
 import { makeGrass } from './world/grass'
 import { makeLook } from './game/look'
@@ -13,11 +13,14 @@ import { makeChoppable, makeFlowers, makeTrees, makeWaterside } from './world/pl
 import { GLOW, makeHearth } from './world/buildings'
 import { makeCottage } from './world/cottage'
 import { GATE, makeYard } from './world/yard'
-import { makeBirds, makeCat, makeDucks } from './world/critters'
+import { makeBirds, makeCat } from './world/critters'
+import { makePond } from './world/pond'
 import { Player } from './game/player'
 import { Input } from './game/input'
 import { Sound } from './game/audio'
 import { Particles } from './game/particles'
+import { makeFarm } from './game/farm'
+import { save } from './game/save'
 
 const DAY_SECONDS = 20 * 60
 const WOOD_NEEDED = 4
@@ -39,7 +42,7 @@ const camera = new THREE.PerspectiveCamera(36, 1, 0.3, 600)
 
 const sky = new Sky()
 const cottage = makeCottage()
-const yard = makeYard(cottage.lampGlass), cat = makeCat(), birds = makeBirds(), ducks = makeDucks()
+const yard = makeYard(cottage.lampGlass), cat = makeCat(), birds = makeBirds(), pond = makePond()
 const hearth = makeHearth(HEARTH.x, HEARTH.z)
 const farHearth = makeHearth(FAR_HEARTH.x, FAR_HEARTH.z)
 farHearth.group.scale.setScalar(2.4) // a landmark you can read from across the valley
@@ -49,16 +52,20 @@ const scenery = makeStage(renderer, scene, sky.sun)
 scenery.still(sky.group, makeTerrain(), grass.group, makeFlowers(), makeWaterside(), trees.group, cottage.group, yard.group, hearth.group, farHearth.group)
 scenery.moving(cat.group, new THREE.Sphere(new THREE.Vector3(cat.x, 0.5, cat.z), 1))
 scenery.moving(birds.group)
-scenery.moving(ducks.group, new THREE.Sphere(new THREE.Vector3(POND.x, 0, POND.z), 7))
-scene.add(...chops.map((c) => c.group))
+scenery.loose(yard.can)
+scene.add(pond.group, ...chops.map((c) => c.group))
 
-const player = new Player()
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+const player = new Player(calm)
 scene.add(player.group)
 const sparks = new Particles(500, true), dust = new Particles(300, false)
 scene.add(sparks.points, dust.points)
+const sound = new Sound(), farm = makeFarm(sound, dust, DAY_SECONDS, yard.can)
+scene.add(farm.group)
+pond.mirrors(scene, sky, trees)
 const solids = [...trees.solids, ...yard.solids, { x: HEARTH.x, z: HEARTH.z, r: 3.2 }]
 /** Each stretch of fence, as one circle that slides along it to stay beside the player. No gaps to slip through. */
-const rails = yard.rails.map((l) => ({ ...l, x: 0, z: 0, r: 0.2 }))
+const rails = [...yard.rails, ...farm.rails].map((l) => ({ r: 0.2, ...l, x: 0, z: 0 }))
 const obstacles = [...solids, ...rails]
 function slideRails() {
   for (const l of rails) {
@@ -76,14 +83,13 @@ const logs: Log[] = []
 const logGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.8, 10).rotateZ(Math.PI / 2)
 const logMat = lambert({ color: '#c9b48f' })
 
-const input = new Input(canvas), sound = new Sound()
+const input = new Input(canvas)
 let stage: 'title' | 'play' | 'waking' = 'title'
 let lit = false, wood = 0, laid = 0
 let clock = 0.4 // mid-morning
 let skip = 0
 let wake = 0, wakeTime = 0
 let yaw = 0.3, pitch = 0.46, dist = 12, zoomTo = 12
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ── words on screen ─────────────────────────────────────────────
 const goal = $('goal'), prompt = $<HTMLButtonElement>('prompt'), banner = $('banner')
@@ -100,27 +106,26 @@ function say(title: string, line: string, ms = 5500) {
   bannerOff = window.setTimeout(() => banner.classList.remove('on'), ms)
 }
 function currentGoal() {
-  if (lit) return ''
+  if (lit) return farm.started() ? '' : 'The garden by the cottage is awake again.'
   if (laid >= WOOD_NEEDED) return 'Light the Hearth.'
   if (wood + laid >= WOOD_NEEDED) return 'Carry the wood up the path to the old Hearth.'
   return `Gather wood from the pale trees by the path. ${wood + laid} of ${WOOD_NEEDED}`
 }
 
 // ── things you can do ───────────────────────────────────────────
-type Action = { label: string; run: () => void }
+type Action = { label: string; run: () => void; plot?: number }
 function nearestAction(): Action | null {
-  if (stage !== 'play' || player.swing > 0) return null
+  if (stage !== 'play' || player.busy) return null
   for (const c of chops) if (!c.down && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 2) {
-    return { label: 'Chop', run: () => { player.face(c.x, c.z); player.swing = 1; struck = c } }
+    return { label: 'Chop', run: () => player.act('chop', c, () => hit(c)) }
   }
   if (!lit && Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) < 5) {
     if (laid >= WOOD_NEEDED) return { label: 'Light the Hearth', run: light }
     if (wood > 0) return { label: 'Lay the wood', run: lay }
   }
-  if (Math.hypot(cat.x - player.pos.x, cat.z - player.pos.z) < 1.7) return { label: 'Pet the cat', run: () => { player.face(cat.x, cat.z); cat.pet(); sound.purr() } }
-  return null
+  if (Math.hypot(cat.x - player.pos.x, cat.z - player.pos.z) < 1.7) return { label: 'Pet the cat', run: () => { player.act('pet', cat); cat.pet(); sound.purr() } }
+  return farm.action(player)
 }
-let struck: (typeof chops)[number] | null = null
 let action: Action | null = null
 const use = () => {
   const a = action
@@ -157,7 +162,7 @@ function dropLogs(c: (typeof chops)[number]) {
 }
 
 function lay() {
-  player.face(HEARTH.x, HEARTH.z)
+  player.act('lay', HEARTH)
   wood--
   laid++
   player.carry(wood)
@@ -169,8 +174,9 @@ function light() {
   lit = true
   stage = 'waking'
   wakeTime = 0
-  player.face(HEARTH.x, HEARTH.z)
+  player.act('light', HEARTH)
   sound.ignite()
+  save.flush()
   for (let i = 0; i < 90; i++) sparks.add(HEARTH.x, hearth.y0 + 2.4, HEARTH.z, { v: [0, 3.4, 0], spread: 2, life: 2.4, size: 0.12, g: 0.6, color: '#ffae4a' })
 }
 
@@ -189,6 +195,7 @@ $('time').onclick = skipAhead
 input.onKey = (k) => {
   if (k === 'KeyM') mute()
   if (k === 'KeyT') skipAhead()
+  farm.key(k)
 }
 
 // ── ambient life: fireflies, butterflies, smoke ─────────────────
@@ -220,7 +227,7 @@ function ambient(time: number) {
   const pos = flyGeo.attributes.position as THREE.BufferAttribute
   flies.forEach((f, i) => {
     const x = f.x + Math.sin(time * 0.4 + f.p) * 1.6, z = f.z + Math.cos(time * 0.33 + f.p * 2) * 1.6
-    pos.setXYZ(i, x, height(x, z) + 0.8 + Math.sin(time * 0.7 + f.p * 3) * 0.5, z)
+    pos.setXYZ(i, x, Math.max(height(x, z), WATER_Y) + 0.8 + Math.sin(time * 0.7 + f.p * 3) * 0.5, z)
   })
   pos.needsUpdate = true
   flyMat.opacity = sky.night * wake * (0.75 + Math.sin(time * 2) * 0.2)
@@ -328,10 +335,15 @@ const LOW = 2
 // If a computer struggles, soften the picture instead of dropping frames, and bring it back when there is room.
 const governor = createGovernor({ levels: LEVELS.length })
 const lookAt = makeLook(renderer, scene, camera), { composer, focus } = lookAt
-const draw = () => { scenery.shadows.frame(); lookAt.draw() }
+const draw = () => {
+  pond.reflect(renderer, scene, camera)
+  scenery.shadows.frame()
+  lookAt.draw()
+}
 function setDetail() {
   const l = LEVELS[governor.level], low = governor.level >= LOW, shadow = sky.sun.shadow
   lookAt.lens(l.lens)
+  pond.water.setLow(low)
   grass.density(l.grass)
   shadow.mapSize.set(l.shadow, l.shadow)
   shadow.radius = l.shadow / 256
@@ -361,12 +373,13 @@ let edgeTold = 0
 function step(dt: number, time: number) {
   mist.uTime.value = time
   const dayPart = clock > 0.23 && clock < 0.77
-  clock = (clock + (dt / DAY_SECONDS) * (dayPart ? 0.54 / 0.65 : 0.46 / 0.35)) % 1
+  let passed = (dt / DAY_SECONDS) * (dayPart ? 0.54 / 0.65 : 0.46 / 0.35) // in days
   if (skip > 0) {
     const s = Math.min(skip, dt * 0.05)
-    clock = (clock + s) % 1
+    passed += s
     skip -= s
   }
+  clock = (clock + passed) % 1
 
   if (stage === 'waking') {
     wakeTime += dt
@@ -384,9 +397,8 @@ function step(dt: number, time: number) {
     }
   }
 
-  const m = stage === 'play' && player.swing <= 0 ? input.move() : { x: 0, y: 0, amount: 0 }
+  const m = stage === 'play' && !player.busy ? input.move() : { x: 0, y: 0, amount: 0 }
   dir.set(m.x * Math.cos(yaw) + m.y * Math.sin(yaw), 0, m.y * Math.cos(yaw) - m.x * Math.sin(yaw))
-  const before = player.swing
   // Short strides, so a slow frame cannot carry you past the middle of a fence.
   const strides = Math.max(1, Math.ceil(dt / 0.02 - 0.01))
   let footfall = false
@@ -395,7 +407,6 @@ function step(dt: number, time: number) {
     footfall = player.update(dt / strides, time, dir, m.amount, input.run, obstacles) || footfall
   }
   if (footfall) sound.footstep(pathDistance(player.pos.x, player.pos.z) < 1.3)
-  if (struck && before > 0.42 && player.swing <= 0.42) { hit(struck); struck = null }
   if (player.atEdge && m.amount > 0.3 && time > edgeTold) {
     say('', lit ? 'The mist is still too thick beyond here.' : 'The mist is too thick to go on.', 2600)
     edgeTold = time + 9
@@ -423,11 +434,21 @@ function step(dt: number, time: number) {
       logs.splice(i, 1)
       wood++
       player.carry(wood)
+      player.act('pickup')
       sound.pickup()
     }
   }
 
+  // the nearest thing worth a glance
+  let near = 6
+  player.interest = null
+  for (const p of [{ x: cat.x, z: cat.z, y: cat.group.position.y + 0.4 }, ...chops.filter((c) => !c.down), ...logs.map((l) => l.mesh.position), ...(lit ? [] : [{ x: HEARTH.x, z: HEARTH.z, y: hearth.y0 + 1 }])]) {
+    const d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z)
+    if (d < near) { near = d; player.interest = p }
+  }
+
   action = nearestAction()
+  farm.update(dt, lit ? passed : 0, lit && stage === 'play', player, action)
   prompt.hidden = !action
   if (action && prompt.dataset.for !== action.label) {
     prompt.dataset.for = action.label
@@ -441,7 +462,6 @@ function step(dt: number, time: number) {
   cottage.update(wake, sky.night)
   yard.update(wake, sky.night)
   cat.update(dt, time, player.pos.x, player.pos.z)
-  ducks.update(time, wake > 0.8)
   if (birds.update(dt, time, player.pos, wake > 0.95, sky.night)) sound.flutter()
 
   ambient(time)
@@ -453,7 +473,8 @@ function step(dt: number, time: number) {
   focus.value = camera.position.distanceTo(stage === 'waking' ? hearth.group.position : player.pos)
   sky.update(clock, wake, stage === 'waking' ? tmp.set(HEARTH.x - 4, 0, HEARTH.z + 14) : stage === 'title' ? tmp.set(0, 0, 0) : player.pos, camera.position)
   const fireNear = lit ? Math.max(0, 1 - Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) / 18) : 0
-  sound.update(time, wake, fireNear, sky.night)
+  pond.update(dt, time, player, wake, sky)
+  sound.update(time, wake, fireNear, sky.night, pond.nearness(player.pos))
 }
 
 resize()
@@ -463,10 +484,25 @@ if (debug.has('lit')) {
   wake = 1
   mist.uR.value = REGION_RADIUS
 }
+// ── what is remembered between visits ───────────────────────────
+const story = save.section('story', () => ({ lit, clock })) as { lit?: unknown; clock?: unknown } | undefined
+if (story?.lit === true && !lit) {
+  lit = true
+  wake = 1
+  mist.uR.value = REGION_RADIUS
+  laid = WOOD_NEEDED
+  for (const l of hearth.logs.children) l.visible = true
+  chops.forEach((c, i) => { c.down = true; c.fall = 2; c.falling.visible = false; chopSolids[i].r = 0 })
+  if (typeof story.clock === 'number' && story.clock >= 0 && story.clock < 1) clock = story.clock
+  $('title').querySelector('p')!.textContent = 'The valley is awake, and your garden has been growing.'
+}
+addEventListener('pagehide', save.flush)
+document.addEventListener('visibilitychange', () => { if (document.hidden) save.flush() })
+
 moveCamera(0, 0, true)
 await scenery.prepare(camera, lookAt.target)
 let last = performance.now(), time = 0
-if (import.meta.env.DEV) Object.assign(window, { game: { governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - last) / 1000)
   if (governor.tick((now - last) / 1000)) setDetail()

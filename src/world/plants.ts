@@ -3,7 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { Scatter } from '../../engine/perf/scatter.three.ts'
 import { AWAKE, misty, lambert, softLeaf } from './mist'
 import { sprigMaterial } from './leaves'
-import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, WATER_Y, fromYard, height, inYard, isShore, noise, pathDistance, rng } from './terrain'
+import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, fromYard, height, inYard, isShore, noise, pathDistance, rng } from './terrain'
 
 export type Circle = { x: number; z: number; r: number }
 
@@ -89,35 +89,9 @@ export function makeFlowers() {
   return group
 }
 
-/** Reeds, lily pads and ferns. */
+/** Ferns for the damp ground under the trees. What grows in the pond is in pond.ts. */
 export function makeWaterside() {
-  const r = rng(71), group = new THREE.Group()
-  const reedGeo = mergeGeometries([0, 1, 2, 3, 4].flatMap((i) => {
-    const h = 0.9 + r() * 0.6, x = (r() - 0.5) * 0.3, z = (r() - 0.5) * 0.3
-    const out = [paint(new THREE.CylinderGeometry(0.008, 0.016, h, 4).translate(x, h / 2, z), '#7d9a4a'), blade(h * 0.8, i * 1.3).translate(x, 0, z)]
-    if (i % 2) out.push(paint(new THREE.CapsuleGeometry(0.032, 0.15, 3, 7).translate(x, h, z), '#8a5a3a'))
-    return out
-  }))
-  const reeds = new THREE.InstancedMesh(reedGeo, softLeaf(misty(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'transformed.x += sin(uTime*1.2+instanceMatrix[3].x)*.06*position.y;'), 'reed'), 90)
-  for (let i = 0; i < 90; i++) {
-    const a = ((i % 6) + r() * 0.75) * 1.047, d = POND.r - 1.1 + r() * 1.4, x = POND.x + Math.cos(a) * d, z = POND.z + Math.sin(a) * d
-    dummy.position.set(x, height(x, z), z)
-    dummy.rotation.set(0, r() * 6.28, 0)
-    dummy.scale.setScalar(0.8 + r() * 0.5)
-    dummy.updateMatrix()
-    reeds.setMatrixAt(i, dummy.matrix)
-  }
-  const pads = new THREE.InstancedMesh(new THREE.CircleGeometry(0.42, 20, 0.25, 5.8).rotateX(-Math.PI / 2), lambert({ color: '#74a45a', side: THREE.DoubleSide }), 34)
-  const lotus = new THREE.InstancedMesh(mergeGeometries([0, 1].flatMap((ring) => Array.from({ length: 7 }, (_, i) => petal(0.1 - ring * 0.02, 0.45, 0.5 + ring * 0.5, i * 0.9 + ring * 0.4, 0.03)))), softLeaf(misty(new THREE.MeshLambertMaterial({ color: '#ffd3dc', side: THREE.DoubleSide }), `${AWAKE}\n transformed *= awake;`), 'lotus'), 12)
-  for (let i = 0; i < 34; i++) {
-    const a = 1 + (i % 3) * 2.1 + (r() - 0.5) * 0.8, d = 6 + r() * 2.4
-    dummy.position.set(POND.x + Math.cos(a) * d, WATER_Y + 0.02, POND.z + Math.sin(a) * d)
-    dummy.rotation.set(0, r() * 6.28, 0)
-    dummy.scale.setScalar(0.6 + r() * 0.7)
-    dummy.updateMatrix()
-    pads.setMatrixAt(i, dummy.matrix)
-    if (i < 12) { dummy.scale.setScalar(1.5); dummy.updateMatrix(); lotus.setMatrixAt(i, dummy.matrix) }
-  }
+  const r = rng(71)
   const frond = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => {
     const g = new THREE.PlaneGeometry(0.34, 1, 2, 6), p = g.attributes.position, long = 0.62 + (f % 3) * 0.13
     for (let i = 0; i < p.count; i++) {
@@ -145,8 +119,9 @@ export function makeWaterside() {
     dummy.updateMatrix()
     ferns.setMatrixAt(i, dummy.matrix)
   }
-  for (const m of [reeds, pads, lotus, ferns]) { m.receiveShadow = true; m.frustumCulled = false; group.add(m) }
-  return group
+  ferns.receiveShadow = true
+  ferns.frustumCulled = false
+  return ferns
 }
 
 /** The average brightness of the sprig picture, so bare billow and leaf match. */
@@ -321,6 +296,8 @@ function trunk(kind: (typeof KINDS)[number], seed: number, far = false) {
 
 export function makeTrees() {
   const r = rng(21), solids: Circle[] = [], group = new THREE.Group()
+  /** Plain shapes and where they stand, for a mirror: billows and trunks without their leaves. */
+  const bare: { geometry: THREE.BufferGeometry; material: THREE.Material; places: THREE.Matrix4[]; tints?: THREE.Color[]; reach: number }[] = []
   const spots: { x: number; z: number; s: number; k: number; far: boolean }[] = []
   let guard = 0
   while (spots.length < 330 && guard++ < 30000) {
@@ -352,6 +329,7 @@ export function makeTrees() {
     })
     // the crowns of the far forest reach the ground, so from a distance their trunks are hidden
     const slim = trunk(kind, 50 + k, true), soft = geo.billows(1)
+    bare.push({ geometry: soft, material: coreMat, places, tints, reach: 44 }, { geometry: slim, material: bark, places, reach: 24 })
     const level = (i: number, core: THREE.BufferGeometry, stem?: THREE.BufferGeometry) => [{ geometry: geo.leaves[i], material: leaf, tint: true }, { geometry: core, material: coreMat, tint: true }, ...(stem ? [{ geometry: stem, material: bark }] : [])]
     group.add(new Scatter({
       places, colors: tints, reach: 0.5, band: 7, cell: 16,
@@ -381,6 +359,7 @@ export function makeTrees() {
     tints.push(new THREE.Color(['#7f9f60', '#739668', '#96ac66'][(r() * 3) | 0]))
   }
   const sprigs = leafMat(false), billow = billowMat(false), softShrub = shrub.billows(1)
+  bare.push({ geometry: softShrub, material: billow, places: bushes, tints, reach: 44 })
   group.add(new Scatter({
     places: bushes, colors: tints, reach: 0.2, band: 5, cell: 16,
     levels: [
@@ -390,13 +369,28 @@ export function makeTrees() {
     shadow: [{ geometry: softShrub }],
   }).group)
   const stone = rockGeometry(5), pebble = rockGeometry(5, 1)
+  const stones = Array.from({ length: 60 }, () => place(0.3, 1.2))
+  bare.push({ geometry: pebble, material: STONE, places: stones, reach: 24 })
   group.add(new Scatter({
-    places: Array.from({ length: 60 }, () => place(0.3, 1.2)), cell: 16, band: 4,
+    places: stones, cell: 16, band: 4,
     levels: [{ until: 16, parts: [{ geometry: stone, material: STONE }] }, { parts: [{ geometry: rockGeometry(5, 2), material: STONE }] }],
     shadow: [{ geometry: pebble }],
   }).group)
-  return { group, solids }
+  return {
+    group, solids,
+    /** Simple copies of whatever grows near a point, to be drawn in a mirror and nowhere else. */
+    reflection(x: number, z: number) {
+      return bare.flatMap((b) => {
+        const near = b.places.flatMap((m, i) => (Math.hypot(m.elements[12] - x, m.elements[14] - z) < b.reach ? [i] : []))
+        if (!near.length) return []
+        const copy = new THREE.InstancedMesh(b.geometry, b.material, near.length)
+        near.forEach((k, i) => { copy.setMatrixAt(i, b.places[k]); if (b.tints) copy.setColorAt(i, b.tints[k]) })
+        return [copy]
+      })
+    },
+  }
 }
+export type Trees = ReturnType<typeof makeTrees>
 
 /** The young trees beside the path that you can chop. */
 export function makeChoppable(x: number, z: number, seed: number) {

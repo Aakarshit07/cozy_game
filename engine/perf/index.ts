@@ -170,7 +170,7 @@ export function createBudget(now: () => number) {
 export function eachTile(cx: number, cz: number, radius: number, tile: number, visit: (x: number, z: number, away: number) => void) {
   const far = radius + tile * Math.SQRT1_2
   for (let i = Math.floor((cx - radius) / tile); i * tile < cx + radius; i++) for (let j = Math.floor((cz - radius) / tile); j * tile < cz + radius; j++) {
-    const x = (i + 0.5) * tile, z = (j + 0.5) * tile, away = Math.hypot(x - cx, z - cz)
+    const x = (i + 0.5) * tile, z = (j + 0.5) * tile, dx = x - cx, dz = z - cz, away = Math.sqrt(dx * dx + dz * dz)
     if (away < far) visit(x, z, away)
   }
 }

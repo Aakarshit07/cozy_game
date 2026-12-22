@@ -15,7 +15,7 @@ export function cacheShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
   const root = () => Object.assign(new THREE.Group(), { matrixWorldAutoUpdate: false })
   const stillRoot = root(), movingRoot = root(), nothing: THREE.Object3D[] = []
   const known = new Set<THREE.Object3D>(), viewed: Viewed[] = [], seen = new THREE.Matrix4(), now = new THREE.Matrix4()
-  let kept: THREE.WebGLRenderTarget | null = null, live: THREE.WebGLRenderTarget | null = null, stale = true, due = true, redraws = 0
+  let kept: THREE.WebGLRenderTarget | null = null, live: THREE.WebGLRenderTarget | null = null, stale = true, due = false, redraws = 0
   map.autoUpdate = false
   const pass = (lights: THREE.Light[], from: THREE.Object3D, camera: THREE.Camera) => {
     map.needsUpdate = true
@@ -59,7 +59,7 @@ export function cacheShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
   return {
     /** How often the still shadows have been drawn, for tests. */
     get redraws() { return redraws },
-    /** Call once a frame, before drawing. Reflections and other extra views then share one shadow map. */
+    /** Call once a frame, just before the main picture. Reflections drawn earlier use the shadows of the frame before. */
     frame() { due = true },
     /** The still things have changed: one was added, removed, or grew. */
     refresh() { stale = true },

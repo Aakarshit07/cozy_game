@@ -18,9 +18,9 @@ export function alike(m: THREE.Material) {
  * works and is always correct, only slower.
  */
 export function makeStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun: THREE.DirectionalLight) {
-  const shadows = cacheShadows(renderer, scene, sun), viewed: Viewed[] = []
+  const shadows = cacheShadows(renderer, scene, sun), viewed: { layers: THREE.Layers; it: Viewed }[] = []
   // Each camera, reflections included, is shown only what it can see.
-  scene.onBeforeRender = (_r, _s, camera) => { for (const v of viewed) v.view(camera) }
+  scene.onBeforeRender = (_r, _s, camera) => { for (const v of viewed) if (v.layers.test(camera.layers)) v.it.view(camera) }
   return {
     shadows,
     /**
@@ -38,10 +38,10 @@ export function makeStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun
           m.removeFromParent()
           scene.add(s.group)
           shadows.still(s.group)
-          viewed.push(s)
+          viewed.push({ layers: s.group.layers, it: s })
         }
         mergeStill(o, { alike })
-        o.traverse((x) => { if (x.userData.viewed) viewed.push(x.userData.viewed) })
+        o.traverse((x) => { if (x.userData.viewed) viewed.push({ layers: x.layers, it: x.userData.viewed }) })
       }
       shadows.still(...objects)
     },
@@ -53,6 +53,8 @@ export function makeStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun
       renderer.setRenderTarget(before)
       await Promise.race([ready, new Promise((r) => setTimeout(r, 8000))])
     },
+    /** One thing that comes and goes, or moves as a whole. It keeps its place, but leaves its parent. */
+    loose(o: THREE.Object3D) { scene.attach(mergeStill(o, { alike })) },
     /** Creatures and other groups of small moving pieces: drawn as one, moved as before. */
     moving(o: THREE.Object3D, bounds?: THREE.Sphere) { scene.add(mergeMoving(o, { alike, bounds })) },
   }
