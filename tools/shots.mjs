@@ -9,6 +9,9 @@ export const VIEWS = {
   day: [0.42, [7.5, 9.5, 23], [-3.6, 1.6, 5]], door: [0.45, [-2.2, 1.9, 13], [-5.6, 1.5, 6.5]], gate: [0.4, [2, 2, 19], [-2.4, 1.6, 9]],
   veg: [0.44, [-10, 3.4, 18.5], [-9.4, 0.5, 11]], side: [0.6, [9, 3, 7], [-3, 1.8, 3.6]], sunset: [0.725, [7.5, 9.5, 23], [-3.6, 1.6, 5]],
   night: [0.93, [5, 7, 21], [-4, 1.5, 6]], pond: [0.4, [-6, 4, -9], [-20, -0.6, -24]], tree: [0.42, [20, 9, 8], [4, 1, -14]],
+  hero: [0.42, [1.5, 1.3, -2.8], [0, 0.95, 0], 0], back: [0.42, [-1.6, 1.3, 3], [0, 0.95, 0], 0],
+  // the rest are measured from the player; the last number is seconds spent walking first
+  portrait: [0.42, [0.75, 1.6, -1.15], [0, 1.4, 0], 0], walk: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.37],
   grass: [0.42, [8, 1.1, 14], [2, 0.2, 9]], hearth: [0.44, [10, 6, -20], [20, 6, -36]], face: [0.45, [4.4, 1.6, 14.6], [1.5, 0.95, 12]],
 }
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
@@ -67,14 +70,17 @@ if (which === 'play') {
   await p.evaluate(() => window.game.run(9)); await snap('play-4-after')
   console.log(JSON.stringify(await p.evaluate(() => window.game.state())))
 } else for (const n of which.split(',')) {
-  const [t, eye, at] = VIEWS[n]
+  const [t, eye, at, walk] = VIEWS[n]
   await open('?lit&time=' + t)
-  console.log(n, await p.evaluate(([e, l]) => {
-    const g = window.game
-    g.run(1.2); g.view(e, l)
+  console.log(n, await p.evaluate(([e, l, walk]) => {
+    const g = window.game, q = g.player.pos
+    g.run(1.2)
+    if (walk) { document.getElementById('play').click(); g.cam(0, 0.4, 9); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); g.run(walk) }
+    if (walk !== null) { e = [e[0] + q.x, e[1] + q.y, e[2] + q.z]; l = [l[0] + q.x, l[1] + q.y, l[2] + q.z] }
+    g.view(e, l)
     g.renderer.info.autoReset = false; g.renderer.info.reset(); g.draw()
     return `${g.renderer.info.render.triangles} triangles, ${g.renderer.info.render.calls} calls`
-  }, [eye, at]))
+  }, [eye, at, walk ?? null]))
   await snap(n)
 }
 console.log('errors:', errors)
