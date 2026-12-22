@@ -14,6 +14,7 @@ export const VIEWS = {
   portrait: [0.42, [0.75, 1.6, -1.15], [0, 1.4, 0], 0], walk: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.37], run: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.5, 'run'],
   chop: [0.42, [2.6, 1.5, 1.6], [0, 1, 0.4], 0, 'chop'], carry: [0.42, [-2, 1.6, 2.6], [0, 0.95, 0], 0.9, 'carry'], wall: [0.42, [0, 0, 0], [0, 0, 0], 0, 'wall'], eaves: [0.42, [0, 0, 0], [0, 0, 0], 0, 'eaves'],
   grass: [0.42, [8, 1.1, 14], [2, 0.2, 9]], hearth: [0.44, [10, 6, -20], [20, 6, -36]], face: [0.45, [4.4, 1.6, 14.6], [1.5, 0.95, 12]],
+  clothes: [0.42, [0, 0, 0], [0, 0, 0], 0, 'clothes'], outfits: [0.42, [0, 0, 0], [0, 0, 0], 0, 'outfits'],
 }
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } })
@@ -80,13 +81,33 @@ if (which === 'play') {
     if (pose === 'run') dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft' }))
     if (pose === 'chop') { g.player.swing = 1; for (let i = 0; i < 9; i++) { g.t += 1 / 30; g.step(1 / 30, g.t) } }
     if (pose === 'wall' || pose === 'eaves') { document.getElementById('play').click(); pose === 'wall' ? q.set(-4.6, 0, 8.6) : q.set(-4.25, 0, 6.9); g.cam(Math.PI + 0.5, 0.4, 9); g.run(2); g.draw(); return 'game camera, ' + g.camera.position.distanceTo(q).toFixed(1) + ' m away' }
+    if (pose === 'clothes') { document.getElementById('play').click(); g.run(0.2); document.getElementById('dress').click(); document.querySelector('#clothes .surprise').click(); g.run(2); return 'game camera' }
+    if (pose === 'outfits') { // forty random outfits on one sheet, from the front and the back in turn
+      const { dressing: { wardrobe }, renderer: r, player, sky: { sun } } = g, W = 160, H = 240, sheet = document.createElement('canvas'), x = sheet.getContext('2d'), cam = g.camera.clone()
+      for (const c of g.scene.children) if (c !== player.group && c !== g.sky.group) c.visible = false
+      sheet.width = W * 10; sheet.height = H * 4
+      r.setSize(W, H, false)
+      cam.aspect = W / H; cam.fov = 26; cam.updateProjectionMatrix()
+      const a = Math.atan2(sun.position.x - sun.target.position.x, sun.position.z - sun.target.position.z)
+      cam.position.set(q.x + Math.sin(a) * 4.4, q.y + 1.2, q.z + Math.cos(a) * 4.4); cam.lookAt(q.x, q.y + 0.9, q.z)
+      for (let i = 0; i < 40; i++) {
+        wardrobe.wearAll(wardrobe.random(i + 1))
+        player.group.rotation.y = a + (i % 4 === 3 ? Math.PI - 0.6 : i % 2 ? 0.6 : -0.5)
+        r.render(g.scene, cam)
+        x.drawImage(r.domElement, (i % 10) * W, ((i / 10) | 0) * H)
+      }
+      g.sheet = sheet.toDataURL('image/png')
+      return 'forty outfits'
+    }
     if (walk) { document.getElementById('play').click(); g.cam(0, 0.4, 9); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); g.run(walk) }
     if (walk !== null) { e = [e[0] + q.x, e[1] + q.y, e[2] + q.z]; l = [l[0] + q.x, l[1] + q.y, l[2] + q.z] }
     g.view(e, l)
     g.renderer.info.autoReset = false; g.renderer.info.reset(); g.draw()
     return `${g.renderer.info.render.triangles} triangles, ${g.renderer.info.render.calls} calls`
   }, [eye, at, walk ?? null, pose]))
-  await snap(n)
+  const sheet = await p.evaluate(() => window.game.sheet)
+  if (sheet) writeFileSync(`${out}/${n}.png`, Buffer.from(sheet.split(',')[1], 'base64'))
+  else await snap(n)
 }
 console.log('errors:', errors)
 await b.close()

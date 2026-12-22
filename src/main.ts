@@ -16,6 +16,7 @@ import { Player } from './game/player'
 import { Input } from './game/input'
 import { Sound } from './game/audio'
 import { Particles } from './game/particles'
+import { makeDressing } from './game/dressing'
 
 const DAY_SECONDS = 20 * 60
 const WOOD_NEEDED = 4
@@ -59,6 +60,7 @@ function slideRails() {
     l.z = l.from.z + dz * t
   }
 }
+const dressing = makeDressing(player, $('clothes'), $<HTMLButtonElement>('dress'))
 const chopSolids = chops.map((c) => ({ x: c.x, z: c.z, r: 0.35 }))
 
 type Log = { mesh: THREE.Mesh; age: number }
@@ -99,7 +101,7 @@ function currentGoal() {
 // ── things you can do ───────────────────────────────────────────
 type Action = { label: string; run: () => void }
 function nearestAction(): Action | null {
-  if (stage !== 'play' || player.swing > 0) return null
+  if (stage !== 'play' || dressing.open || player.swing > 0) return null
   for (const c of chops) if (!c.down && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 2) {
     return { label: 'Chop', run: () => { player.face(c.x, c.z); player.swing = 1; struck = c } }
   }
@@ -179,6 +181,8 @@ $('time').onclick = skipAhead
 input.onKey = (k) => {
   if (k === 'KeyM') mute()
   if (k === 'KeyT') skipAhead()
+  if (k === 'KeyC') dressing.toggle()
+  if (k === 'Escape') dressing.close()
 }
 
 // ── ambient life: fireflies, butterflies, smoke ─────────────────
@@ -274,6 +278,9 @@ function moveCamera(dt: number, time: number, snap = false) {
       aim.set(COTTAGE.x + 14, 1.5, COTTAGE.z - 20)
       ease = calm ? 1 : 1 - Math.exp(-dt * 1.5)
     }
+  } else if (dressing.open) {
+    dressing.frame(dt, camera, eye, aim, { spin: input.lookX * 1.4, move: input.move().x, yaw, sun: sky.sun, clearView, solids })
+    ease = calm ? 1 : 1 - Math.exp(-dt * 4)
   } else {
     yaw -= input.lookX
     pitch = THREE.MathUtils.clamp(pitch + input.lookY, -0.12, 1.15)
@@ -385,7 +392,8 @@ function step(dt: number, time: number) {
     }
   }
 
-  const m = stage === 'play' && player.swing <= 0 ? input.move() : { x: 0, y: 0, amount: 0 }
+  dressing.allow(stage === 'play' && player.swing <= 0)
+  const m = stage === 'play' && !dressing.open && player.swing <= 0 ? input.move() : { x: 0, y: 0, amount: 0 }
   dir.set(m.x * Math.cos(yaw) + m.y * Math.sin(yaw), 0, m.y * Math.cos(yaw) - m.x * Math.sin(yaw))
   const before = player.swing
   // Short strides, so a slow frame cannot carry you past the middle of a fence.
@@ -434,7 +442,7 @@ function step(dt: number, time: number) {
     prompt.dataset.for = action.label
     prompt.innerHTML = matchMedia('(pointer: coarse)').matches ? action.label : `<b>E</b>${action.label}`
   }
-  setGoal(stage === 'play' ? currentGoal() : '')
+  setGoal(stage === 'play' && !dressing.open ? currentGoal() : '')
 
   hearth.setAwake(lit ? Math.min(1, (stage === 'waking' ? wakeTime / 3 : 1)) : 0, time, sky.night)
   farHearth.setAwake(0, time)
@@ -466,7 +474,7 @@ if (debug.has('lit')) {
 }
 let last = performance.now(), time = 0
 moveCamera(0, 0, true)
-if (import.meta.env.DEV) Object.assign(window, { game: { watchSpeed, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { dressing, watchSpeed, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - last) / 1000)
   watchSpeed((now - last) / 1000)
