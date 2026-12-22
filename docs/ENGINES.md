@@ -28,6 +28,7 @@
 | Engine | Job |
 |---|---|
 | `save` | Keeps progress between visits, one section per system |
+| `perf` | Culling, distance levels, merging, kept shadows, and picture quality that follows the frame rate |
 | `crops` | Plots, planting, watering, growth and harvest for any length of time |
 | `inventory` | Counts of things, by name |
 | `motion` | Walking and running with planted feet, springs, and actions as data |

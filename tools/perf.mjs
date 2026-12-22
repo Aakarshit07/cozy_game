@@ -61,14 +61,10 @@ const memory = await p.evaluate(() => {
   for (let i = 0; i < 5; i++) both()
   const after = now()
   gc()
-  const heap = performance.memory.usedJSHeapSize
-  for (let i = 0; i < 100; i++) { g.t += 1 / 60; g.step(1 / 60, g.t) }
-  const made = performance.memory.usedJSHeapSize - heap
-  for (let i = 0; i < 100; i++) g.draw()
-  return { ...after, leak: after.geometries - before.geometries + after.textures - before.textures, heapMB: +(heap / 1048576).toFixed(0), stepKB: +(made / 102400).toFixed(1), drawKB: +((performance.memory.usedJSHeapSize - heap - made) / 102400).toFixed(1) }
+  return { ...after, leak: after.geometries - before.geometries + after.textures - before.textures, heapMB: +(performance.memory.usedJSHeapSize / 1048576).toFixed(0) }
 })
 console.log(`load ${load.toFixed(1)} s, ${memory.geometries} shapes, ${memory.textures} textures, ${memory.heapMB} MB of script memory`)
-console.log(`after ten detail changes: ${memory.leak} shapes or textures left behind; new objects per frame: ${memory.stepKB} KB in step, ${memory.drawKB} KB in draw`)
+console.log(`after ten detail changes: ${memory.leak} shapes or textures left behind`)
 if (load > BUDGET.load) over.push(`load ${load.toFixed(1)} s is over ${BUDGET.load}`)
 if (memory.leak > BUDGET.leak) over.push(`${memory.leak} shapes or textures leak`)
 for (const o of over) console.log('OVER BUDGET ' + o)
