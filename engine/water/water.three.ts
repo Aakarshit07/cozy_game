@@ -115,6 +115,9 @@ void main(){
   float line = smoothstep(.055,.0,abs(inside-.13))*broken*.42 + smoothstep(.05,.0,abs(inside-.46-lap*2.))*broken*smoothstep(.5,.8,wn(p*.7+9.).z)*.28;
   over += (uSky+uSun*.45)*(line*mix(.35,1.,life)+crest*.16);
 
+  // from far off, water reads by the sky lying on it, or it would melt into the grass
+  over += (uSky*.6+uSun*.05)*smoothstep(16.,42.,far)*(.75+wind*.6)*smoothstep(.1,1.6,inside)*mix(.5,1.,life);
+
   // soft glitter from the sun or moon, and from one warm light
   vec3 glints = vec3(0.);
   float tw = wn(p*31.+t*.9).z*wn(p*43.-t*1.1).z;
