@@ -1,0 +1,35 @@
+:root { color-scheme: only light; --ink: #fff8ea; --night: #24313b; --ember: #ffb45e }
+* { box-sizing: border-box; margin: 0 }
+html, body { height: 100%; overflow: hidden; background: #a9b4bc }
+body { font: 500 18px/1.45 Alegreya, Georgia, serif; color: var(--ink); -webkit-user-select: none; user-select: none }
+[hidden] { display: none !important }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; cursor: grab }
+#view:active { cursor: grabbing }
+h1, h2, p, nav button { text-shadow: 0 1px 14px rgb(30 42 52 / .55), 0 1px 2px rgb(30 42 52 / .45) }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation }
+button:focus-visible { outline: 3px solid var(--ember); outline-offset: 3px }
+
+#title { position: fixed; left: clamp(22px, 7vw, 110px); top: clamp(24px, 7vh, 80px); max-width: 30rem; transition: opacity .9s, transform .9s }
+#title.gone { opacity: 0; transform: translateY(12px); pointer-events: none; visibility: hidden; transition: opacity .9s, transform .9s, visibility 0s .9s }
+h1 { font-size: clamp(50px, 8vw, 92px); line-height: .95; font-weight: 700; letter-spacing: -.02em }
+#title p { font-size: 21px; margin-top: 14px }
+#play { margin-top: 24px; min-height: 52px; padding: 10px 28px; border-radius: 26px; background: var(--ink); color: var(--night); font-size: 20px; font-weight: 700; transition: background .2s, transform .15s }
+#play:hover { background: #ffe3b3 }
+#play:active, #prompt:active { transform: scale(.97) }
+#title .keys, #title .touch { font-size: 17px; margin-top: 20px }
+.touch { display: none }
+@media (pointer: coarse) { .touch { display: block } .keys { display: none } }
+
+#goal { position: fixed; top: 22px; left: 26px; max-width: min(23rem, 58vw); font-size: 20px; opacity: 0; transition: opacity .7s }
+#goal.on { opacity: 1 }
+#prompt { position: fixed; left: 50%; bottom: 15vh; transform: translateX(-50%); min-height: 48px; padding: 8px 22px; border-radius: 24px; background: rgb(36 49 59 / .82); font-size: 19px }
+#prompt b { color: var(--ember); margin-right: 10px }
+#prompt:active { transform: translateX(-50%) scale(.97) }
+#banner { position: fixed; left: 0; right: 0; bottom: 17vh; text-align: center; opacity: 0; transition: opacity 1.4s; pointer-events: none; padding: 0 20px }
+#banner.on { opacity: 1 }
+#banner h2 { font-size: clamp(36px, 6vw, 66px); line-height: 1.05; font-weight: 700 }
+#banner p { font-size: 21px; margin-top: 8px }
+#tools { position: fixed; top: 14px; right: 16px; display: flex; gap: 4px }
+#tools button { background: none; min-height: 44px; padding: 6px 12px; font-size: 17px }
+#tools button:hover { text-decoration: underline; text-underline-offset: 4px }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important } }

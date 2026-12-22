@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hearthwood</title>
+<meta name="claude:search" content="A cozy third-person 3D game scene that runs in the browser. Walk from a storm-damaged cottage through grey mist, chop wood, and light a giant stone lantern monument to bring colour, flowers and birdsong back to the valley. Soft storybook look with a full day and night cycle.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<main id="title">
+  <h1>Hearthwood</h1>
+  <p>The storm has passed, but its mist never left.</p>
+  <button id="play">Step outside</button>
+  <p class="keys"><b>W A S D</b> walk, <b>Shift</b> run, <b>drag</b> look around, <b>E</b> use</p>
+  <p class="touch">Drag the left side to walk and the right side to look around.</p>
+</main>
+<p id="goal" aria-live="polite"></p>
+<button id="prompt" hidden></button>
+<section id="banner" aria-live="polite"><h2></h2><p></p></section>
+<nav id="tools" hidden>
+  <button id="time">Skip ahead</button>
+  <button id="mute">Sound on</button>
+</nav>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

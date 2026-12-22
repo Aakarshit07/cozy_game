@@ -1,0 +1,125 @@
+import * as THREE from 'three'
+import { mist } from './mist'
+
+/** t: 0 = midnight, 0.25 = sunrise, 0.5 = noon, 0.75 = sunset. */
+type Stop = { t: number; top: string; low: string; sun: string; power: number; fill: number; ground: string }
+const STOPS: Stop[] = [
+  { t: 0.0, top: '#0f1c3d', low: '#2c4468', sun: '#9dbcff', power: 1.25, fill: 2.3, ground: '#3c5570' },
+  { t: 0.21, top: '#26365f', low: '#7a6f90', sun: '#9dbcff', power: 0.4, fill: 2.1, ground: '#555c74' },
+  { t: 0.27, top: '#7fa9d6', low: '#ffc79b', sun: '#ffb070', power: 1.9, fill: 1.25, ground: '#8a7560' },
+  { t: 0.36, top: '#5fa8de', low: '#d5ebee', sun: '#ffe7bd', power: 3.0, fill: 1.7, ground: '#8c9a5c' },
+  { t: 0.62, top: '#5aa3da', low: '#d9ecea', sun: '#fff0cc', power: 3.1, fill: 1.7, ground: '#8c9a5c' },
+  { t: 0.72, top: '#7c97c9', low: '#ffbf86', sun: '#ff9f55', power: 3.1, fill: 2.1, ground: '#a58a6c' },
+  { t: 0.78, top: '#3b4378', low: '#c77f86', sun: '#ff8f6a', power: 0.4, fill: 2.0, ground: '#6b5f78' },
+  { t: 0.85, top: '#14234a', low: '#39507a', sun: '#9dbcff', power: 1.1, fill: 2.3, ground: '#3c5570' },
+  { t: 1.0, top: '#0f1c3d', low: '#2c4468', sun: '#9dbcff', power: 1.25, fill: 2.3, ground: '#3c5570' },
+]
+const GREY_DAY = new THREE.Color('#aab5bb')
+const GREY_NIGHT = new THREE.Color('#2f3b4b')
+
+export class Sky {
+  group = new THREE.Group()
+  sun = new THREE.DirectionalLight('#fff', 3)
+  fill = new THREE.HemisphereLight('#fff', '#888', 1.5)
+  /** 0 by day, 1 at night. */
+  night = 0
+  private top = new THREE.Color()
+  private low = new THREE.Color()
+  private c = new THREE.Color()
+  private dir = new THREE.Vector3()
+  private u = {
+    uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uGrey: { value: new THREE.Color() },
+    uSunDir: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color() },
+    uClear: { value: 0 }, uNight: { value: 0 }, uTime: mist.uTime,
+  }
+
+  constructor() {
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(420, 32, 20),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide, depthWrite: false, uniforms: this.u,
+        vertexShader: `varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+        fragmentShader: /* glsl */ `
+          varying vec3 vD; uniform vec3 uTop,uLow,uGrey,uSunDir,uSunCol; uniform float uClear,uNight,uTime;
+          float h(vec3 p){ return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5); }
+          float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+            return mix(mix(h(vec3(i,1)),h(vec3(i+vec2(1,0),1)),f.x),mix(h(vec3(i+vec2(0,1),1)),h(vec3(i+vec2(1,1),1)),f.x),f.y); }
+          void main(){
+            vec3 d=normalize(vD); float y=max(d.y,0.);
+            vec3 c=mix(uLow,uTop,pow(smoothstep(0.,.75,y),.7));
+            float s=max(dot(d,uSunDir),0.);
+            c+=uSunCol*(pow(s,9.)*.16+pow(s,90.)*.35)*(1.-uNight*.6);
+            c=mix(c,mix(vec3(1.,.97,.86),vec3(.93,.95,1.),uNight),smoothstep(.9988,.9992,s));
+            vec2 p=d.xz/(d.y+.22)*1.5+uTime*.004;
+            float cl=n(p*1.6)*.55+n(p*3.6)*.3+n(p*8.)*.15;
+            cl=smoothstep(.52,.78,cl)*smoothstep(.02,.22,d.y);
+            c=mix(c,mix(uLow*1.08+.06,uLow*.9,uNight),cl*.75);
+            vec3 g=floor(d*150.); float st=step(.9975,h(g))*smoothstep(.05,.3,d.y);
+            float tw=.6+.4*sin(uTime*2.+h(g+3.)*40.);
+            c+=st*tw*uNight*smoothstep(.75,.1,length(fract(d*150.)-.5))*(1.-cl);
+            // the storm's mist still stands around the edge of an awakened region
+            float veil=mix(1., smoothstep(.16,-.02,d.y)*.9, uClear);
+            c=mix(c,uGrey*(1.+.12*n(d.xz*4.+uTime*.03)*(1.-uClear)),veil);
+            gl_FragColor=vec4(c,1.);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+      }),
+    )
+    dome.renderOrder = -1
+    dome.frustumCulled = false
+    this.group.add(dome, this.sun, this.sun.target, this.fill)
+    const s = this.sun.shadow
+    this.sun.castShadow = true
+    s.mapSize.set(2048, 2048)
+    s.camera.left = s.camera.bottom = -34
+    s.camera.right = s.camera.top = 34
+    s.camera.near = 1
+    s.camera.far = 150
+    s.bias = -0.0006
+    s.normalBias = 0.06
+    s.radius = 4
+  }
+
+  update(t: number, clear: number, focus: THREE.Vector3, camera: THREE.Vector3) {
+    let i = 0
+    while (STOPS[i + 1].t < t) i++
+    const a = STOPS[i], b = STOPS[i + 1], k = (t - a.t) / (b.t - a.t)
+    const mix = (x: number, y: number) => x + (y - x) * k
+    const col = (o: THREE.Color, x: string, y: string) => o.set(x).lerp(this.c.set(y), k)
+
+    const ang = (t - 0.25) * Math.PI * 2
+    this.dir.set(Math.cos(ang), Math.sin(ang), 0.5).normalize()
+    if (this.dir.y < -0.03) this.dir.multiplyScalar(-1).setZ(0.5).normalize() // the moon
+    this.dir.y = Math.max(this.dir.y, 0.13)
+    this.dir.normalize()
+
+    this.night = THREE.MathUtils.smoothstep(Math.abs(t - 0.5), 0.235, 0.33)
+    col(this.top, a.top, b.top)
+    col(this.low, a.low, b.low)
+    const grey = mist.uMist.value.copy(GREY_DAY).lerp(GREY_NIGHT, this.night)
+    // Once the region wakes, the far mist picks up the colour of the hour.
+    grey.lerp(this.low, clear * 0.4)
+    mist.uAir.value.copy(this.low)
+
+    col(this.sun.color, a.sun, b.sun)
+    this.sun.intensity = mix(a.power, b.power) * (0.22 + 0.78 * clear)
+    this.fill.intensity = mix(a.fill, b.fill) * (1.35 - 0.35 * clear)
+    this.fill.color.copy(this.top).lerp(this.low, 0.6).lerp(grey, 1 - clear)
+    col(this.fill.groundColor, a.ground, b.ground)
+
+    this.u.uTop.value.copy(this.top)
+    this.u.uLow.value.copy(this.low)
+    this.u.uGrey.value.copy(grey)
+    this.u.uSunCol.value.copy(this.sun.color)
+    this.u.uSunDir.value.copy(this.dir)
+    this.u.uClear.value = clear
+    this.u.uNight.value = this.night
+
+    // Snap the shadow camera so shadows do not shimmer while walking.
+    const sx = Math.round(focus.x / 2) * 2, sz = Math.round(focus.z / 2) * 2
+    this.sun.target.position.set(sx, focus.y, sz)
+    this.sun.position.copy(this.sun.target.position).addScaledVector(this.dir, 75)
+    this.group.children[0].position.copy(camera)
+  }
+}
