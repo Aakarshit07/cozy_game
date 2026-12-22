@@ -2,14 +2,12 @@ import * as THREE from 'three'
 import '@fontsource/alegreya/latin-500.css'
 import '@fontsource/alegreya/latin-700.css'
 import './style.css'
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { mist, lambert } from './world/mist'
 import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, height, fromYard, makeTerrain, pathDistance } from './world/terrain'
 import { Sky } from './world/sky'
-import { makeChoppable, makeFlowers, makeGrass, makeTrees, makeWaterside } from './world/plants'
+import { makeGrass } from './world/grass'
+import { makeLook } from './game/look'
+import { makeChoppable, makeFlowers, makeTrees, makeWaterside } from './world/plants'
 import { GLOW, makeHearth } from './world/buildings'
 import { makeCottage } from './world/cottage'
 import { GATE, makeYard } from './world/yard'
@@ -34,7 +32,7 @@ renderer.shadowMap.enabled = true
 renderer.toneMapping = THREE.NeutralToneMapping
 renderer.toneMappingExposure = 1.05
 const scene = new THREE.Scene()
-const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 600)
+const camera = new THREE.PerspectiveCamera(36, 1, 0.3, 600)
 
 const sky = new Sky()
 const cottage = makeCottage()
@@ -64,7 +62,7 @@ let lit = false, wood = 0, laid = 0
 let clock = 0.4 // mid-morning
 let skip = 0
 let wake = 0, wakeTime = 0
-let yaw = 0.3, pitch = 0.2, dist = 7, zoomTo = 7
+let yaw = 0.3, pitch = 0.46, dist = 12, zoomTo = 12
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ── words on screen ─────────────────────────────────────────────
@@ -234,8 +232,8 @@ function moveCamera(dt: number, time: number, snap = false) {
   let ease = 1 - Math.exp(-dt * 12)
   if (stage === 'title') {
     const narrow = camera.aspect < 0.9
-    eye.set(narrow ? 6 : 6.5 + Math.sin(time * 0.1) * 0.5, narrow ? 4.4 : 2.7, narrow ? 27 : 20)
-    aim.set(narrow ? -3 : -0.6, narrow ? 5 : 4.9, narrow ? 2 : 0)
+    eye.set(narrow ? 9 : 9.5 + Math.sin(time * 0.1) * 0.6, narrow ? 13 : 10.5, narrow ? 34 : 26)
+    aim.set(narrow ? -3.5 : -3, narrow ? 4 : 3.4, narrow ? 3 : 3)
   } else if (stage === 'waking') {
     // Rise behind the Hearth and look back over the valley as it wakes.
     const k = Math.min(1, wakeTime / WAKE_SECONDS)
@@ -251,7 +249,7 @@ function moveCamera(dt: number, time: number, snap = false) {
   } else {
     yaw -= input.lookX
     pitch = THREE.MathUtils.clamp(pitch + input.lookY, -0.12, 1.15)
-    zoomTo = THREE.MathUtils.clamp(zoomTo + input.zoom, 3.5, 13)
+    zoomTo = THREE.MathUtils.clamp(zoomTo + input.zoom, 3.5, 22)
     dist += (zoomTo - dist) * (1 - Math.exp(-dt * 8))
     aim.copy(player.pos).add(tmp.set(0, 1.5, 0))
     const out = tmp.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
@@ -274,12 +272,8 @@ function moveCamera(dt: number, time: number, snap = false) {
 
 // ── size and quality ────────────────────────────────────────────
 let quality = 1, simple = false
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }))
-const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.32, 0.65, 1)
-composer.addPass(new RenderPass(scene, camera))
-composer.addPass(bloom)
-composer.addPass(new OutputPass())
-/** The soft glow is the first thing to go on a computer that struggles. */
+const { composer, focus } = makeLook(renderer, scene, camera)
+/** The lens effects are the first thing to go on a computer that struggles. */
 const draw = () => (quality > 0.8 && !simple ? composer.render() : renderer.render(scene, camera))
 function setDetail(low: boolean) {
   simple = low
@@ -301,7 +295,7 @@ function resize() {
   composer.setPixelRatio(renderer.getPixelRatio())
   composer.setSize(w, h)
   camera.aspect = w / h
-  camera.fov = w < h ? 58 : 45
+  camera.fov = w < h ? 50 : 36
   camera.updateProjectionMatrix()
   const px = (h * renderer.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360))
   sparks.resize(px)
@@ -309,14 +303,21 @@ function resize() {
 }
 addEventListener('resize', resize)
 // If a computer struggles, soften the picture instead of dropping frames.
-let slow = 0, frames = 0
+// One hiccup (loading, a hidden tab) must not count: it takes three slow spells in a row.
+let slow = 0, frames = 0, spells = 0, uptime = 0, hiccup = false
 function watchSpeed(dt: number) {
+  uptime += Math.min(dt, 0.25)
+  if (dt > 0.25 && !hiccup) { hiccup = true; return }
+  hiccup = dt > 0.25
+  if (uptime < 4) return
   frames++
   slow += dt
-  if (frames < 90) return
+  if (frames < 60 && slow < 3) return
   const avg = slow / frames
   frames = slow = 0
-  if (avg < 1 / 38) return
+  spells = avg > 1 / 27 ? spells + 1 : 0
+  if (spells < 3) return
+  spells = 0
   if (!simple) setDetail(true)
   else if (quality > 0.6) { quality -= 0.15; resize() }
 }
@@ -346,7 +347,7 @@ function step(dt: number, time: number) {
       mist.uWave.value = 0
       // turn towards the next cold Hearth on the horizon
       yaw = Math.atan2(player.pos.x - FAR_HEARTH.x, player.pos.z - FAR_HEARTH.z)
-      pitch = 0.1
+      pitch = 0.16
     }
   }
 
@@ -394,7 +395,7 @@ function step(dt: number, time: number) {
   }
   setGoal(stage === 'play' ? currentGoal() : '')
 
-  hearth.setAwake(lit ? Math.min(1, (stage === 'waking' ? wakeTime / 3 : 1)) : 0, time)
+  hearth.setAwake(lit ? Math.min(1, (stage === 'waking' ? wakeTime / 3 : 1)) : 0, time, sky.night)
   farHearth.setAwake(0, time)
   hearth.beam.uniforms.uA.value = stage === 'waking' ? THREE.MathUtils.smoothstep(wakeTime, 0.6, 1.6) * (1 - THREE.MathUtils.smoothstep(wakeTime, 5, 9)) * 0.45 : 0
   cottage.update(wake, sky.night)
@@ -407,7 +408,8 @@ function step(dt: number, time: number) {
   sparks.update(dt)
   dust.update(dt)
   moveCamera(dt, time)
-  grass.cull(camera.position)
+  grass.update(camera, player.pos)
+  focus.value = camera.position.distanceTo(stage === 'waking' ? hearth.group.position : player.pos)
   sky.update(clock, wake, stage === 'waking' ? tmp.set(HEARTH.x - 4, 0, HEARTH.z + 14) : stage === 'title' ? tmp.set(0, 0, 0) : player.pos, camera.position)
   const fireNear = lit ? Math.max(0, 1 - Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) / 18) : 0
   sound.update(time, wake, fireNear, sky.night)
@@ -422,7 +424,7 @@ if (debug.has('lit')) {
 }
 let last = performance.now(), time = 0
 moveCamera(0, 0, true)
-if (import.meta.env.DEV) Object.assign(window, { game: { draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { watchSpeed, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - last) / 1000)
   watchSpeed((now - last) / 1000)

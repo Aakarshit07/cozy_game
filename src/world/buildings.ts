@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { lambert, misty, softLeaf } from './mist'
+import { lambert, misty } from './mist'
 import { Bits, box, mesh, pick } from './bits'
-import { leafGeometry } from './cottage'
+import { sprigCard, sprigMaterial } from './leaves'
 import { height, rng } from './terrain'
 
 function glowTexture() {
@@ -55,8 +55,8 @@ export function makeFire(size: number) {
  */
 export function makeHearth(x: number, z: number) {
   const g = new THREE.Group()
-  const stone = lambert({ color: '#b6b0a1' }), dark = lambert({ color: '#8f8a7e' }), moss = lambert({ color: '#7f9a50' })
-  const carve = misty(new THREE.MeshLambertMaterial({ color: '#77736a', emissive: '#ff9a3c', emissiveIntensity: 0 }), 'vCarve = (modelMatrix*vec4(position,1.)).y;', 'varying float vCarve;')
+  const stone = lambert({ color: '#cdbb93' }), dark = lambert({ color: '#ab9f98' }), moss = lambert({ color: '#8a9c4e' })
+  const carve = misty(new THREE.MeshLambertMaterial({ color: '#77736a', emissive: '#ff8a2e', emissiveIntensity: 0 }), 'vCarve = (modelMatrix*vec4(position,1.)).y;', 'varying float vCarve;')
   const rise = { value: -1 }
   const base = carve.onBeforeCompile
   carve.onBeforeCompile = (s, r) => {
@@ -71,12 +71,18 @@ export function makeHearth(x: number, z: number) {
   const r = rng(5)
 
   const steps: [number, number, number][] = [[3.5, 0.34, 0], [2.8, 0.34, 0.34], [2.15, 0.34, 0.68]]
+  // Every course is laid from separate worn blocks around a solid middle.
+  const blocks = new Bits(box(1, 1, 1, 0.12, 1), lambert({}))
+  const course = (rad: number, y: number, h: number, deep: number, n: number, tilt = 0) => {
+    for (let k = 0; k < n; k++) {
+      const a = ((k + (r() - 0.5) * 0.12) / n) * Math.PI * 2, rr = rad - deep / 2 + (r() - 0.5) * 0.06
+      blocks.add([Math.sin(a) * rr, y + h / 2 + (r() - 0.5) * 0.03, Math.cos(a) * rr], [tilt + (r() - 0.5) * 0.04, a + (r() - 0.5) * 0.05, (r() - 0.5) * 0.04], [((Math.PI * 2 * rad) / n) * 0.985, h * (0.95 + r() * 0.08), deep], pick(r, ['#d0be96', '#c0ad86', '#b6a8a2', '#c9b68e', '#a9a0a8']), 0.88 + r() * 0.2)
+    }
+  }
   steps.forEach(([rad, h, y], i) => {
-    g.add(mesh(new THREE.CylinderGeometry(rad - 0.05, rad + 0.06, h, 40), i % 2 ? dark : stone, 0, y + h / 2 - 0.05, 0))
+    g.add(mesh(new THREE.CylinderGeometry(rad - 0.3, rad - 0.3, h, 30), dark, 0, y + h / 2 - 0.06, 0))
+    course(rad, y - 0.05, h, 0.62, [21, 17, 13][i])
   })
-  const ring = mesh(new THREE.TorusGeometry(2.45, 0.05, 6, 64).rotateX(Math.PI / 2), carve, 0, 0.64, 0)
-  g.add(ring)
-
   for (let i = 0; i < 4; i++) {
     const pillar = new THREE.Group()
     const curve = new THREE.CatmullRomCurve3([[1.85, 0.8], [1.98, 2.1], [1.62, 3.5], [0.95, 4.65]].map(([a, b]) => new THREE.Vector3(a, b, 0)))
@@ -90,7 +96,7 @@ export function makeHearth(x: number, z: number) {
       pillar.add(s)
       // a carved flame-mark on the outer face of each block
       if (k > 0 && k < 6) {
-        const m = mesh(box(0.05, 0.36, k % 2 ? 0.1 : 0.24, 0.02), carve, p.x + (w / 2) * Math.cos(s.rotation.z) + 0.01, p.y + (w / 2) * Math.sin(s.rotation.z), 0)
+        const m = mesh(box(0.03, k % 2 ? 0.3 : 0.2, k % 2 ? 0.045 : 0.13, 0.01), carve, p.x + (w / 2) * Math.cos(s.rotation.z) + 0.01, p.y + (w / 2) * Math.sin(s.rotation.z), 0)
         m.rotation.z = s.rotation.z
         m.castShadow = false
         pillar.add(m)
@@ -101,19 +107,22 @@ export function makeHearth(x: number, z: number) {
     g.add(pillar)
   }
   // ivy has had a hundred quiet years with it
-  const ivy = new Bits(leafGeometry(), softLeaf(misty(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })), 'yardleaf'))
-  for (let i = 0; i < 330; i++) {
+  const ivy = new Bits(sprigCard(0.3), sprigMaterial('ivy'))
+  for (let i = 0; i < 190; i++) {
     const which = i % 3, a = Math.PI / 4 - (which * Math.PI) / 2, up = Math.pow(r(), 1.5) * (which ? 1.5 : 2.6)
     const rad = 1.92 + Math.sin(up * 0.9) * 0.1 - Math.max(0, up - 1.5) * 0.28, side = (r() - 0.5) * 0.85
     const n = new THREE.Vector3(Math.cos(a) + (r() - 0.5) * 0.9, 0.35 * r(), Math.sin(a) + (r() - 0.5) * 0.9).normalize()
-    ivy.stick(new THREE.Vector3(Math.cos(a) * (rad + 0.4 - Math.abs(side) * 0.35) - Math.sin(a) * side, 0.95 + up, Math.sin(a) * (rad + 0.4 - Math.abs(side) * 0.35) + Math.cos(a) * side), n, r() * 6.28, 1 + r() * 0.8, pick(r, ['#5e8f3c', '#6d9f42', '#4f8040', '#83ad4b']), 0.85 + r() * 0.35)
+    ivy.stick(new THREE.Vector3(Math.cos(a) * (rad + 0.4 - Math.abs(side) * 0.35) - Math.sin(a) * side, 0.95 + up, Math.sin(a) * (rad + 0.4 - Math.abs(side) * 0.35) + Math.cos(a) * side), n, r() * 6.28, 1 + r() * 0.8, pick(r, ['#6d9a4e', '#7fa850', '#5c8a4c', '#94b554']), 0.85 + r() * 0.35)
   }
   g.add(ivy.build())
   // layered cap, like the roof of a lantern
-  g.add(mesh(new THREE.CylinderGeometry(1.5, 1.72, 0.34, 8), stone, 0, 4.95, 0))
-  g.add(mesh(new THREE.TorusGeometry(1.5, 0.05, 6, 48).rotateX(Math.PI / 2), carve, 0, 5.15, 0))
-  g.add(mesh(new THREE.CylinderGeometry(0.72, 1.4, 0.62, 8), dark, 0, 5.4, 0), mesh(new THREE.CylinderGeometry(0.3, 0.66, 0.5, 8), stone, 0, 5.94, 0))
-  const shard = mesh(new THREE.OctahedronGeometry(0.3).scale(0.7, 1.7, 0.7), carve, 0, 6.75, 0)
+  g.add(mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.3, 24), dark, 0, 4.93, 0), mesh(new THREE.CylinderGeometry(0.25, 1.2, 0.95, 16), dark, 0, 5.5, 0))
+  course(1.72, 4.78, 0.32, 0.6, 13)
+  course(1.42, 5.08, 0.28, 0.66, 11, 0.3)
+  course(1.02, 5.36, 0.28, 0.6, 8, 0.4)
+  course(0.64, 5.64, 0.28, 0.5, 6, 0.4)
+  g.add(mesh(box(0.5, 0.4, 0.5, 0.12, 2), stone, 0, 6.02, 0), blocks.build())
+  const shard = mesh(new THREE.OctahedronGeometry(0.19, 1).scale(0.8, 1.5, 0.8), carve, 0, 6.75, 0)
   g.add(shard)
 
   // fire bowl
@@ -155,14 +164,14 @@ export function makeHearth(x: number, z: number) {
   return {
     group: g, x, z, y0, logs, fire, light, halo, shard, beam: beam.material as THREE.ShaderMaterial,
     /** 0 cold, 1 fully awake */
-    setAwake(a: number, time: number) {
+    setAwake(a: number, time: number, night = 0) {
       fire.mat.uniforms.uOn.value = Math.min(1, a * 5)
       fire.mat.uniforms.uT.value = time
-      carve.emissiveIntensity = 1.5 + Math.sin(time * 1.4) * 0.2
+      carve.emissiveIntensity = 0.75 + night * 0.7 + Math.sin(time * 1.4) * 0.12
       rise.value = a <= 0 ? y0 - 1 : y0 + a * 9
       const flick = 1 + Math.sin(time * 9) * 0.05 + Math.sin(time * 14.3) * 0.04
-      light.intensity = Math.min(1, a * 4) * 34 * flick
-      ;(halo.material as THREE.SpriteMaterial).opacity = Math.min(1, a * 4) * 0.42 * flick
+      light.intensity = Math.min(1, a * 4) * (11 + night * 24) * flick
+      ;(halo.material as THREE.SpriteMaterial).opacity = Math.min(1, a * 4) * (0.16 + night * 0.26) * flick
       shard.position.y = 6.75 + a * 0.35 + Math.sin(time * 1.2) * 0.09 * a
       shard.rotation.y = time * 0.5 * a
     },

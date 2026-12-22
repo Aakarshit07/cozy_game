@@ -2,17 +2,18 @@ import * as THREE from 'three'
 import { mist } from './mist'
 
 /** t: 0 = midnight, 0.25 = sunrise, 0.5 = noon, 0.75 = sunset. */
-type Stop = { t: number; top: string; low: string; sun: string; power: number; fill: number; ground: string }
+type Stop = { t: number; top: string; low: string; air: string; sun: string; power: number; fill: number; ground: string }
 const STOPS: Stop[] = [
-  { t: 0.0, top: '#0f1c3d', low: '#2c4468', sun: '#9dbcff', power: 1.25, fill: 2.3, ground: '#3c5570' },
-  { t: 0.21, top: '#26365f', low: '#7a6f90', sun: '#9dbcff', power: 0.4, fill: 2.1, ground: '#555c74' },
-  { t: 0.27, top: '#7fa9d6', low: '#ffc79b', sun: '#ffb070', power: 1.9, fill: 1.25, ground: '#8a7560' },
-  { t: 0.36, top: '#5fa8de', low: '#d5ebee', sun: '#ffe7bd', power: 3.0, fill: 1.7, ground: '#8c9a5c' },
-  { t: 0.62, top: '#5aa3da', low: '#d9ecea', sun: '#fff0cc', power: 3.1, fill: 1.7, ground: '#8c9a5c' },
-  { t: 0.72, top: '#7c97c9', low: '#ffbf86', sun: '#ff9f55', power: 3.1, fill: 2.1, ground: '#a58a6c' },
-  { t: 0.78, top: '#3b4378', low: '#c77f86', sun: '#ff8f6a', power: 0.4, fill: 2.0, ground: '#6b5f78' },
-  { t: 0.85, top: '#14234a', low: '#39507a', sun: '#9dbcff', power: 1.1, fill: 2.3, ground: '#3c5570' },
-  { t: 1.0, top: '#0f1c3d', low: '#2c4468', sun: '#9dbcff', power: 1.25, fill: 2.3, ground: '#3c5570' },
+  { t: 0.0, top: '#1a35a4', low: '#3c60d0', air: '#2b4abc', sun: '#6484ff', power: 1.7, fill: 2.0, ground: '#2c48a8' },
+  { t: 0.21, top: '#43549c', low: '#a088b8', air: '#7f7ab4', sun: '#b0b4ff', power: 0.5, fill: 2.0, ground: '#4f5890' },
+  { t: 0.27, top: '#9ab8dc', low: '#fbd2a8', air: '#ecd0a8', sun: '#ffbd80', power: 3.8, fill: 1.5, ground: '#87856c' },
+  { t: 0.36, top: '#9cb8e8', low: '#e9efdc', air: '#c4d8c0', sun: '#fff2de', power: 4.1, fill: 1.25, ground: '#7d9678' },
+  { t: 0.62, top: '#9cb8e8', low: '#ecefd8', air: '#c8d8bc', sun: '#fff0d8', power: 4.1, fill: 1.25, ground: '#7d9678' },
+  { t: 0.69, top: '#9a9ad8', low: '#ffc88c', air: '#e2ae80', sun: '#ffa055', power: 5.4, fill: 1.35, ground: '#80646c' },
+  { t: 0.735, top: '#7a58a4', low: '#ff8a58', air: '#bc6a62', sun: '#ff7a40', power: 6, fill: 2.0, ground: '#64365a' },
+  { t: 0.78, top: '#45338c', low: '#c0507c', air: '#5e3478', sun: '#ff5a4a', power: 0.9, fill: 1.8, ground: '#46307c' },
+  { t: 0.85, top: '#1f3aa4', low: '#4462cc', air: '#304cb8', sun: '#6484ff', power: 1.4, fill: 2.0, ground: '#2c48a8' },
+  { t: 1.0, top: '#1a35a4', low: '#3c60d0', air: '#2b4abc', sun: '#6484ff', power: 1.7, fill: 2.0, ground: '#2c48a8' },
 ]
 const GREY_DAY = new THREE.Color('#aab5bb')
 const GREY_NIGHT = new THREE.Color('#2f3b4b')
@@ -77,8 +78,8 @@ export class Sky {
     s.camera.near = 1
     s.camera.far = 150
     s.bias = -0.0006
-    s.normalBias = 0.06
-    s.radius = 4
+    s.normalBias = 0.09
+    s.radius = 8
   }
 
   update(t: number, clear: number, focus: THREE.Vector3, camera: THREE.Vector3) {
@@ -89,7 +90,7 @@ export class Sky {
     const col = (o: THREE.Color, x: string, y: string) => o.set(x).lerp(this.c.set(y), k)
 
     const ang = (t - 0.25) * Math.PI * 2
-    this.dir.set(Math.cos(ang), Math.sin(ang), 0.5).normalize()
+    this.dir.set(Math.cos(ang), Math.sin(ang) * 0.56, 0.6).normalize()
     if (this.dir.y < -0.03) this.dir.multiplyScalar(-1).setZ(0.5).normalize() // the moon
     this.dir.y = Math.max(this.dir.y, 0.13)
     this.dir.normalize()
@@ -99,13 +100,13 @@ export class Sky {
     col(this.low, a.low, b.low)
     const grey = mist.uMist.value.copy(GREY_DAY).lerp(GREY_NIGHT, this.night)
     // Once the region wakes, the far mist picks up the colour of the hour.
-    grey.lerp(this.low, clear * 0.4)
-    mist.uAir.value.copy(this.low)
+    grey.lerp(this.low, clear * 0.55)
+    col(mist.uAir.value, a.air, b.air)
 
     col(this.sun.color, a.sun, b.sun)
     this.sun.intensity = mix(a.power, b.power) * (0.22 + 0.78 * clear)
     this.fill.intensity = mix(a.fill, b.fill) * (1.35 - 0.35 * clear)
-    this.fill.color.copy(this.top).lerp(this.low, 0.6).lerp(grey, 1 - clear)
+    this.fill.color.copy(this.top).lerp(this.low, 0.38).lerp(grey, 1 - clear)
     col(this.fill.groundColor, a.ground, b.ground)
 
     this.u.uTop.value.copy(this.top)
@@ -115,6 +116,7 @@ export class Sky {
     this.u.uSunDir.value.copy(this.dir)
     this.u.uClear.value = clear
     this.u.uNight.value = this.night
+    mist.uDusk.value = this.night
 
     // Snap the shadow camera so shadows do not shimmer while walking.
     const sx = Math.round(focus.x / 2) * 2, sz = Math.round(focus.z / 2) * 2

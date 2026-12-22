@@ -21,8 +21,8 @@ export class Player {
   private eyes: THREE.Mesh[] = []
 
   constructor() {
-    const skin = lambert({ color: '#f0c39d' }), coat = lambert({ color: '#c9573f' }), trousers = lambert({ color: '#4e5a6b' })
-    const boot = lambert({ color: '#5a4030' }), hair = lambert({ color: '#7d4a35' }), red = lambert({ color: '#f1c65b' }), metal = lambert({ color: '#b9c0c4' })
+    const skin = lambert({ color: '#f0c39d' }), coat = lambert({ color: '#b8664f' }), trousers = lambert({ color: '#66707c' })
+    const boot = lambert({ color: '#5a4030' }), hair = lambert({ color: '#7d4a35' }), red = lambert({ color: '#dcbd78' }), metal = lambert({ color: '#b9c0c4' })
     const add = (p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
       const o = new THREE.Mesh(g, m)
       o.position.set(x, y, z)
@@ -36,7 +36,7 @@ export class Player {
     add(b, new THREE.TorusGeometry(0.17, 0.075, 10, 22).rotateX(Math.PI / 2), red, 0, 1.17, 0)
     this.scarf = add(b, new THREE.BoxGeometry(0.13, 0.42, 0.045).translate(0, -0.2, 0), red, 0.08, 1.15, -0.2)
     // knitted bands on the scarf, coat toggles and a small canvas pack
-    const wool = lambert({ color: '#e0a83e' }), toggle = lambert({ color: '#f3e2bf' }), pack = lambert({ color: '#7f8f5a' }), strap = lambert({ color: '#6b4a34' })
+    const wool = lambert({ color: '#c89f5c' }), toggle = lambert({ color: '#f3e2bf' }), pack = lambert({ color: '#8a8f68' }), strap = lambert({ color: '#6b4a34' })
     for (const y of [-0.08, -0.2, -0.32]) add(this.scarf, new THREE.BoxGeometry(0.135, 0.05, 0.05), wool, 0, y, 0)
     for (const y of [0.68, 0.82, 0.96]) add(b, new THREE.CapsuleGeometry(0.014, 0.06, 3, 8).rotateZ(Math.PI / 2), toggle, 0, y, 0.33 - (y - 0.62) * 0.26)
     add(b, new THREE.TorusGeometry(0.335, 0.022, 8, 28).rotateX(Math.PI / 2), wool, 0, 0.54, 0)
@@ -79,6 +79,7 @@ export class Player {
       l.visible = false
     }
     b.add(this.carried)
+    head.scale.setScalar(0.88)
     this.group.add(b)
     this.pos.set(1.5, 0, 12)
     this.pos.y = height(this.pos.x, this.pos.z)

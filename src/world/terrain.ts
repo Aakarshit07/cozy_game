@@ -63,11 +63,11 @@ export function height(x: number, z: number) {
   return h + 9 * (1 - smooth(6, 45, f))
 }
 
-const GRASS_LOW = new THREE.Color('#5f9440')
-const GRASS_HIGH = new THREE.Color('#9dbd52')
-const PATH_COLOR = new THREE.Color('#c9a878')
-const SOIL = new THREE.Color('#7f7046')
-const SAND = new THREE.Color('#b9ad82')
+const GRASS_LOW = new THREE.Color('#6f9355')
+const GRASS_HIGH = new THREE.Color('#a2b86c')
+const PATH_COLOR = new THREE.Color('#c4a482')
+const SOIL = new THREE.Color('#86764c')
+const SAND = new THREE.Color('#c0ad84')
 
 export function groundColor(x: number, z: number, out = new THREE.Color()) {
   out.copy(GRASS_LOW).lerp(GRASS_HIGH, smooth(-0.9, 1, noise(x * 1.9 + 7, z * 1.9)))
@@ -105,14 +105,31 @@ export function makeTerrain() {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
   g.setIndex(idx)
   g.computeVertexNormals()
-  const ground = new THREE.Mesh(g, misty(new THREE.MeshLambertMaterial({ vertexColors: true })))
+  const turf = new THREE.MeshLambertMaterial({ vertexColors: true })
+  // tufts of light and shade, so the lawn still reads as grass where the blades thin out
+  turf.userData.paint = /* glsl */ `
+    float green = smoothstep(.0,.12,diffuseColor.g-diffuseColor.r*.92);
+    float tuft = pn(vec3(vWp.x*2.6+vWp.z*.9,2.,vWp.z*4.6-vWp.x*.6))*.6+pn(vec3(vWp.x*8.+vWp.z*2.,5.,vWp.z*13.))*.4-.5;
+    diffuseColor.rgb *= 1.+tuft*.85*green;`
+  const ground = new THREE.Mesh(g, misty(turf))
   ground.receiveShadow = true
 
   const water = new THREE.Mesh(
     new THREE.CircleGeometry(POND.r + 3, 64).rotateX(-Math.PI / 2),
-    misty(new THREE.MeshPhongMaterial({ color: '#4fa3a5', specular: '#fff2d8', shininess: 90, transparent: true, opacity: 0.86 }), /* glsl */ `
-      vNormal = normalize(normalMatrix * vec3(sin(position.x*1.7+uTime*1.1)*.05, 1., cos(position.z*1.9+uTime*.9)*.05));`),
+    misty(new THREE.MeshPhongMaterial({ color: '#4f7f7c', specular: '#fff2d8', shininess: 90, transparent: true, opacity: 0.86 }), /* glsl */ `
+`),
   )
+  // the pond mirrors the sky at a low angle, like still water does
+  const wm = water.material as THREE.Material, wbase = wm.onBeforeCompile
+  wm.onBeforeCompile = (s, r) => {
+    wbase.call(wm, s, r)
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `normal = normalize((viewMatrix*vec4(
+      (pn(vec3(vWp.x*.9,uTime*.35,vWp.z*2.4))+.5*pn(vec3(vWp.x*2.6,uTime*.6,vWp.z*6.))-.75)*.09, 1.,
+      (pn(vec3(vWp.x*.9+31.,uTime*.35,vWp.z*2.4))+.5*pn(vec3(vWp.x*2.6+17.,uTime*.6,vWp.z*6.))-.75)*.12, 0.)).xyz);`).replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      float fres = pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.2);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(uAir*vec3(.3,.42,.36), uAir*.95, smoothstep(.3,.75,fres)), smoothstep(.0,.35,fres)*.85); gl_FragColor.a = mix(.8,.97,fres);`)
+  }
+  wm.customProgramCacheKey = () => 'water'
   water.position.set(POND.x, WATER_Y, POND.z)
   const group = new THREE.Group()
   group.add(ground, water)

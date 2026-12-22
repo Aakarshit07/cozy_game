@@ -33,3 +33,6 @@ h1 { font-size: clamp(50px, 8vw, 92px); line-height: .95; font-weight: 700; lett
 #tools button { background: none; min-height: 44px; padding: 6px 12px; font-size: 17px }
 #tools button:hover { text-decoration: underline; text-underline-offset: 4px }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important } }
+@media (max-width: 640px) { #goal { top: 66px; left: 20px; max-width: calc(100vw - 40px) } }
+/* Leaf edges are slightly see-through in low detail; black behind the canvas keeps them true. */
+#view { background: #000 }

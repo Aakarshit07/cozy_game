@@ -2,12 +2,14 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { AWAKE, lambert, misty, softLeaf } from './mist'
 import { COTTAGE, rng } from './terrain'
+import { sprigCard, sprigMaterial } from './leaves'
 import { Bits, box, mesh, pick } from './bits'
 
-const W = 6.4, D = 4.6, H = 2.5, RISE = 2.7
-const STONES = ['#b7ad9b', '#a59c8c', '#c4b8a2', '#9b958a', '#b3a48c']
-const TILES = ['#c48468', '#b5735a', '#cf9a7c', '#a56a56', '#c68d6e', '#b8806a', '#a87a68']
-const LEAVES = ['#5e8f3c', '#6d9f42', '#4f8040', '#83ad4b']
+const W = 6.4, D = 4.6, H = 3.05, RISE = 2.6
+const STONES = ['#d6c08c', '#c4ae82', '#b9a9a4', '#d0b683', '#aba0aa', '#c9b592']
+const TILES = ['#ab7560', '#9c6454', '#b98670', '#8f5c50', '#b07c68', '#a4705f', '#8d6a60']
+const MOSS = ['#8c8f64', '#7c8560', '#9a9068']
+const LEAVES = ['#5f8a50', '#739c56', '#527c54', '#87a95e']
 
 /** A small pointed leaf, folded along its middle so it catches the light. */
 export function leafGeometry() {
@@ -17,8 +19,23 @@ export function leafGeometry() {
   g.computeVertexNormals()
   return g
 }
+/** One broad ivy leaf, creased along its middle, with a paler edge. */
+export function vineLeaf() {
+  const rim: [number, number][] = [[0, 0.06], [0.07, 0.085], [0.115, 0.03], [0.1, -0.04], [0.05, -0.11], [0, -0.17], [-0.05, -0.11], [-0.1, -0.04], [-0.115, 0.03], [-0.07, 0.085]]
+  const pos: number[] = [], col: number[] = []
+  rim.forEach(([x, y], i) => {
+    const [x2, y2] = rim[(i + 1) % rim.length]
+    pos.push(0, -0.03, 0, x2, -y2, Math.abs(x2) * 0.35, x, -y, Math.abs(x) * 0.35)
+    col.push(0.86, 0.86, 0.86, 1.1, 1.1, 1.04, 1.1, 1.1, 1.04)
+  })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((v, i) => (i % 3 === 0 ? v * 3 : i % 3 === 1 ? 0.3 : 1)), 3))
+  return g
+}
 export function roseGeometry() {
-  const cup = (r: number, h: number, z: number, turn: number) => new THREE.ConeGeometry(r, h, 6, 1, true).rotateX(-Math.PI / 2).rotateZ(turn).translate(0, 0, z)
+  const cup = (r: number, h: number, z: number, turn: number) => new THREE.ConeGeometry(r, h, 9, 1, true).rotateX(-Math.PI / 2).rotateZ(turn).translate(0, 0, z)
   const g = mergeGeometries([cup(0.1, 0.07, 0.035, 0), cup(0.07, 0.07, 0.055, 0.5), cup(0.04, 0.06, 0.075, 0.9)])
   // the cups light as one open flower; the inner petals stay a touch deeper
   const n = g.attributes.normal, shade: number[] = []
@@ -28,7 +45,7 @@ export function roseGeometry() {
     shade.push(s, s * 0.98, s * 0.98)
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3))
-  return g.scale(0.74, 0.74, 0.8)
+  return g.scale(0.5, 0.5, 0.6)
 }
 export const bloomMat = () => softLeaf(misty(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), `${AWAKE}\n transformed *= .12+.88*awake;`), 'bloom')
 
@@ -49,10 +66,18 @@ function wallStones(out: Bits, r: () => number, from: [number, number], to: [num
 
 export function makeCottage() {
   const g = new THREE.Group(), r = rng(77)
-  const plaster = lambert({ color: '#f3e4c8' }), beam = lambert({ color: '#7a5539' }), wood = lambert({ color: '#a97a4e' })
-  const door = lambert({ color: '#4c8f86' }), iron = lambert({ color: '#4a4a4c' }), cream = lambert({ color: '#fff3dc', emissive: '#ffb865', emissiveIntensity: 0 })
-  const pane = misty(new THREE.MeshLambertMaterial({ color: '#5d6c72', emissive: '#ffab48', emissiveIntensity: 0 }))
+  const plaster = new THREE.MeshLambertMaterial({ color: '#86b0c6' }), beam = lambert({ color: '#7d5d43' }), wood = lambert({ color: '#9a7450' })
+  const door = lambert({ color: '#a48260' }), iron = lambert({ color: '#4a4a4c' })
+  const pane = misty(new THREE.MeshLambertMaterial({ color: '#46546e', emissive: '#ffab48', emissiveIntensity: 0 }))
   const lampGlass = misty(new THREE.MeshLambertMaterial({ color: '#f5dfae', emissive: '#ffb14e', emissiveIntensity: 0 }))
+  // Old limewash: brushed unevenly, faded near the ground, and flaked away to the stone in places.
+  plaster.userData.paint = /* glsl */ `
+    float worn = pn(vWp*vec3(1.35,1.7,1.35)+3.)*.62+pn(vWp*5.2)*.28+pn(vWp*17.)*.1 - smoothstep(1.6,.4,vWp.y)*-.07;
+    float flake = smoothstep(.665,.685,worn);
+    diffuseColor.rgb *= .86+.34*pn(vec3(vWp.x*2.,vWp.y*.7,vWp.z*2.)+9.);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*1.35+.03, smoothstep(.63,.665,worn)*(1.-flake));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55,.42,.27)*(.75+.5*pn(vWp*vec3(4.,9.,4.))), flake);`
+  misty(plaster)
   const slab = box(1, 1, 1, 0.13, 1)
 
   // ── walls: soft plaster over a stone base, with stone showing at the corners
@@ -73,7 +98,7 @@ export function makeCottage() {
   for (let i = 0; i < 26; i++) { // bricks peeping through worn plaster
     const cl = i % 3, x = [-0.55, 1.55, -2.9][cl] + (r() - 0.5) * 0.75, y = [2.0, 0.98, 1.0][cl] + ((r() * 3) | 0) * 0.13
     if (Math.abs(x + 2.1) < 1.15 && y > 0.75 && y < 2.2) continue
-    stones.add([x, y, D / 2 + 0.015], [0, 0, (r() - 0.5) * 0.1], [0.27, 0.11, 0.07], pick(r, ['#c98a68', '#b87a5c', '#d49a78']))
+    stones.add([x, y, D / 2 + 0.015], [0, 0, (r() - 0.5) * 0.1], [0.27, 0.11, 0.07], pick(r, ['#d6c08c', '#c4ae82', '#b9a9a4']))
   }
   // arch of wedge stones around the door
   for (let i = 0; i <= 10; i++) {
@@ -90,7 +115,7 @@ export function makeCottage() {
   }
   for (const z of [-D / 2, D / 2]) {
     post(0, H - 0.02, z, W + 0.5, 0.2, 0.24, 0.006)
-    post(-1.05, 1.6, z, 0.17, 1.75, 0.2, 0.02)
+    post(-1.05, H / 2 + 0.34, z, 0.17, H - 0.72, 0.2, 0.02)
   }
   for (const x of [-W / 2, W / 2]) {
     g.add(mesh(box(0.2, 0.2, D + 0.4, 0.04, 1), beam, x, H, 0), mesh(box(0.18, RISE - 0.25, 0.2, 0.04, 1), beam, x, H + RISE / 2 - 0.1, 0))
@@ -102,20 +127,20 @@ export function makeCottage() {
   }
 
   // ── roof: every tile is its own piece, with a gentle sag and a storm-torn hole
-  const slope = Math.atan2(RISE, D / 2), len = Math.hypot(RISE, D / 2) + 0.75
+  const slope = Math.atan2(RISE, D / 2), len = Math.hypot(RISE, D / 2) + 0.55
   const tiles = new Bits(box(1, 1, 1, 0.16, 1), lambert({}))
-  const cols = 25, rows = 14, tw = (W + 1.1) / cols, th = len / rows
+  const cols = 29, rows = 16, tw = (W + 1.1) / cols, th = len / rows
   const sag = (x: number) => -0.11 * Math.cos((x / (W + 1)) * Math.PI)
-  const torn = (c: number, row: number) => ((c - 18.6) / (2.9 + Math.sin(row * 2.1) * 0.7)) ** 2 + ((row - 6.2) / 4.3) ** 2 < 1
+  const torn = (c: number, row: number) => ((c - 21.4) / (3.3 + Math.sin(row * 2.1) * 0.7)) ** 2 + ((row - 7) / 4.9) ** 2 < 1
   for (const side of [1, -1]) {
     for (let row = 0; row < rows; row++) for (let c = 0; c < cols; c++) {
       if (side === 1 && torn(c, row)) continue
       const x = -(W + 1.1) / 2 + tw * (c + 0.5 + (row % 2 ? 0.22 : -0.22)), down = th * (row + 0.5)
       const lift = 0.13 + (r() - 0.5) * 0.02
       const y = H + RISE - Math.sin(slope) * down + Math.cos(slope) * lift + sag(x), z = side * (Math.cos(slope) * down + Math.sin(slope) * lift)
-      const mossy = r() < 0.05 + (row > 10 ? 0.12 : 0)
+      const damp = Math.sin(x * 1.3 + side) + Math.sin(row * 0.55 + x * 0.6) + r() * 1.1, mossy = damp > 1.15 && r() < 0.8
       const loose = side === 1 && torn(c + 1, row) ? 0.16 : 0
-      tiles.add([x, y, z], [side * (slope - 0.1), 0, (r() - 0.5) * 0.07 + loose], [tw * 0.97, 0.075, th * 1.5], mossy ? '#8c9a4c' : pick(r, TILES), 0.9 + r() * 0.2)
+      tiles.add([x, y, z], [side * (slope - 0.1), 0, (r() - 0.5) * 0.07 + loose], [tw * (0.86 + r() * 0.14), 0.05 + r() * 0.03, th * (1.35 + r() * 0.4)], mossy ? pick(r, MOSS) : pick(r, TILES), 0.86 + r() * 0.26)
     }
     const under = mesh(box(W + 0.7, 0.05, len - 0.25), lambert({ color: '#3b2c25' }), 0, H + RISE / 2 - 0.02, side * (D / 4 + 0.04))
     under.rotation.x = side * slope
@@ -144,7 +169,7 @@ export function makeCottage() {
     y += h
   }
   g.add(mesh(box(1.12, 0.14, 1.12, 0.05), wood, cx, H + 3.36, cz))
-  const clay = lambert({ color: '#c77950' })
+  const clay = lambert({ color: '#c0714e' })
   for (const s of [-1, 1]) g.add(mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.42, 14), clay, cx + s * 0.24, H + 3.6 - (s > 0 ? 0.05 : 0), cz))
 
   // ── door: planks, straps, a knocker, a step and a lantern
@@ -158,34 +183,40 @@ export function makeCottage() {
     return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, curveSegments: 18 })
   }
   g.add(mesh(arch(1.28, 2.06, 0.05), beam, 0.6, 0.05, D / 2), mesh(arch(1.12, 1.96, 0.06), door, 0.6, 0.08, D / 2 + 0.05))
-  const groove = lambert({ color: '#2f5f59' })
+  const groove = lambert({ color: '#6f4e33' })
   for (const x of [-0.33, -0.11, 0.11, 0.33]) g.add(mesh(new THREE.BoxGeometry(0.018, 1.72 - Math.abs(x) * 0.4, 0.02), groove, 0.6 + x, 0.98, D / 2 + 0.135))
   for (const y of [0.5, 1.4]) g.add(mesh(box(0.8, 0.07, 0.03, 0.01), iron, 0.5, y, D / 2 + 0.145))
   g.add(mesh(new THREE.TorusGeometry(0.07, 0.016, 8, 18), lambert({ color: '#e5b956' }), 0.98, 1, D / 2 + 0.17))
-  g.add(mesh(box(1.7, 0.18, 0.72, 0.08), lambert({ color: '#b3a995' }), 0.6, 0.06, D / 2 + 0.5), mesh(box(1.0, 0.03, 0.42, 0.01), lambert({ color: '#b5564a' }), 0.6, 0.165, D / 2 + 0.52))
+  g.add(mesh(box(1.7, 0.18, 0.72, 0.08), lambert({ color: '#b3a995' }), 0.6, 0.06, D / 2 + 0.5), mesh(box(1.0, 0.03, 0.42, 0.01), lambert({ color: '#a9695a' }), 0.6, 0.165, D / 2 + 0.52))
   const lantern = new THREE.Group()
   lantern.add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 8), lampGlass), mesh(new THREE.ConeGeometry(0.13, 0.12, 8), iron, 0, 0.16, 0), mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 8), iron, 0, -0.11, 0), mesh(box(0.03, 0.03, 0.3, 0.01), iron, 0, 0.26, -0.12))
   lantern.position.set(-0.42, 1.82, D / 2 + 0.3)
   g.add(lantern)
 
   // ── windows: curtains, cross bars, painted shutters and full flower boxes
-  const leaves = new Bits(leafGeometry(), softLeaf(misty(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), /* glsl */ `
-    transformed.z += sin(uTime*1.4+instanceMatrix[3].x*3.+instanceMatrix[3].y*2.)*.012;`), 'ivy'))
+  const leaves = new Bits(sprigCard(0.3), sprigMaterial('ivy', 'transformed.z += sin(uTime*1.4+instanceMatrix[3].x*3.+instanceMatrix[3].y*2.)*.01;'))
+  const vine = new Bits(vineLeaf(), softLeaf(misty(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'transformed.z += sin(uTime*1.4+instanceMatrix[3].x*3.+instanceMatrix[3].y*2.)*.015;'), 'vine'))
+  const stems = new Bits(new THREE.CylinderGeometry(0.8, 1, 1, 5), lambert({})), upY = new THREE.Vector3(0, 1, 0), turnQ = new THREE.Quaternion(), turnE = new THREE.Euler(0, 0, 0, 'YXZ')
   const roses = new Bits(roseGeometry(), bloomMat())
-  const blossom = ['#f7a3b4', '#fbd0d4', '#fff1e4', '#f0788c']
+  const blossom = ['#ec7688', '#f3a0a2', '#e2566f', '#f7c3b4']
+  const lat = document.createElement('canvas')
+  lat.width = lat.height = 128
+  const lx = lat.getContext('2d')!
+  lx.lineWidth = 6
+  for (let i = -4; i <= 8; i++) { lx.moveTo(i * 25.6, 0); lx.lineTo(i * 25.6 + 100, 128); lx.moveTo(i * 25.6, 0); lx.lineTo(i * 25.6 - 100, 128) }
+  lx.stroke()
+  const lead = lambert({ color: '#3a3438', alphaTest: 0.4 })
+  lead.alphaMap = new THREE.CanvasTexture(lat)
+  lx.globalCompositeOperation = 'source-in'
+  lx.fillStyle = '#fff'
+  lx.fillRect(0, 0, 128, 128)
+  lx.globalCompositeOperation = 'destination-over'
+  lx.fillStyle = '#000'
+  lx.fillRect(0, 0, 128, 128)
   const windowAt = (x: number, z: number, ry: number, broken: boolean) => {
     const w = new THREE.Group()
     w.add(mesh(box(1.14, 1.08, 0.14, 0.04, 1), beam), mesh(box(0.92, 0.86, 0.16, 0.02, 1), pane, 0, 0, 0.01))
-    for (const s of [-1, 1]) { // gathered curtains
-      const c = new THREE.PlaneGeometry(0.34, 0.84, 8, 4), p = c.attributes.position
-      for (let i = 0; i < p.count; i++) {
-        const t = 0.5 - p.getY(i) / 0.84
-        p.setZ(i, Math.sin(p.getX(i) * 42) * 0.012)
-        p.setX(i, p.getX(i) * (1 - (t < 0.62 ? t / 0.62 : 1 - (t - 0.62) * 0.7) * 0.42) + s * (t < 0.62 ? t / 0.62 : 1 - (t - 0.62) * 0.7) * 0.075)
-      }
-      c.computeVertexNormals()
-      w.add(mesh(c, cream, s * 0.29, 0, 0.108))
-    }
+    w.add(mesh(new THREE.PlaneGeometry(0.92, 0.86), lead, 0, 0, 0.1))
     for (const q of [0]) w.add(mesh(box(0.05, 0.86, 0.06, 0.015, 1), beam, q, 0, 0.13), mesh(box(0.92, 0.05, 0.06, 0.015, 1), beam, 0, 0.08, 0.13))
     w.add(mesh(box(1.34, 0.12, 0.28, 0.04, 1), beam, 0, 0.6, 0.07))
     for (const s of [-1, 1]) {
@@ -205,12 +236,12 @@ export function makeCottage() {
     w.updateMatrix()
     g.add(w)
     const n = new THREE.Vector3(), p = new THREE.Vector3()
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 74; i++) {
       n.set((r() - 0.5) * 1.4, 0.4 + r() * 0.6, 0.3 + r() * 0.8).normalize()
       p.set((r() - 0.5) * 1.24, -0.52 + r() * 0.2 - (r() < 0.25 ? r() * 0.3 : 0), 0.24 + r() * 0.16).applyMatrix4(w.matrix)
       n.transformDirection(w.matrix)
-      if (i < 92) leaves.stick(p, n, r() * 6.28, 0.7 + r() * 0.5, pick(r, LEAVES), 0.9 + r() * 0.3)
-      else roses.stick(p.addScaledVector(n, 0.05), n, r() * 6.28, 0.75 + r() * 0.5, pick(r, [...blossom, '#ffd564']))
+      if (i < 42) leaves.stick(p, n, r() * 6.28, 0.7 + r() * 0.5, pick(r, LEAVES), 0.9 + r() * 0.3)
+      else roses.stick(p.addScaledVector(n, 0.05), n, r() * 6.28, 0.75 + r() * 0.5, pick(r, [...blossom, '#f6d068']))
     }
   }
   windowAt(-2.1, D / 2 + 0.03, 0, true)
@@ -223,44 +254,52 @@ export function makeCottage() {
     for (let k = 0; k < count; k++) {
       let u = start(), v = 0, a = (r() - 0.5) * 0.5
       const reach = top * (0.55 + r() * 0.45)
+      let last: THREE.Vector3 | null = null, n0 = 0
       while (v < reach) {
         a = a * 0.93 + (r() - 0.5) * 0.5
         u += Math.sin(a) * 0.075
         v += Math.cos(a) * 0.075
-        for (let j = 0; j < 3; j++) {
-          const p = place(u + (r() - 0.5) * 0.24, v + (r() - 0.5) * 0.2)
-          if (!p) continue
-          const tilt = n.clone().add(new THREE.Vector3((r() - 0.5) * 0.9, r() * 0.7, (r() - 0.5) * 0.9)).normalize()
-          p.addScaledVector(n, 0.05 + r() * 0.1)
-          leaves.stick(p, tilt, Math.PI + (r() - 0.5) * 1.6, 0.75 + r() * 0.65, pick(r, LEAVES), 0.82 + r() * 0.4)
-          if (r() < bloom) roses.stick(p.clone().addScaledVector(n, 0.07), tilt, r() * 6, 0.85 + r() * 0.65, pick(r, blossom))
+        const at = place(u, v)
+        if (!at) { last = null; continue }
+        at.addScaledVector(n, 0.03)
+        if (last) {
+          const d = at.clone().sub(last), l = d.length()
+          turnE.setFromQuaternion(turnQ.setFromUnitVectors(upY, d.normalize()))
+          const w = 0.026 * (1 - (v / reach) * 0.7), m = last.clone().lerp(at, 0.5)
+          if (l < 0.3) stems.add([m.x, m.y, m.z], [turnE.x, turnE.y, turnE.z], [w, l * 1.15, w], '#7d6346')
         }
+        last = at
+        if (n0++ % 2 && r() < 0.25) continue
+        const p = at.clone().add(new THREE.Vector3((r() - 0.5) * 0.26, (r() - 0.5) * 0.16, (r() - 0.5) * 0.26).addScaledVector(n, 0.02)).addScaledVector(n, 0.05 + r() * 0.07)
+        const tilt = n.clone().add(new THREE.Vector3((r() - 0.5) * 0.7, 0.2 + r() * 0.6, (r() - 0.5) * 0.7)).normalize()
+        vine.stick(p, tilt, Math.PI + (r() - 0.5) * 1.8, 0.6 + r() * 0.75, pick(r, LEAVES), 0.82 + r() * 0.36)
+        if (r() < bloom * 1.5) roses.stick(p.clone().addScaledVector(n, 0.05), tilt, r() * 6, 1 + r() * 0.7, pick(r, blossom))
       }
     }
   }
   const clearOfWindow = (x: number, y: number, wx: number) => !(Math.abs(x - wx) < 0.62 && y > 0.75 && y < 2.12)
   const front = (x: number, y: number) => x < -W / 2 - 0.05 || x > W / 2 || y > H - 0.05 || atDoor(x + W / 2, y) || !clearOfWindow(x, y, -2.1) || !clearOfWindow(x, y, 2.3) ? null : new THREE.Vector3(x, y, D / 2 + 0.1)
-  climb(17, () => -3.15 + r() * 0.5, front, new THREE.Vector3(0, 0, 1), 2.7, 0.035)
-  climb(12, () => -0.62 + (r() - 0.5) * 0.3, front, new THREE.Vector3(0, 0, 1), 2.6, 0.1)
-  climb(6, () => 1.52 + (r() - 0.5) * 0.12, front, new THREE.Vector3(0, 0, 1), 2.3, 0.1)
+  climb(7, () => -3.15 + r() * 0.5, front, new THREE.Vector3(0, 0, 1), 2.7, 0.035)
+  climb(6, () => -0.62 + (r() - 0.5) * 0.3, front, new THREE.Vector3(0, 0, 1), 2.6, 0.1)
+  climb(4, () => 1.52 + (r() - 0.5) * 0.12, front, new THREE.Vector3(0, 0, 1), 2.3, 0.1)
   // over the arch of the door
-  for (let i = 0; i < 230; i++) {
+  for (let i = 0; i < 34; i++) {
     const a = r() * Math.PI * 0.95 + 0.1, rad = 0.97 + (r() - 0.5) * 0.24
     const p = new THREE.Vector3(0.6 + Math.cos(a) * rad, 1.44 + Math.sin(a) * rad, D / 2 + 0.24 + r() * 0.1), n = new THREE.Vector3((r() - 0.5) * 0.8, 0.4, 1).normalize()
     leaves.stick(p, n, r() * 6.28, 0.75 + r() * 0.6, pick(r, LEAVES), 0.85 + r() * 0.35)
-    if (r() < 0.17) roses.stick(p.addScaledVector(n, 0.07), n, r() * 6, 0.9 + r() * 0.7, pick(r, blossom))
+    if (r() < 0.3) roses.stick(p.addScaledVector(n, 0.07), n, r() * 6, 0.9 + r() * 0.7, pick(r, blossom))
   }
   const gable = (sx: number) => (z: number, y: number) => Math.abs(z) > D / 2 || y > H + RISE * (1 - Math.abs(z) / (D / 2)) - 0.25 || (Math.abs(z) < 0.66 && y > 0.75 && y < 2.12) ? null : new THREE.Vector3(sx * (W / 2 + 0.1), y, z)
-  climb(26, () => 1.9 - r() * 2.4, gable(-1), new THREE.Vector3(-1, 0, 0), 4.4, 0.02)
-  climb(15, () => -1.9 + r() * 1.5, gable(1), new THREE.Vector3(1, 0, 0), 4, 0.05)
+  climb(10, () => 1.9 - r() * 2.4, gable(-1), new THREE.Vector3(-1, 0, 0), 4.4, 0.02)
+  climb(8, () => -1.9 + r() * 1.5, gable(1), new THREE.Vector3(1, 0, 0), 4, 0.05)
   // ivy that has reached the roof
   const roofN = new THREE.Vector3(0, Math.cos(slope), Math.sin(slope))
-  climb(15, () => -3.55 + r() * 0.9, (x, v) => {
+  climb(7, () => -3.55 + r() * 0.9, (x, v) => {
     const d = len - v
     return d < 0.4 || x < -W / 2 - 0.5 ? null : new THREE.Vector3(x, H + RISE - Math.sin(slope) * d + 0.14 + sag(x), Math.cos(slope) * d + 0.1)
   }, roofN, 2.6, 0.02)
 
-  g.add(stones.build(), tiles.build(), leaves.build(), roses.build(false))
+  g.add(stones.build(), tiles.build(), leaves.build(), vine.build(), stems.build(), roses.build(false))
 
   const lamp = new THREE.PointLight('#ffb765', 0, 10, 1.5)
   lamp.position.set(0.1, 1.75, D / 2 + 1.5)
@@ -271,9 +310,8 @@ export function makeCottage() {
   return {
     group: g, lampGlass, chimney: g.localToWorld(new THREE.Vector3(cx + 0.24, H + 3.95, cz)),
     update(wake: number, night: number) {
-      const warm = wake * (0.3 + night * 0.7)
+      const warm = wake * (0.05 + night * 0.95)
       pane.emissiveIntensity = warm * 2.1
-      cream.emissiveIntensity = warm * 0.75
       lampGlass.emissiveIntensity = wake * night * 3
       lamp.intensity = wake * night * 15
     },
