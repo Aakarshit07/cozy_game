@@ -19,13 +19,14 @@ In development, `?lit` starts with the region awake and `?time=0.72` sets the ho
 2. The look is judged in the running game.
 3. Each approved version stays playable.
 
-## The first scene
+## Version 2: the first scene, in detail
 
-Gather wood, carry it to the Hearth, light it, and watch the mist roll back. A full day lasts 20 minutes.
+The cottage and its yard set the look for everything that follows. Gather wood, carry it to the Hearth, light it, and watch the mist roll back. A full day lasts 20 minutes.
 
 | Path | What it holds |
 |---|---|
 | `src/world` | Mist, land, sky, plants, cottage and Hearths |
 | `src/game` | Player, controls, sound and particles |
 | `src/main.ts` | The scene's story, camera and main loop |
+| `src/world/cottage.ts`, `yard.ts`, `critters.ts` | The detailed home, garden and animals |
 | `docs/screenshots` | How each version looked |

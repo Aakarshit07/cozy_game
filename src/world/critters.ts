@@ -1,0 +1,145 @@
+import * as THREE from 'three'
+import { plain } from './mist'
+import { PLAY, POND, WATER_Y, fromYard, height, isShore, pathDistance, COTTAGE } from './terrain'
+
+const part = (p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => {
+  const o = new THREE.Mesh(g, m)
+  o.position.set(x, y, z)
+  o.castShadow = true
+  p.add(o)
+  return o
+}
+const ball = (r: number, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 18, 14).scale(x, y, z)
+
+/** A ginger cat who has claimed the doorstep. */
+export function makeCat() {
+  const g = new THREE.Group(), fur = plain({ color: '#e59a4f' }), pale = plain({ color: '#fff0dc' }), dark = plain({ color: '#3a2a22' }), pink = plain({ color: '#e88f86' }), stripe = plain({ color: '#c87a38' })
+  const body = part(g, ball(0.17, 0.9, 1.1, 1), fur, 0, 0.17, -0.02)
+  part(g, ball(0.11, 0.85, 1.15, 0.6), pale, 0, 0.18, 0.1)
+  for (const y of [0.14, 0.22, 0.29]) part(g, new THREE.TorusGeometry(0.135 - (y - 0.14) * 0.3, 0.018, 6, 16, 2.4).rotateX(Math.PI / 2).rotateY(2.8), stripe, 0, y, -0.045)
+  const head = new THREE.Group()
+  head.position.set(0, 0.41, 0.06)
+  g.add(head)
+  part(head, ball(0.125, 1.1, 0.95, 0.95), fur, 0, 0, 0)
+  part(head, ball(0.055, 1.3, 0.8, 0.7), pale, 0, -0.035, 0.1)
+  part(head, ball(0.014, 1.3, 0.8, 1), pink, 0, -0.015, 0.142)
+  const eyes = [-1, 1].map((s) => {
+    const ear = part(head, new THREE.ConeGeometry(0.05, 0.1, 4), fur, s * 0.08, 0.12, 0)
+    ear.rotation.z = -s * 0.25
+    part(g, ball(0.045, 0.9, 0.7, 1.3), pale, s * 0.065, 0.035, 0.13)
+    return part(head, ball(0.02, 0.9, 1.25, 0.5), dark, s * 0.052, 0.02, 0.112)
+  })
+  const tail = new THREE.Group()
+  for (let i = 0; i < 9; i++) part(tail, ball(0.036 - i * 0.0012), i > 6 ? pale : fur, Math.sin(i * 0.33) * 0.24, 0.035, -0.12 + i * 0.042)
+  g.add(tail)
+  const w = fromYard(1.28, 2.95)
+  g.position.set(w.x, 0.16, w.z)
+  g.rotation.y = COTTAGE.turn + 0.25
+  g.scale.setScalar(1.15)
+  let happy = 0
+  return {
+    group: g, x: w.x, z: w.z,
+    pet() { happy = 3.2 },
+    update(dt: number, time: number, px: number, pz: number) {
+      happy = Math.max(0, happy - dt)
+      body.scale.setScalar(1 + Math.sin(time * (happy ? 6 : 2)) * 0.014)
+      tail.rotation.y = Math.sin(time * 1.1) * 0.12
+      const blink = happy > 0 || time % 4.3 < 0.13 ? 0.12 : 1
+      for (const e of eyes) e.scale.y = blink
+      // watches you while you are close
+      let a = 0
+      if (Math.hypot(px - w.x, pz - w.z) < 7) {
+        a = Math.atan2(px - w.x, pz - w.z) - g.rotation.y
+        a = THREE.MathUtils.clamp(Math.atan2(Math.sin(a), Math.cos(a)), -0.9, 0.9)
+      }
+      head.rotation.y += (a - head.rotation.y) * Math.min(1, dt * 3)
+      head.rotation.z = happy ? Math.sin(time * 3) * 0.14 : 0
+    },
+  }
+}
+
+/** Small birds that peck in the grass and flit away when you come close. */
+export function makeBirds() {
+  const group = new THREE.Group()
+  const spot = () => {
+    for (;;) {
+      const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * (PLAY.r - 8), x = PLAY.x + Math.cos(a) * d, z = PLAY.z + Math.sin(a) * d
+      if (!isShore(x, z) && Math.hypot(x - POND.x, z - POND.z) > POND.r && Math.hypot(x - COTTAGE.x, z - COTTAGE.z) > 9 && pathDistance(x, z) < 9) return new THREE.Vector3(x, height(x, z), z)
+    }
+  }
+  const birds = Array.from({ length: 12 }, (_, i) => {
+    const g = new THREE.Group(), coat = plain({ color: ['#6f9fc4', '#d9785a', '#b98f62'][i % 3] }), belly = plain({ color: '#fbe5c6' }), beak = plain({ color: '#efa83e' })
+    part(g, ball(0.09, 0.9, 0.9, 1.25), coat, 0, 0.13, 0)
+    part(g, ball(0.075, 0.9, 0.85, 1.1), belly, 0, 0.115, 0.03)
+    part(g, ball(0.06), coat, 0, 0.22, 0.08)
+    part(g, new THREE.ConeGeometry(0.016, 0.05, 6).rotateX(Math.PI / 2), beak, 0, 0.215, 0.155)
+    part(g, new THREE.BoxGeometry(0.05, 0.012, 0.12), coat, 0, 0.14, -0.14)
+    const wings = [-1, 1].map((s) => part(g, ball(0.08, 0.95, 0.12, 0.65).translate(s * 0.07, 0, 0), coat, s * 0.05, 0.16, -0.01))
+    g.position.copy(spot())
+    group.add(g)
+    return { g, wings, from: g.position.clone(), to: g.position.clone(), fly: 1, hop: Math.random() * 6 }
+  })
+  return {
+    group,
+    update(dt: number, time: number, p: THREE.Vector3, awake: boolean, night: number) {
+      group.visible = awake && night < 0.6
+      if (!group.visible) return false
+      let startled = false
+      for (const b of birds) {
+        if (b.fly < 1) {
+          b.fly = Math.min(1, b.fly + dt / 3.4)
+          const k = b.fly
+          b.g.position.lerpVectors(b.from, b.to, k)
+          b.g.position.y += Math.sin(k * Math.PI) * 6.5
+          b.g.rotation.y = Math.atan2(b.to.x - b.from.x, b.to.z - b.from.z)
+          const f = Math.sin(time * 34 + b.hop) * 0.95
+          b.wings[0].rotation.z = f
+          b.wings[1].rotation.z = -f
+          continue
+        }
+        b.wings[0].rotation.z = 1.1
+        b.wings[1].rotation.z = -1.1
+        const h = Math.sin(time * 1.3 + b.hop)
+        b.g.rotation.x = h > 0.6 ? Math.abs(Math.sin(time * 9)) * 0.7 : 0
+        if (Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z) < 4.2) {
+          b.from.copy(b.g.position)
+          do b.to.copy(spot()); while (b.to.distanceTo(p) < 12)
+          b.g.rotation.x = 0
+          b.fly = 0
+          startled = true
+        }
+      }
+      return startled
+    },
+  }
+}
+
+export function makeDucks() {
+  const group = new THREE.Group()
+  const ducks = [0, 1, 2, 3].map((i) => {
+    const g = new THREE.Group(), big = i === 0, coat = plain({ color: big ? '#fff6e6' : '#ffd976' }), beak = plain({ color: '#f09a3a' }), eye = plain({ color: '#33241d' })
+    part(g, ball(0.2, 0.85, 0.65, 1.25), coat, 0, 0.08, 0)
+    part(g, ball(0.115), coat, 0, 0.32, 0.17)
+    part(g, ball(0.075, 0.8, 1.4, 0.8), coat, 0, 0.2, 0.15)
+    part(g, ball(0.05, 1, 0.4, 1.3), beak, 0, 0.3, 0.29)
+    part(g, new THREE.ConeGeometry(0.07, 0.14, 8).rotateX(-1), coat, 0, 0.16, -0.25)
+    for (const s of [-1, 1]) {
+      part(g, ball(0.013), eye, s * 0.07, 0.35, 0.26)
+      part(g, ball(0.13, 0.3, 0.6, 1.15), coat, s * 0.15, 0.12, -0.02)
+    }
+    g.scale.setScalar(big ? 1.35 : 0.7)
+    group.add(g)
+    return g
+  })
+  return {
+    group,
+    update(time: number, awake: boolean) {
+      group.visible = awake
+      ducks.forEach((d, i) => {
+        const a = time * 0.09 - i * 0.17, r = 4.4 + Math.sin(a * 2.3) * 1.3
+        d.position.set(POND.x + Math.cos(a) * r, WATER_Y - 0.02 + Math.sin(time * 1.8 + i * 2) * 0.02, POND.z + Math.sin(a) * r)
+        d.rotation.y = -a
+      })
+    },
+  }
+}

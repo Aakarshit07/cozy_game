@@ -36,6 +36,22 @@ vec3 applyMist(vec3 c, vec3 wp){
   return c + vec3(1.,.55,.18)*ring*.9;
 }`
 
+/** How awake this instance is: 0 in the mist, 1 once the wave has passed over it. */
+export const AWAKE = /* glsl */ `
+  vec2 ip = (modelMatrix * instanceMatrix * vec4(0.,0.,0.,1.)).xz;
+  float awake = 1.-smoothstep(uR-9., uR-1., distance(ip,uC));`
+
+/** Hand-painted unevenness, so no surface is one flat colour. */
+const PAINT = /* glsl */ `
+float ph(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float pn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
+  return mix(mix(mix(ph(i),ph(i+vec3(1,0,0)),f.x),mix(ph(i+vec3(0,1,0)),ph(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(ph(i+vec3(0,0,1)),ph(i+vec3(1,0,1)),f.x),mix(ph(i+vec3(0,1,1)),ph(i+vec3(1,1,1)),f.x),f.y),f.z); }
+vec3 painted(vec3 c, vec3 p){
+  float n=pn(p*1.1)*.6+pn(p*5.5)*.4-.5;
+  return c*(1.+n*.2)*mix(vec3(1.),vec3(1.04,1.,.93),n);
+}`
+
 export function misty<T extends THREE.Material>(m: T, vertex = '', header = ''): T {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, mist)
@@ -49,11 +65,30 @@ export function misty<T extends THREE.Material>(m: T, vertex = '', header = ''):
         #endif
         vWp = (modelMatrix * mw).xyz;`)
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${mistGLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${mistGLSL}\n${m.userData.plain ? '' : PAINT}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${m.userData.plain ? '' : 'diffuseColor.rgb = painted(diffuseColor.rgb, vWp);'}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.rgb = applyMist(gl_FragColor.rgb, vWp);`)
   }
-  m.customProgramCacheKey = () => vertex + header
+  m.customProgramCacheKey = () => vertex + header + !!m.userData.plain
   return m
 }
 
 export const lambert = (p: THREE.MeshLambertMaterialParameters) => misty(new THREE.MeshLambertMaterial(p))
+
+/** For things that move: skips the world-fixed paint pattern, which would slide over them. */
+export function plain(p: THREE.MeshLambertMaterialParameters) {
+  const m = new THREE.MeshLambertMaterial(p)
+  m.userData.plain = true
+  return misty(m)
+}
+
+/** Leaves and petals are lit the same on both faces, which keeps foliage soft. */
+export function softLeaf<T extends THREE.Material>(m: T, key: string): T {
+  const base = m.onBeforeCompile
+  m.onBeforeCompile = (s, r) => {
+    base.call(m, s, r)
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal);')
+  }
+  m.customProgramCacheKey = () => key
+  return m
+}

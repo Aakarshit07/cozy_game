@@ -108,6 +108,15 @@ export class Sound {
     this.tone(523, t, 0.25, 0.09, 'triangle')
     this.tone(784, t + 0.07, 0.35, 0.09, 'triangle')
   }
+  purr() {
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    for (let i = 0; i < 62; i++) this.burst(110 + (i % 2) * 25, 0.045, 0.32 * Math.sin(((i % 31) / 31) * Math.PI), t + i * 0.045, 'lowpass', 2)
+  }
+  flutter() {
+    if (!this.ctx) return
+    for (let i = 0; i < 8; i++) this.burst(1100, 0.04, 0.09 * (1 - i / 9), this.ctx.currentTime + i * 0.06, 'bandpass', 0.7)
+  }
   place() {
     if (!this.ctx) return
     this.tone(150, this.ctx.currentTime, 0.14, 0.35, 'triangle', 90)

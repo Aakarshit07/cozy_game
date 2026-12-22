@@ -9,6 +9,17 @@ export const POND = { x: -20, z: -24, r: 10 }
 export const PLAY = { x: 7, z: -15, r: 50 }
 export const WATER_Y = -0.75
 
+/** Yard coordinates (x along the cottage front, z out from the door) to world. */
+export function fromYard(x: number, z: number) {
+  const c = Math.cos(COTTAGE.turn), s = Math.sin(COTTAGE.turn)
+  return { x: COTTAGE.x + x * c + z * s, z: COTTAGE.z - x * s + z * c }
+}
+export function toYard(x: number, z: number) {
+  const c = Math.cos(COTTAGE.turn), s = Math.sin(COTTAGE.turn), dx = x - COTTAGE.x, dz = z - COTTAGE.z
+  return { x: dx * c - dz * s, z: dx * s + dz * c }
+}
+export const inYard = (x: number, z: number) => { const p = toYard(x, z); return p.x > -7.6 && p.x < 7.8 && p.z > -3.5 && p.z < 7.8 }
+
 const PATH = new THREE.CatmullRomCurve3(
   [[-4.4, 9.6], [1, 11], [8, 5], [7, -6], [12, -17], [14, -26], [20, -36]].map(([x, z]) => new THREE.Vector3(x, 0, z)),
 ).getSpacedPoints(90)
@@ -55,12 +66,17 @@ export function height(x: number, z: number) {
 const GRASS_LOW = new THREE.Color('#5f9440')
 const GRASS_HIGH = new THREE.Color('#9dbd52')
 const PATH_COLOR = new THREE.Color('#c9a878')
+const SOIL = new THREE.Color('#7f7046')
 const SAND = new THREE.Color('#b9ad82')
 
 export function groundColor(x: number, z: number, out = new THREE.Color()) {
   out.copy(GRASS_LOW).lerp(GRASS_HIGH, smooth(-0.9, 1, noise(x * 1.9 + 7, z * 1.9)))
   if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 5) out.lerp(SAND, 1 - smooth(-0.75, -0.35, height(x, z)))
   const ragged = Math.sin(x * 2.1) * 0.13 + Math.sin(z * 2.7 + x) * 0.13
+  const y = toYard(x, z)
+  // worn earth and soft shade where the walls meet the ground
+  const wall = Math.hypot(Math.max(Math.abs(y.x) - 3.2, 0), Math.max(Math.abs(y.z) - 2.3, 0))
+  if (wall < 1.6) out.lerp(SOIL, (1 - smooth(0.1, 1.5, wall)) * 0.65)
   return out.lerp(PATH_COLOR, 1 - smooth(0.75, 1.5, pathDistance(x, z) + ragged))
 }
 

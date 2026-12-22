@@ -2,11 +2,18 @@ import * as THREE from 'three'
 import '@fontsource/alegreya/latin-500.css'
 import '@fontsource/alegreya/latin-700.css'
 import './style.css'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { mist, lambert } from './world/mist'
-import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, height, makeTerrain, pathDistance } from './world/terrain'
+import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, height, fromYard, makeTerrain, pathDistance } from './world/terrain'
 import { Sky } from './world/sky'
-import { makeChoppable, makeFlowers, makeGrass, makeTrees } from './world/plants'
-import { GLOW, makeCottage, makeHearth } from './world/buildings'
+import { makeChoppable, makeFlowers, makeGrass, makeTrees, makeWaterside } from './world/plants'
+import { GLOW, makeHearth } from './world/buildings'
+import { makeCottage } from './world/cottage'
+import { GATE, makeYard } from './world/yard'
+import { makeBirds, makeCat, makeDucks } from './world/critters'
 import { Player } from './game/player'
 import { Input } from './game/input'
 import { Sound } from './game/audio'
@@ -31,18 +38,19 @@ const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 600)
 
 const sky = new Sky()
 const cottage = makeCottage()
+const yard = makeYard(cottage.lampGlass), cat = makeCat(), birds = makeBirds(), ducks = makeDucks()
 const hearth = makeHearth(HEARTH.x, HEARTH.z)
 const farHearth = makeHearth(FAR_HEARTH.x, FAR_HEARTH.z)
 farHearth.group.scale.setScalar(2.4) // a landmark you can read from across the valley
 const trees = makeTrees(), grass = makeGrass()
 const chops = [makeChoppable(10.4, 1.5, 61), makeChoppable(4.2, -8.5, 62)]
-scene.add(sky.group, makeTerrain(), grass.group, makeFlowers(), trees.group, cottage.group, hearth.group, farHearth.group, ...chops.map((c) => c.group))
+scene.add(sky.group, makeTerrain(), grass.group, makeFlowers(), makeWaterside(), trees.group, cottage.group, yard.group, cat.group, birds.group, ducks.group, hearth.group, farHearth.group, ...chops.map((c) => c.group))
 
 const player = new Player()
 scene.add(player.group)
 const sparks = new Particles(500, true), dust = new Particles(300, false)
 scene.add(sparks.points, dust.points)
-const solids = [...trees.solids, { x: HEARTH.x, z: HEARTH.z, r: 2.5 }]
+const solids = [...trees.solids, ...yard.solids, { x: HEARTH.x, z: HEARTH.z, r: 2.5 }]
 const chopSolids = chops.map((c) => ({ x: c.x, z: c.z, r: 0.35 }))
 
 type Log = { mesh: THREE.Mesh; age: number }
@@ -91,6 +99,7 @@ function nearestAction(): Action | null {
     if (laid >= WOOD_NEEDED) return { label: 'Light the Hearth', run: light }
     if (wood > 0) return { label: 'Lay the wood', run: lay }
   }
+  if (Math.hypot(cat.x - player.pos.x, cat.z - player.pos.z) < 1.7) return { label: 'Pet the cat', run: () => { player.face(cat.x, cat.z); cat.pet(); sound.purr() } }
   return null
 }
 let struck: (typeof chops)[number] | null = null
@@ -181,7 +190,7 @@ const butterflies = Array.from({ length: 14 }, (_, i) => {
   const a = Math.random() * 6.28, d = 6 + Math.random() * 32
   return { g, l, r, x: PLAY.x + Math.cos(a) * d, z: PLAY.z + Math.sin(a) * d, p: i * 2.1 }
 })
-let nextSmoke = 0, nextEmber = 0
+let nextPetal = 0, nextSmoke = 0, nextEmber = 0
 
 function ambient(time: number) {
   const pos = flyGeo.attributes.position as THREE.BufferAttribute
@@ -200,6 +209,13 @@ function ambient(time: number) {
     b.g.rotation.y = time * 0.35 + b.p
     b.r.rotation.z = 0.3 + Math.abs(Math.sin(time * 11 + b.p)) * 1.1
     b.l.rotation.z = Math.PI - b.r.rotation.z
+  }
+  if (wake > 0.8 && sky.night < 0.6 && time > nextPetal) { // petals drift from the rose arch, leaves from the trees
+    const p = fromYard(GATE.x + (Math.random() - 0.5) * 2, GATE.z)
+    dust.add(p.x, 2.7, p.z, { v: [0.5, -0.42, 0.25], spread: 0.25, life: 6, size: 0.13, color: Math.random() < 0.5 ? '#f9b9c4' : '#fff0e6' })
+    const a = Math.random() * 6.28, d = 4 + Math.random() * 11
+    dust.add(player.pos.x + Math.cos(a) * d, player.pos.y + 4.5, player.pos.z + Math.sin(a) * d, { v: [0.6, -0.6, 0.2], spread: 0.35, life: 7, size: 0.13, color: Math.random() < 0.6 ? '#b9c65a' : '#f0c862' })
+    nextPetal = time + 0.55
   }
   if (wake > 0.7 && time > nextSmoke) {
     const c = cottage.chimney
@@ -257,11 +273,33 @@ function moveCamera(dt: number, time: number, snap = false) {
 }
 
 // ── size and quality ────────────────────────────────────────────
-let quality = 1
+let quality = 1, simple = false
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }))
+const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.32, 0.65, 1)
+composer.addPass(new RenderPass(scene, camera))
+composer.addPass(bloom)
+composer.addPass(new OutputPass())
+/** The soft glow is the first thing to go on a computer that struggles. */
+const draw = () => (quality > 0.8 && !simple ? composer.render() : renderer.render(scene, camera))
+function setDetail(low: boolean) {
+  simple = low
+  grass.density(low ? 0.5 : 1)
+  const size = low ? 1024 : 2048, shadow = sky.sun.shadow
+  if (shadow.mapSize.x !== size) {
+    shadow.mapSize.set(size, size)
+    shadow.map?.dispose()
+    shadow.map = null
+  }
+  $('detail').textContent = low ? 'Detail low' : 'Detail high'
+  resize()
+}
+$('detail').onclick = () => { quality = 1; setDetail(!simple) }
 function resize() {
   const w = innerWidth, h = innerHeight
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75) * quality)
+  renderer.setPixelRatio(Math.min(devicePixelRatio, simple ? 1 : 1.75) * quality)
   renderer.setSize(w, h, false)
+  composer.setPixelRatio(renderer.getPixelRatio())
+  composer.setSize(w, h)
   camera.aspect = w / h
   camera.fov = w < h ? 58 : 45
   camera.updateProjectionMatrix()
@@ -278,7 +316,9 @@ function watchSpeed(dt: number) {
   if (frames < 90) return
   const avg = slow / frames
   frames = slow = 0
-  if (avg > 1 / 38 && quality > 0.5) { quality -= 0.15; resize() }
+  if (avg < 1 / 38) return
+  if (!simple) setDetail(true)
+  else if (quality > 0.6) { quality -= 0.15; resize() }
 }
 
 // ── the loop ────────────────────────────────────────────────────
@@ -357,9 +397,11 @@ function step(dt: number, time: number) {
   hearth.setAwake(lit ? Math.min(1, (stage === 'waking' ? wakeTime / 3 : 1)) : 0, time)
   farHearth.setAwake(0, time)
   hearth.beam.uniforms.uA.value = stage === 'waking' ? THREE.MathUtils.smoothstep(wakeTime, 0.6, 1.6) * (1 - THREE.MathUtils.smoothstep(wakeTime, 5, 9)) * 0.45 : 0
-  const warm = wake * (0.35 + sky.night * 0.65)
-  cottage.pane.emissiveIntensity = warm * 1.5
-  cottage.lamp.intensity = wake * sky.night * 16
+  cottage.update(wake, sky.night)
+  yard.update(wake, sky.night)
+  cat.update(dt, time, player.pos.x, player.pos.z)
+  ducks.update(time, wake > 0.8)
+  if (birds.update(dt, time, player.pos, wake > 0.95, sky.night)) sound.flutter()
 
   ambient(time)
   sparks.update(dt)
@@ -380,12 +422,12 @@ if (debug.has('lit')) {
 }
 let last = performance.now(), time = 0
 moveCamera(0, 0, true)
-if (import.meta.env.DEV) Object.assign(window, { game: { scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - last) / 1000)
   watchSpeed((now - last) / 1000)
   last = now
   time += dt
   step(dt, time)
-  renderer.render(scene, camera)
+  draw()
 })
