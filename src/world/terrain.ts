@@ -1,9 +1,11 @@
 import * as THREE from 'three'
+import { basin, blobShore, keepAshore } from '../../engine/water/index.ts'
 import { misty } from './mist'
 
 export const COTTAGE = { x: -7, z: 5, turn: 0.5 }
 export const HEARTH = { x: 20, z: -36 }
 export const FAR_HEARTH = { x: -52, z: -122 }
+/** Its middle, and a radius that nothing in the water reaches past. The true outline is `shoreDistance`. */
 export const POND = { x: -20, z: -24, r: 10 }
 /** The area you can walk in this first scene. */
 export const PLAY = { x: 7, z: -15, r: 50 }
@@ -48,15 +50,26 @@ export function noise(x: number, z: number) {
   return (Math.sin(x * 0.13 + 1.3) * Math.cos(z * 0.11) + Math.sin(x * 0.053 - z * 0.071 + 2) * 1.3 + Math.sin(x * 0.29 + z * 0.23) * 0.25) / 2.55
 }
 
-/** Sand and reeds only belong around the pond, not in every dip of the meadow. */
-export const isShore = (x: number, z: number) => Math.hypot(x - POND.x, z - POND.z) < POND.r + 3 && height(x, z) < -0.4
+// Pools melted together, which leaves a cove on either side.
+const pools = blobShore([[-4.4, 1.6, 5.4], [4.9, -2.6, 5], [0.2, 0.4, 5.1], [2, 5.4, 3.1]].map(([x, z, r]) => ({ x: POND.x + x, z: POND.z + z, r })), 2.4)
+/** Metres to the water's edge: positive on land, negative in the pond. Everything about the pond's outline comes from here. */
+export const shoreDistance = (x: number, z: number) =>
+  pools(x, z) + Math.sin(x * 1.15 + z * 0.5) * 0.2 + Math.sin(z * 1.45 - x * 0.7 + 1) * 0.17
+/** The bare muddy rim and the pond itself, where no grass or flowers grow. */
+export const isShore = (x: number, z: number) => shoreDistance(x, z) < 0.75
+/** Keeps someone on foot out of the pond; they may get their toes wet. */
+export const stayAshore = (p: { x: number; z: number }) => keepAshore(p, shoreDistance, -0.12)
 
 export function height(x: number, z: number) {
   let h = noise(x, z) * 1.5
   h *= smooth(6, 15, Math.hypot(x - COTTAGE.x, z - COTTAGE.z))
   h += 3.6 * (1 - smooth(5.5, 20, Math.hypot(x - HEARTH.x, z - HEARTH.z)))
-  const p = Math.hypot(x - POND.x, z - POND.z)
-  h = h * smooth(POND.r - 2, POND.r + 8, p) - 1.9 * (1 - smooth(POND.r - 5, POND.r + 2.5, p))
+  const s = shoreDistance(x, z)
+  if (s < 9) { // the bank runs gently into the water here, steeply there
+    const slope = 0.34 + 0.14 * Math.sin(x * 0.31 + 0.8) * Math.cos(z * 0.27)
+    const low = basin(s, { level: WATER_Y, deep: 1.5, bank: 0.85, slope })
+    h = s < 0 ? low : low + (Math.max(h, WATER_Y + 0.3) - low) * smooth(1, 9, s)
+  }
   const out = Math.hypot(x - PLAY.x, z - PLAY.z)
   h += smooth(54, 130, out) * (15 + 9 * Math.sin(Math.atan2(z - PLAY.z, x - PLAY.x) * 5 + 1) + noise(x * 1.7, z * 1.7) * 5)
   const f = Math.hypot(x - FAR_HEARTH.x, z - FAR_HEARTH.z)
@@ -67,11 +80,18 @@ const GRASS_LOW = new THREE.Color('#6f9355')
 const GRASS_HIGH = new THREE.Color('#a2b86c')
 const PATH_COLOR = new THREE.Color('#c4a482')
 const SOIL = new THREE.Color('#86764c')
-const SAND = new THREE.Color('#c0ad84')
+const SAND = new THREE.Color('#b3a27c')
+const MUD = new THREE.Color('#6d6446')
 
 export function groundColor(x: number, z: number, out = new THREE.Color()) {
   out.copy(GRASS_LOW).lerp(GRASS_HIGH, smooth(-0.9, 1, noise(x * 1.9 + 7, z * 1.9)))
-  if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 5) out.lerp(SAND, 1 - smooth(-0.75, -0.35, height(x, z)))
+  const s = shoreDistance(x, z)
+  if (s < 2) {
+    const sandy = noise(x * 5 + 3, z * 5)
+    out.lerp(SOIL, 1 - smooth(0.2, 1.3 + sandy * 0.5, s))
+    out.lerp(sandy > 0 ? SAND : MUD, (1 - smooth(-0.1, 0.75, s)) * 0.8)
+    out.lerp(MUD, 1 - smooth(-3.2, -0.6, s))
+  }
   const ragged = Math.sin(x * 2.1) * 0.13 + Math.sin(z * 2.7 + x) * 0.13
   const y = toYard(x, z)
   // worn earth and soft shade where the walls meet the ground
@@ -110,28 +130,18 @@ export function makeTerrain() {
   turf.userData.paint = /* glsl */ `
     float green = smoothstep(.0,.12,diffuseColor.g-diffuseColor.r*.92);
     float tuft = pn(vec3(vWp.x*2.6+vWp.z*.9,2.,vWp.z*4.6-vWp.x*.6))*.6+pn(vec3(vWp.x*8.+vWp.z*2.,5.,vWp.z*13.))*.4-.5;
-    diffuseColor.rgb *= 1.+tuft*.85*green;`
+    diffuseColor.rgb *= 1.+tuft*.85*green;
+    // the ground darkens where the pond keeps it wet, and small pebbles lie along the edge
+    float shore = distance(vWp.xz,vec2(${POND.x.toFixed(1)},${POND.z.toFixed(1)}));
+    if (shore < ${(POND.r + 5).toFixed(1)}) {
+      float up = vWp.y-(${WATER_Y})+tuft*.05;
+      diffuseColor.rgb *= mix(.74,1.,smoothstep(.02,.2,up));
+      vec2 cell = floor(vWp.xz*4.2), at = fract(vWp.xz*4.2)-.5; float dice = ph(vec3(cell,3.));
+      at += (vec2(ph(vec3(cell,7.)),ph(vec3(cell,9.)))-.5)*.5;
+      float peb = smoothstep(.0,-.08,length(at*vec2(1.,1.25))-.1-.2*fract(dice*7.))*step(.62,dice)*smoothstep(.34,.2,up)*(1.-green);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb,vec3(.34,.32,.28),.6)*(.75+.6*fract(dice*13.)), peb*.85);
+    }`
   const ground = new THREE.Mesh(g, misty(turf))
   ground.receiveShadow = true
-
-  const water = new THREE.Mesh(
-    new THREE.CircleGeometry(POND.r + 3, 64).rotateX(-Math.PI / 2),
-    misty(new THREE.MeshPhongMaterial({ color: '#4f7f7c', specular: '#fff2d8', shininess: 90, transparent: true, opacity: 0.86 }), /* glsl */ `
-`),
-  )
-  // the pond mirrors the sky at a low angle, like still water does
-  const wm = water.material as THREE.Material, wbase = wm.onBeforeCompile
-  wm.onBeforeCompile = (s, r) => {
-    wbase.call(wm, s, r)
-    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `normal = normalize((viewMatrix*vec4(
-      (pn(vec3(vWp.x*.9,uTime*.35,vWp.z*2.4))+.5*pn(vec3(vWp.x*2.6,uTime*.6,vWp.z*6.))-.75)*.09, 1.,
-      (pn(vec3(vWp.x*.9+31.,uTime*.35,vWp.z*2.4))+.5*pn(vec3(vWp.x*2.6+17.,uTime*.6,vWp.z*6.))-.75)*.12, 0.)).xyz);`).replace('#include <opaque_fragment>', `#include <opaque_fragment>
-      float fres = pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.2);
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(uAir*vec3(.3,.42,.36), uAir*.95, smoothstep(.3,.75,fres)), smoothstep(.0,.35,fres)*.85); gl_FragColor.a = mix(.8,.97,fres);`)
-  }
-  wm.customProgramCacheKey = () => 'water'
-  water.position.set(POND.x, WATER_Y, POND.z)
-  const group = new THREE.Group()
-  group.add(ground, water)
-  return group
+  return ground
 }

@@ -17,9 +17,11 @@ export const VIEWS = {
   // the garden: every crop at one stage (two of each, in tray order), then a player tending it
   'crops-0': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow0'], 'crops-1': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow1'], 'crops-2': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow2'],
   'crops-3': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow3'], 'crops-4': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow4'], 'crops-night': [0.93, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow4'],
-  planting: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'plant'], watered: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'water'], pick: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'pick'],
+  pour: [0.42, [-7.6, 1.5, 10.2], [-9.2, 0.7, 11.6], null, 'pour'], planting: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'plant'], watered: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'water'], pick: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'pick'],
   // strips of moments, from the side above and from behind below: STRIP=walk,run,chop,... picks some; any move in moves.ts works, and idle0 to idle4
   strip: [0.42, [0, 0, 0], [0, 0, 0], null, 'strip'],
+  pondlow: [0.4, [-9.5, 0.6, -14], [-21, -0.3, -26]], pondhigh: [0.5, [-8, 15, -8], [-20.5, -1, -24.5]], pondsunset: [0.725, [-31, 2.4, -32], [-18, -0.4, -23]], pondnight: [0.93, [-31, 2.6, -17.5], [-16, -0.2, -25.5]],
+  pondasleep: [0.4, [-6, 4, -9], [-20, -0.6, -24], null, 'asleep'], shore: [0.44, [-11.6, 0.9, -16.6], [-15.2, -0.7, -20.4]], pondfar: [0.4, [2, 9, 2], [-14, 0, -20]], toes: [0.42, [0, 0, 0], [0, 0, 0], 0, 'toes'], mirror: [0.44, [-19.5, 1.7, -25.5], [-13.6, -0.3, -18.6], 0, 'mirror'],
 }
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } })
@@ -138,7 +140,7 @@ if (which === 'play') {
   console.log(JSON.stringify(await p.evaluate(() => window.game.state())))
 } else for (const n of which.split(',')) {
   const [t, eye, at, walk, pose] = VIEWS[n]
-  await open('?lit&time=' + t)
+  await open((pose === 'asleep' ? '?time=' : '?lit&time=') + t)
   if (pose === 'strip') { await strips(); continue }
   console.log(n, await p.evaluate(([e, l, walk, pose]) => {
     const g = window.game, q = g.player.pos
@@ -154,15 +156,17 @@ if (which === 'play') {
       plan.forEach((c, k) => { f.plant(c.i, c.id); f.advance(c.t - (plan[k + 1]?.t ?? 0)) })
       g.run(1)
     }
-    if (['plant', 'water', 'pick'].includes(pose)) {
+    if (['plant', 'water', 'pick', 'pour'].includes(pose)) {
       document.getElementById('play').click()
       const f = g.farm.garden, s = g.farm.spots, i = pose === 'pick' ? 6 : 5, press = () => { dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })) }
       if (pose === 'pick') g.farm.garden.advance(0.03)
       q.set(s[i].x + (s[i + 4].x - s[i].x) / 2, 0, s[i].z + (s[i + 4].z - s[i].z) / 2)
       g.player.face(s[i].x, s[i].z); g.run(0.6); press(); g.run(pose === 'plant' ? 1.3 : pose === 'pick' ? 1.9 : 2.2)
-      if (pose === 'water') { press(); g.run(1.7) }
+      if (pose === 'water' || pose === 'pour') { press(); g.run(pose === 'pour' ? 1.1 : 1.7) }
       e[3] = JSON.stringify([g.state(), f.toJSON().plots[i]])
     }
+    if (pose === 'mirror') { q.set(-13.4, 0, -18.4); g.run(0.6); g.view(e, l); g.draw(); return 'the player seen from across the water' }
+    if (pose === 'toes') { document.getElementById('play').click(); q.set(-12.2, 0, -17); g.cam(0.75, 0.32, 6); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); g.run(2.2); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' })); g.run(0.5); g.renderer.info.autoReset = false; g.renderer.info.reset(); g.draw(); return `player at ${q.x.toFixed(2)}, ${q.z.toFixed(2)}: ${g.renderer.info.render.triangles} triangles, ${g.renderer.info.render.calls} calls` }
     if (walk) { document.getElementById('play').click(); g.cam(0, 0.4, 9); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); g.run(walk) }
     if (walk !== null) { e = [e[0] + q.x, e[1] + q.y, e[2] + q.z]; l = [l[0] + q.x, l[1] + q.y, l[2] + q.z] }
     g.view(e, l)

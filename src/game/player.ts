@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { COTTAGE, PLAY, POND, height } from '../world/terrain'
+import { COTTAGE, PLAY, height, stayAshore } from '../world/terrain'
 import type { Circle } from '../world/plants'
 import { makeRig } from './rig'
 import { ease, travel, wrap } from '../../engine/motion/index.ts'
@@ -88,7 +88,7 @@ export class Player {
     this.pos.x = nx
     this.pos.z = nz
     for (const c of solids) this.pushOut(c.x, c.z, c.r + 0.3)
-    this.pushOut(POND.x, POND.z, POND.r - 1.4)
+    stayAshore(this.pos)
     this.cottage()
     const ex = this.pos.x - PLAY.x, ez = this.pos.z - PLAY.z, e = Math.hypot(ex, ez)
     this.atEdge = e > PLAY.r - 0.5

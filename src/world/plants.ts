@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { AWAKE, misty, lambert, softLeaf } from './mist'
 import { sprigMaterial } from './leaves'
-import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, WATER_Y, fromYard, height, inYard, isShore, noise, pathDistance, rng } from './terrain'
+import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, fromYard, height, inYard, isShore, noise, pathDistance, rng } from './terrain'
 
 export type Circle = { x: number; z: number; r: number }
 
@@ -83,35 +83,9 @@ export function makeFlowers() {
   return group
 }
 
-/** Reeds, lily pads and ferns. */
+/** Ferns for the damp ground under the trees. What grows in the pond is in pond.ts. */
 export function makeWaterside() {
-  const r = rng(71), group = new THREE.Group()
-  const reedGeo = mergeGeometries([0, 1, 2, 3, 4].flatMap((i) => {
-    const h = 0.9 + r() * 0.6, x = (r() - 0.5) * 0.3, z = (r() - 0.5) * 0.3
-    const out = [paint(new THREE.CylinderGeometry(0.008, 0.016, h, 4).translate(x, h / 2, z), '#7d9a4a'), blade(h * 0.8, i * 1.3).translate(x, 0, z)]
-    if (i % 2) out.push(paint(new THREE.CapsuleGeometry(0.032, 0.15, 3, 7).translate(x, h, z), '#8a5a3a'))
-    return out
-  }))
-  const reeds = new THREE.InstancedMesh(reedGeo, softLeaf(misty(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'transformed.x += sin(uTime*1.2+instanceMatrix[3].x)*.06*position.y;'), 'reed'), 90)
-  for (let i = 0; i < 90; i++) {
-    const a = ((i % 6) + r() * 0.75) * 1.047, d = POND.r - 1.1 + r() * 1.4, x = POND.x + Math.cos(a) * d, z = POND.z + Math.sin(a) * d
-    dummy.position.set(x, height(x, z), z)
-    dummy.rotation.set(0, r() * 6.28, 0)
-    dummy.scale.setScalar(0.8 + r() * 0.5)
-    dummy.updateMatrix()
-    reeds.setMatrixAt(i, dummy.matrix)
-  }
-  const pads = new THREE.InstancedMesh(new THREE.CircleGeometry(0.42, 20, 0.25, 5.8).rotateX(-Math.PI / 2), lambert({ color: '#74a45a', side: THREE.DoubleSide }), 34)
-  const lotus = new THREE.InstancedMesh(mergeGeometries([0, 1].flatMap((ring) => Array.from({ length: 7 }, (_, i) => petal(0.1 - ring * 0.02, 0.45, 0.5 + ring * 0.5, i * 0.9 + ring * 0.4, 0.03)))), softLeaf(misty(new THREE.MeshLambertMaterial({ color: '#ffd3dc', side: THREE.DoubleSide }), `${AWAKE}\n transformed *= awake;`), 'lotus'), 12)
-  for (let i = 0; i < 34; i++) {
-    const a = 1 + (i % 3) * 2.1 + (r() - 0.5) * 0.8, d = 6 + r() * 2.4
-    dummy.position.set(POND.x + Math.cos(a) * d, WATER_Y + 0.02, POND.z + Math.sin(a) * d)
-    dummy.rotation.set(0, r() * 6.28, 0)
-    dummy.scale.setScalar(0.6 + r() * 0.7)
-    dummy.updateMatrix()
-    pads.setMatrixAt(i, dummy.matrix)
-    if (i < 12) { dummy.scale.setScalar(1.5); dummy.updateMatrix(); lotus.setMatrixAt(i, dummy.matrix) }
-  }
+  const r = rng(71)
   const frond = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => {
     const g = new THREE.PlaneGeometry(0.34, 1, 2, 6), p = g.attributes.position, long = 0.62 + (f % 3) * 0.13
     for (let i = 0; i < p.count; i++) {
@@ -139,8 +113,9 @@ export function makeWaterside() {
     dummy.updateMatrix()
     ferns.setMatrixAt(i, dummy.matrix)
   }
-  for (const m of [reeds, pads, lotus, ferns]) { m.receiveShadow = true; m.frustumCulled = false; group.add(m) }
-  return group
+  ferns.receiveShadow = true
+  ferns.frustumCulled = false
+  return ferns
 }
 
 /** The average brightness of the sprig picture, so bare billow and leaf match. */

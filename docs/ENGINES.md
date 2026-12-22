@@ -31,3 +31,4 @@
 | `crops` | Plots, planting, watering, growth and harvest for any length of time |
 | `inventory` | Counts of things, by name |
 | `motion` | Walking and running with planted feet, springs, and actions as data |
+| `water` | Still water for a lake of any shape: shoreline, reflections, rings, floating things |
