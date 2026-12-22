@@ -29,3 +29,4 @@
 |---|---|
 | `save` | Keeps progress between visits, one section per system |
 | `wardrobe` | Mix and match outfits: slots, pieces, dyes, and rules for clashes, layers and random outfits |
+| `motion` | Walking and running with planted feet, springs, and actions as data |

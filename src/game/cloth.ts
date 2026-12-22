@@ -23,8 +23,9 @@ export function clothMaterial(sway: Sway) {
       float push = mix(min(reach,0.),max(reach,0.),front)*.85*amount;
       transformed.z += push - amount*(uGo*.03+sin(uTime*2.3+position.x*9.)*.008*(.3+uGo));
       transformed.y += abs(push)*.22;
+      transformed.x *= 1.+.13*amount*smoothstep(.15,.9,abs(swing));
       float sit = smoothstep(.65,1.25,-swing)*smoothstep(-.04,.09,position.z)*smoothstep(.76,.6,position.y); // in a deep bend it lies along the thigh
-      vec2 thigh = vec2(position.y-.62, position.z*mix(1.,.62,sit));
+      vec2 thigh = vec2((position.y-.62)*(1.+.18*sit), position.z*mix(1.,.44,sit));
       transformed.yz = mix(transformed.yz, vec2(.62+thigh.x*cos(swing)-thigh.y*sin(swing), thigh.x*sin(swing)+thigh.y*cos(swing)), sit);
     } else if (aCloth.z > 1.5) { // the hanging end of a scarf
       transformed.z -= amount*amount*(uGo*.13+sin(uTime*3.1-amount*2.)*.02*(.3+uGo));
