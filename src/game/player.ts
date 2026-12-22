@@ -75,6 +75,9 @@ export class Player {
   private body = new THREE.Group()
   private legs: THREE.Group[] = []
   private arms: THREE.Group[] = []
+  private shins: THREE.Group[] = []
+  private axe = new THREE.Group()
+  private logs: THREE.Mesh[] = []
   private scarf: THREE.Mesh
   private carried = new THREE.Group()
   private heading = 2.6
@@ -85,7 +88,12 @@ export class Player {
     const skin = cloth('#ebbd98', 0, 0.15), linen = cloth('#c9b68f', 0.05), wool = cloth('#a4604a', 0.05, 0.5, /* glsl */ `
       float k = smoothstep(1.12,.6,position.y)*smoothstep(.04,-.2,position.z);
       transformed.z -= k*(uGo*.2+(sin(uTime*2.6+position.x*8.)*.022+sin(uTime*5.1+position.x*14.)*.012)*(.35+uGo));
-      transformed.y += k*uGo*.07;`)
+      transformed.y += k*uGo*.05;
+      transformed.x *= 1.+uGo*.16*smoothstep(1.12,.85,position.y);`)
+    const knitTail = cloth('#b9934f', 0.05, 0.5, /* glsl */ `
+      float hang = -position.y/.36;
+      transformed.z -= hang*hang*(uGo*.13+sin(uTime*3.1-hang*2.)*.02*(.3+uGo));
+      transformed.x += sin(uTime*2.2-hang*3.)*.02*hang*uGo;`)
     const trousers = cloth('#6f6a5e', 0.04), leather = cloth('#6a4c35', 0, 0.2), sole = cloth('#46352a', 0, 0.1), hair = cloth('#6b4630', 0, 0.4)
     const knit = cloth('#b9934f', 0.05, 0.5), metal = cloth('#a9adab', 0, 0.2), brass = cloth('#c7a25c', 0, 0.2)
     const add = (p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
@@ -127,11 +135,11 @@ export class Player {
     const tail = new THREE.BoxGeometry(0.1, 0.36, 0.022, 3, 8, 1).translate(0, -0.17, 0), tq = tail.attributes.position
     for (let i = 0; i < tq.count; i++) tq.setX(i, tq.getX(i) * (0.75 - tq.getY(i) * 0.9) + Math.sin(tq.getY(i) * 11) * 0.012)
     tail.computeVertexNormals()
-    this.scarf = add(b, tail, knit, 0.06, 1.23, -0.12)
+    this.scarf = add(b, tail, knitTail, 0.06, 1.23, -0.12)
     // a worn satchel on one hip
-    add(b, box(0.075, 0.17, 0.21, 0.03, 3), leather, 0.235, 0.66, -0.02).rotation.z = 0.1
-    add(b, box(0.026, 0.1, 0.215, 0.012), sole, 0.272, 0.7, -0.02).rotation.z = 0.1
-    add(b, box(0.016, 0.03, 0.03, 0.006), brass, 0.284, 0.655, -0.02)
+    add(b, box(0.075, 0.17, 0.21, 0.03, 3), leather, -0.235, 0.66, -0.02).rotation.z = -0.1
+    add(b, box(0.026, 0.1, 0.215, 0.012), sole, -0.272, 0.7, -0.02).rotation.z = -0.1
+    add(b, box(0.016, 0.03, 0.03, 0.006), brass, -0.284, 0.655, -0.02)
 
     const head = this.head
     head.position.y = 1.44
@@ -174,10 +182,16 @@ export class Player {
       add(head, ball(0.026, 1, 0.6, 0.12), blush, s * 0.086, -0.036, 0.1195).rotation.y = s * 0.6
       const leg = new THREE.Group()
       leg.position.set(s * 0.085, 0.62, 0)
-      add(leg, loft([[0.02, 0.088, 0.09], [-0.15, 0.08, 0.084], [-0.3, 0.07, 0.074], [-0.36, 0.076, 0.08], [-0.4, 0.06, 0.064]], (p, a, t) => { const w = 1 + Math.sin(a * 6 + t * 9) * 0.03; p.x *= w; p.z *= w }, 20), trousers)
-      add(leg, loft([[-0.35, 0.074, 0.078], [-0.37, 0.081, 0.085], [-0.4, 0.07, 0.074], [-0.5, 0.062, 0.072, 0.006], [-0.55, 0.066, 0.095, 0.03], [-0.6, 0.068, 0.115, 0.045]], undefined, 24), leather)
-      add(leg, ball(0.066, 1, 0.62, 1.15), leather, 0, -0.565, 0.09)
-      add(leg, box(0.14, 0.03, 0.27, 0.014, 2), sole, 0, -0.603, 0.045)
+      const crease = (p: THREE.Vector3, a: number, t: number) => { const w = 1 + Math.sin(a * 6 + t * 9) * 0.03; p.x *= w; p.z *= w }
+      add(leg, loft([[0.02, 0.088, 0.09], [-0.15, 0.081, 0.085], [-0.27, 0.073, 0.077], [-0.315, 0.06, 0.064], [-0.335, 0.02, 0.02]], crease, 20), trousers)
+      const shin = new THREE.Group()
+      shin.position.y = -0.28
+      add(shin, loft([[0.03, 0.03, 0.03], [0.01, 0.066, 0.068], [-0.05, 0.071, 0.075], [-0.09, 0.074, 0.078], [-0.13, 0.06, 0.064]], crease, 20), trousers)
+      add(shin, loft([[-0.07, 0.074, 0.078], [-0.09, 0.081, 0.085], [-0.12, 0.07, 0.074], [-0.22, 0.062, 0.072, 0.006], [-0.27, 0.066, 0.095, 0.03], [-0.32, 0.068, 0.115, 0.045]], undefined, 24), leather)
+      add(shin, ball(0.066, 1, 0.62, 1.15), leather, 0, -0.285, 0.09)
+      add(shin, box(0.14, 0.03, 0.27, 0.014, 2), sole, 0, -0.323, 0.045)
+      leg.add(shin)
+      this.shins.push(shin)
       const arm = new THREE.Group()
       arm.position.set(s * 0.155, 1.09, 0)
       add(arm, loft([[0.0, 0.03, 0.03], [-0.09, 0.054, 0.056], [-0.2, 0.053, 0.055, 0.008], [-0.31, 0.056, 0.058, 0.022], [-0.35, 0.046, 0.048, 0.03]], (p, a, t) => { const w = 1 + Math.sin(a * 5 + t * 16) * 0.045; p.x *= w; p.z *= w; p.x += s * 0.03 * t }, 20), linen)
@@ -188,19 +202,29 @@ export class Player {
       this.legs.push(leg)
       this.arms.push(arm)
     }
-    const axe = new THREE.Group()
+    const axe = this.axe
     add(axe, new THREE.CylinderGeometry(0.014, 0.018, 0.66, 8), leather)
-    const blade = new THREE.CylinderGeometry(0.105, 0.105, 0.026, 14, 1, false, -0.75, 1.5).rotateZ(Math.PI / 2).translate(0, 0, 0)
-    add(axe, blade, metal, 0, 0.27, 0.0).rotation.x = Math.PI / 2
-    add(axe, box(0.034, 0.07, 0.09, 0.01), metal, 0, 0.27, 0)
+    const edge = new THREE.Shape()
+    edge.moveTo(0, -0.028)
+    edge.quadraticCurveTo(0.06, -0.03, 0.115, -0.085)
+    edge.quadraticCurveTo(0.145, 0, 0.115, 0.06)
+    edge.quadraticCurveTo(0.06, 0.03, 0, 0.03)
+    add(axe, new THREE.ExtrudeGeometry(edge, { depth: 0.012, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.005, curveSegments: 8 }).translate(0, 0, -0.006).rotateY(-Math.PI / 2), metal, 0, 0.27, 0.02)
+    add(axe, box(0.034, 0.06, 0.06, 0.01), metal, 0, 0.27, 0)
     axe.position.set(0.03, -0.42, 0.16)
     axe.rotation.x = 1.35
     this.arms[1].add(axe)
     const bark = cloth('#7a5a40', 0, 0.2)
     for (let i = 0; i < 4; i++) {
-      const l = add(this.carried, new THREE.CylinderGeometry(0.066, 0.07, 0.56, 9).rotateZ(Math.PI / 2 + (i % 2 ? 0.05 : -0.04)), bark, 0, 0.92 + ((i / 2) | 0) * 0.125, -0.34 - (i % 2) * 0.125)
+      const l = add(this.carried, new THREE.CylinderGeometry(0.066, 0.07, 0.56, 9).rotateZ(Math.PI / 2 + (i % 2 ? 0.05 : -0.04)), bark, 0, 0.92 + ((i / 2) | 0) * 0.125, -0.335 - (i % 2) * 0.12)
       l.visible = false
+      this.logs.push(l)
     }
+    for (const x of [-0.13, 0.13]) { // rope straps that hold the bundle on
+      const loop = new THREE.CatmullRomCurve3(Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return new THREE.Vector3(x * (1 - Math.max(0, Math.cos(a)) * 0.25), 1.0 + Math.sin(a) * 0.19, -0.155 + Math.cos(a) * 0.385) }), true)
+      add(this.carried, new THREE.TubeGeometry(loop, 40, 0.012, 6, true), cloth('#a98c5f', 0.05, 0.3))
+    }
+    this.carried.visible = false
     b.add(this.carried)
     this.group.add(b)
     this.pos.set(1.5, 0, 12)
@@ -208,7 +232,8 @@ export class Player {
   }
 
   carry(n: number) {
-    this.carried.children.forEach((l, i) => (l.visible = i < n))
+    this.logs.forEach((l, i) => (l.visible = i < n))
+    this.carried.visible = n > 0
   }
   face(x: number, z: number) {
     this.heading = Math.atan2(x - this.pos.x, z - this.pos.z)
@@ -241,24 +266,34 @@ export class Player {
     for (const e of this.eyes) e.scale.y = time % 3.7 < 0.12 ? 0.1 : 1
     // walk cycle
     const before = Math.sin(this.stride)
-    this.stride += this.speed * dt * 2.7
-    const w = Math.min(1, this.speed / 3.4), s = Math.sin(this.stride)
-    this.legs[0].rotation.x = s * 0.75 * w
-    this.legs[1].rotation.x = -s * 0.75 * w
-    this.arms[0].rotation.x = -s * 0.6 * w
-    this.arms[1].rotation.x = s * 0.6 * w
+    // running takes longer strides, not just quicker ones
+    const gait = THREE.MathUtils.smoothstep(this.speed, 3.7, 6)
+    this.stride += this.speed * dt * (2.7 - gait * 0.75)
+    const w = Math.min(1, this.speed / 3.4), s = Math.sin(this.stride), c = Math.cos(this.stride)
+    this.legs[0].rotation.x = (s * (0.55 + gait * 0.3) - 0.1 - gait * 0.12) * w
+    this.legs[1].rotation.x = (-s * (0.55 + gait * 0.3) - 0.1 - gait * 0.12) * w
+    // the knee folds as each leg swings through to the front
+    this.shins[0].rotation.x = (0.12 + Math.max(0, -c) * (0.75 + gait * 0.75)) * w
+    this.shins[1].rotation.x = (0.12 + Math.max(0, c) * (0.75 + gait * 0.75)) * w
+    this.arms[0].rotation.x = Math.min(0.2, -s * (0.5 + gait * 0.35)) * w - gait * 0.25
+    this.arms[1].rotation.x = Math.min(0.2, s * (0.5 + gait * 0.35)) * w - gait * 0.25
+    this.axe.rotation.x = 1.35
     this.arms[0].rotation.z = -0.13
     this.arms[1].rotation.z = 0.13
-    this.body.position.y = Math.abs(Math.cos(this.stride)) * 0.055 * w + Math.sin(time * 2) * 0.008
-    this.body.rotation.x = w * (run ? 0.16 : 0.06)
-    go.value = w * (run ? 1 : 0.55)
+    this.body.position.y = Math.abs(c) * (0.035 + gait * 0.045) * w + Math.sin(time * 2) * 0.008
+    this.body.rotation.x = w * (0.05 + gait * 0.13)
+    go.value = w * (0.55 + gait * 0.45) * (this.carried.visible ? 0.35 : 1)
     this.head.rotation.set(Math.sin(time * 0.7) * 0.03, Math.sin(time * 0.43) * 0.22 * (1 - w), Math.sin(time * 0.31) * 0.03)
-    this.scarf.rotation.x = 0.42 + w * 0.7 + Math.sin(time * 5) * 0.1 * (0.4 + w)
+    this.scarf.rotation.x = 0.44 + w * 0.22 + Math.sin(time * 5) * 0.1 * (0.4 + w)
     if (this.swing > 0) {
       this.swing = Math.max(0, this.swing - dt / 0.52)
-      const k = 1 - this.swing
-      this.arms[1].rotation.x = k < 0.5 ? -2.5 * Math.sin(k * Math.PI) : -2.5 + (k - 0.5) * 4.4
-      this.body.rotation.x = k < 0.5 ? -0.12 : 0.2 * (1 - k) * 2
+      // lift, strike, hold in the wood, recover; the strike lands exactly when the hit counts (k = 0.58)
+      const k = 1 - this.swing, step = THREE.MathUtils.smoothstep
+      const lift = step(k, 0, 0.4), strike = step(k, 0.42, 0.58), back = step(k, 0.76, 1)
+      this.arms[1].rotation.x = (-2.35 * lift + 1.25 * strike) * (1 - back)
+      this.arms[0].rotation.x = (-1.7 * lift + 0.75 * strike) * (1 - back)
+      this.axe.rotation.x = 1.35 + (-0.5 * lift + 1.4 * strike) * (1 - back)
+      this.body.rotation.x = (-0.14 * lift + 0.36 * strike) * (1 - back)
     }
     return before * Math.sin(this.stride) < 0 && w > 0.2
   }

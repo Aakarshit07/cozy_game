@@ -7,8 +7,8 @@ const STOPS: Stop[] = [
   { t: 0.0, top: '#1a35a4', low: '#3c60d0', air: '#2b4abc', sun: '#6484ff', power: 1.7, fill: 2.0, ground: '#2c48a8' },
   { t: 0.21, top: '#43549c', low: '#a088b8', air: '#7f7ab4', sun: '#b0b4ff', power: 0.5, fill: 2.0, ground: '#4f5890' },
   { t: 0.27, top: '#9ab8dc', low: '#fbd2a8', air: '#ecd0a8', sun: '#ffbd80', power: 3.8, fill: 1.5, ground: '#87856c' },
-  { t: 0.36, top: '#9cb8e8', low: '#e9efdc', air: '#c4d8c0', sun: '#fff2de', power: 4.1, fill: 1.25, ground: '#7d9678' },
-  { t: 0.62, top: '#9cb8e8', low: '#ecefd8', air: '#c8d8bc', sun: '#fff0d8', power: 4.1, fill: 1.25, ground: '#7d9678' },
+  { t: 0.36, top: '#9cb8e8', low: '#e9efdc', air: '#c4d8c0', sun: '#fff2de', power: 3.9, fill: 1.2, ground: '#7d9678' },
+  { t: 0.62, top: '#9cb8e8', low: '#ecefd8', air: '#c8d8bc', sun: '#fff0d8', power: 3.9, fill: 1.2, ground: '#7d9678' },
   { t: 0.69, top: '#9a9ad8', low: '#ffc88c', air: '#e2ae80', sun: '#ffa055', power: 5.4, fill: 1.35, ground: '#80646c' },
   { t: 0.735, top: '#7a58a4', low: '#ff8a58', air: '#bc6a62', sun: '#ff7a40', power: 6, fill: 2.0, ground: '#64365a' },
   { t: 0.78, top: '#45338c', low: '#c0507c', air: '#5e3478', sun: '#ff5a4a', power: 0.9, fill: 1.8, ground: '#46307c' },
@@ -91,6 +91,8 @@ export class Sky {
 
     const ang = (t - 0.25) * Math.PI * 2
     this.dir.set(Math.cos(ang), Math.sin(ang) * 0.56, 0.6).normalize()
+    // The light swaps between sun and moon on opposite sides, so it must be out at that moment.
+    const swap = THREE.MathUtils.smoothstep(Math.abs(this.dir.y + 0.03), 0, 0.07)
     if (this.dir.y < -0.03) this.dir.multiplyScalar(-1).setZ(0.5).normalize() // the moon
     this.dir.y = Math.max(this.dir.y, 0.13)
     this.dir.normalize()
@@ -104,7 +106,7 @@ export class Sky {
     col(mist.uAir.value, a.air, b.air)
 
     col(this.sun.color, a.sun, b.sun)
-    this.sun.intensity = mix(a.power, b.power) * (0.22 + 0.78 * clear)
+    this.sun.intensity = mix(a.power, b.power) * (0.22 + 0.78 * clear) * swap
     this.fill.intensity = mix(a.fill, b.fill) * (1.35 - 0.35 * clear)
     this.fill.color.copy(this.top).lerp(this.low, 0.38).lerp(grey, 1 - clear)
     col(this.fill.groundColor, a.ground, b.ground)

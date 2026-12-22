@@ -21,7 +21,11 @@ export class Input {
       this.onKey(e.code)
     })
     addEventListener('keyup', (e) => this.keys.delete(e.code))
-    addEventListener('blur', () => this.keys.clear())
+    addEventListener('blur', () => {
+      this.keys.clear()
+      this.stick = this.look = undefined
+      this.x = this.y = 0
+    })
     el.addEventListener('contextmenu', (e) => e.preventDefault())
     el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom += e.deltaY * 0.004 }, { passive: false })
     el.addEventListener('pointerdown', (e) => {

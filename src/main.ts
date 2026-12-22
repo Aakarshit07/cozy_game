@@ -48,7 +48,17 @@ const player = new Player()
 scene.add(player.group)
 const sparks = new Particles(500, true), dust = new Particles(300, false)
 scene.add(sparks.points, dust.points)
-const solids = [...trees.solids, ...yard.solids, { x: HEARTH.x, z: HEARTH.z, r: 2.5 }]
+const solids = [...trees.solids, ...yard.solids, { x: HEARTH.x, z: HEARTH.z, r: 3.2 }]
+/** Each stretch of fence, as one circle that slides along it to stay beside the player. No gaps to slip through. */
+const rails = yard.rails.map((l) => ({ ...l, x: 0, z: 0, r: 0.2 }))
+function slideRails() {
+  for (const l of rails) {
+    const dx = l.to.x - l.from.x, dz = l.to.z - l.from.z
+    const t = THREE.MathUtils.clamp(((player.pos.x - l.from.x) * dx + (player.pos.z - l.from.z) * dz) / (dx * dx + dz * dz), 0, 1)
+    l.x = l.from.x + dx * t
+    l.z = l.from.z + dz * t
+  }
+}
 const chopSolids = chops.map((c) => ({ x: c.x, z: c.z, r: 0.35 }))
 
 type Log = { mesh: THREE.Mesh; age: number }
@@ -102,7 +112,11 @@ function nearestAction(): Action | null {
 }
 let struck: (typeof chops)[number] | null = null
 let action: Action | null = null
-const use = () => action?.run()
+const use = () => {
+  const a = action
+  action = null // one press, one action: a second press before the next frame must not repeat it
+  a?.run()
+}
 input.onUse = use
 prompt.onclick = use
 
@@ -228,6 +242,20 @@ function ambient(time: number) {
 
 // ── camera ──────────────────────────────────────────────────────
 const look = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), tmp = new THREE.Vector3()
+/** Is this point inside the cottage: its walls, or its steep roof and overhanging eaves? */
+function inCottage(x: number, y: number, z: number, eaves = true) {
+  const c = Math.cos(COTTAGE.turn), sn = Math.sin(COTTAGE.turn), dx = x - COTTAGE.x, dz = z - COTTAGE.z
+  const lx = Math.abs(dx * c - dz * sn), lz = Math.abs(dx * sn + dz * c), roof = 6.2 - lz * 1.1
+  if (lx < 3.5 && lz < 2.55) return y < roof
+  return eaves && lx < 4.1 && lz < 3 && y < roof && y > roof - 0.75
+}
+/** How far the camera can back away before it would enter the cottage. Eaves right overhead do not count, or there would be no room at all beneath them. */
+function clearView(from: THREE.Vector3, out: THREE.Vector3, far: number) {
+  for (let s = 0.2; s <= far; s += 0.2) {
+    if (inCottage(from.x + out.x * s, from.y + out.y * s, from.z + out.z * s, s > 2)) return Math.max(0.6, s - 0.4)
+  }
+  return far
+}
 function moveCamera(dt: number, time: number, snap = false) {
   let ease = 1 - Math.exp(-dt * 12)
   if (stage === 'title') {
@@ -252,21 +280,27 @@ function moveCamera(dt: number, time: number, snap = false) {
     zoomTo = THREE.MathUtils.clamp(zoomTo + input.zoom, 3.5, 22)
     dist += (zoomTo - dist) * (1 - Math.exp(-dt * 8))
     aim.copy(player.pos).add(tmp.set(0, 1.5, 0))
-    const out = tmp.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
-    let d = dist
-    for (let i = 1; i <= 12; i++) { // do not look through the cottage
-      const s = (dist * i) / 12, x = aim.x + out.x * s, z = aim.z + out.z * s, y = aim.y + out.y * s
-      const c = Math.cos(COTTAGE.turn), sn = Math.sin(COTTAGE.turn), dx = x - COTTAGE.x, dz = z - COTTAGE.z
-      const lx = Math.abs(dx * c - dz * sn), lz = Math.abs(dx * sn + dz * c)
-      if (lx < 4.1 && lz < 3.4 && y < 5.4 - lz * 0.9) { d = Math.max(1.6, s - dist / 12); break }
+    // By the cottage wall there is no room behind the player, so look down from above instead.
+    const want = Math.min(dist, 5), out = tmp
+    const tilt = (p: number) => out.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p))
+    let best = pitch, room = clearView(aim, tilt(pitch), want)
+    for (let p = pitch + 0.06; room < want && p < 1.42; p += 0.06) {
+      const d = clearView(aim, tilt(p), want)
+      if (d > room + 0.05) { room = d; best = p }
     }
-    eye.copy(aim).addScaledVector(out, d)
+    tilt(best)
+    eye.copy(aim).addScaledVector(out, clearView(aim, out, dist))
     eye.y = Math.max(eye.y, height(eye.x, eye.z) + 0.35)
   }
   input.lookX = input.lookY = input.zoom = 0
   if (snap) ease = 1
   camera.position.lerp(eye, ease)
   look.lerp(aim, ease)
+  if (stage === 'play') { // easing cuts corners, so check where the camera really is as well
+    const out = tmp.copy(camera.position).sub(aim), far = out.length()
+    camera.position.copy(aim).addScaledVector(out.divideScalar(far), clearView(aim, out, far))
+    camera.position.y = Math.max(camera.position.y, height(camera.position.x, camera.position.z) + 0.3)
+  }
   camera.lookAt(look)
 }
 
@@ -354,7 +388,14 @@ function step(dt: number, time: number) {
   const m = stage === 'play' && player.swing <= 0 ? input.move() : { x: 0, y: 0, amount: 0 }
   dir.set(m.x * Math.cos(yaw) + m.y * Math.sin(yaw), 0, m.y * Math.cos(yaw) - m.x * Math.sin(yaw))
   const before = player.swing
-  if (player.update(dt, time, dir, m.amount, input.run, [...solids, ...chopSolids])) sound.footstep(pathDistance(player.pos.x, player.pos.z) < 1.3)
+  // Short strides, so a slow frame cannot carry you past the middle of a fence.
+  const strides = Math.max(1, Math.ceil(dt / 0.02 - 0.01)), round = [...solids, ...rails, ...chopSolids]
+  let footfall = false
+  for (let i = 0; i < strides; i++) {
+    slideRails()
+    footfall = player.update(dt / strides, time, dir, m.amount, input.run, round) || footfall
+  }
+  if (footfall) sound.footstep(pathDistance(player.pos.x, player.pos.z) < 1.3)
   if (struck && before > 0.42 && player.swing <= 0.42) { hit(struck); struck = null }
   if (player.atEdge && m.amount > 0.3 && time > edgeTold) {
     say('', lit ? 'The mist is still too thick beyond here.' : 'The mist is too thick to go on.', 2600)
@@ -408,6 +449,7 @@ function step(dt: number, time: number) {
   sparks.update(dt)
   dust.update(dt)
   moveCamera(dt, time)
+  mist.uSee.value = stage === 'play' ? camera.position.distanceTo(player.pos) : 0
   grass.update(camera, player.pos)
   focus.value = camera.position.distanceTo(stage === 'waking' ? hearth.group.position : player.pos)
   sky.update(clock, wake, stage === 'waking' ? tmp.set(HEARTH.x - 4, 0, HEARTH.z + 14) : stage === 'title' ? tmp.set(0, 0, 0) : player.pos, camera.position)
@@ -424,7 +466,7 @@ if (debug.has('lit')) {
 }
 let last = performance.now(), time = 0
 moveCamera(0, 0, true)
-if (import.meta.env.DEV) Object.assign(window, { game: { watchSpeed, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { watchSpeed, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - last) / 1000)
   watchSpeed((now - last) / 1000)

@@ -49,7 +49,7 @@ function sprig(kind: Kind) {
     const k = i / n, a = r() * 6.283, d = Math.sqrt(1 - k * 0.92) * S * 0.37 * (0.75 + r() * 0.3)
     const len = (kind === 'ivy' ? 54 : 25) * (0.75 + r() * 0.45)
     const px = S / 2 + Math.cos(a) * d, py = S / 2 + Math.sin(a) * d
-    leaf(px - Math.sin(a) * len * 0.2, py + len * 0.35, kind === 'ivy' ? Math.PI + (r() - 0.5) * 1.6 : a + Math.PI / 2 + (r() - 0.5) * 1.7, len, len * (kind === 'ivy' ? 0.36 : 0.27), 188 + k * 50 + (r() - 0.5) * 22)
+    leaf(px - Math.sin(a) * len * 0.2, py + len * 0.35, kind === 'ivy' ? Math.PI + (r() - 0.5) * 1.6 : a + Math.PI / 2 + (r() - 0.5) * 1.7, len, len * (kind === 'ivy' ? 0.36 : 0.27), kind === 'tree' ? 204 + k * 20 + (r() - 0.5) * 10 : 188 + k * 50 + (r() - 0.5) * 22)
   }
   // Give the empty pixels leaf colour too, or far-away leaves pick up dark edges.
   const img = x.getImageData(0, 0, S, S), data = new Uint8Array(img.data)
@@ -84,10 +84,11 @@ function sprig(kind: Kind) {
 const cache = new Map<Kind, THREE.Texture>()
 const texture = (k: Kind) => cache.get(k) ?? cache.set(k, sprig(k)).get(k)!
 
-export function sprigMaterial(kind: Kind, vertex = '', vertexColors = false) {
+export function sprigMaterial(kind: Kind, vertex = '', vertexColors = false, seeThrough = kind === 'tree') {
   const m = new THREE.MeshLambertMaterial({ map: texture(kind), alphaTest: 0.42, side: THREE.DoubleSide, vertexColors })
   m.alphaToCoverage = true
-  return softLeaf(misty(m, vertex), 'sprig' + vertex.length + vertexColors)
+  m.userData.seeThrough = seeThrough
+  return softLeaf(misty(m, vertex), 'sprig' + seeThrough + vertex.length + vertexColors)
 }
 
 /** A gently cupped card for ivy and garden greenery. Faces +Z. */

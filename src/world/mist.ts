@@ -35,10 +35,14 @@ export const mist = {
   uAir: { value: new THREE.Color('#cfe3ea') },
   uTime: { value: 0 },
   uDusk: { value: 0 },
+  /** How far the camera is from the player; 0 while the camera is not following anyone. */
+  uSee: { value: 0 },
+  /** Height of the cottage's eaves. */
+  uEaves: { value: 0 },
 }
 
 export const mistGLSL = /* glsl */ `
-uniform vec2 uC; uniform float uR, uWave, uTime, uDusk; uniform vec3 uMist, uAir;
+uniform vec2 uC; uniform float uR, uWave, uTime, uDusk, uSee, uEaves; uniform vec3 uMist, uAir;
 float edgeAt(vec2 p){
   return distance(p,uC) + sin(p.x*.17+uTime*.12)*1.6 + sin(p.y*.23-uTime*.1)*1.4;
 }
@@ -70,6 +74,11 @@ export const AWAKE = /* glsl */ `
   vec2 ip = (modelMatrix * instanceMatrix * vec4(0.,0.,0.,1.)).xz;
   float awake = 1.-smoothstep(uR-9., uR-1., distance(ip,uC));`
 
+/** Trees thin out where they would hide the player or swallow the camera; the roof only along its eaves. */
+const seeThrough = (eaves: boolean) => /* glsl */ `
+  float hide = ${eaves ? 'step(vWp.y, uEaves) * ' : 'max(smoothstep(4.,2.6,vViewPosition.z), '}smoothstep(uSee-1.,uSee-2.,vViewPosition.z)*smoothstep(.25,.15,length(vViewPosition.xy)/vViewPosition.z)${eaves ? '' : ')'};
+  if (uSee > 0. && hide > fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;`
+
 /** Hand-painted unevenness, so no surface is one flat colour. */
 const PAINT = /* glsl */ `
 float ph(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -97,10 +106,10 @@ export function misty<T extends THREE.Material>(m: T, vertex = '', header = ''):
         vWp = (modelMatrix * mw).xyz;`)
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${mistGLSL}\n${m.userData.plain ? '' : PAINT}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${m.userData.plain ? '' : `diffuseColor.rgb = painted(diffuseColor.rgb, vWp);\n${m.userData.paint ?? ''}`}`)
+      .replace('#include <color_fragment>', `${m.userData.seeThrough ? seeThrough(m.userData.seeThrough === 'eaves') : ''}\n#include <color_fragment>\n${m.userData.plain ? '' : `diffuseColor.rgb = painted(diffuseColor.rgb, vWp);\n${m.userData.paint ?? ''}`}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.rgb = applyMist(gl_FragColor.rgb, vWp);`)
   }
-  m.customProgramCacheKey = () => vertex + header + !!m.userData.plain + (m.userData.paint ?? '')
+  m.customProgramCacheKey = () => vertex + header + !!m.userData.plain + (m.userData.seeThrough || false) + (m.userData.paint ?? '')
   return m
 }
 

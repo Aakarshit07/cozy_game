@@ -5,5 +5,6 @@
 | v1 | First playable scene: gather wood, light the Hearth, lift the mist | `docs/screenshots/v1` |
 | Setup one | The same scene with a detailed cottage, yard, animals and night lights. The base for the graphics rework | `docs/screenshots/v2` |
 | v3 | Graphics rework: soft broken sunlight, forest wall, combed grass, painted plaster, real vines, stone-built Hearth | `docs/screenshots/v3` |
+| v4 | Trees rebuilt as big soft billows, a new character with proper walking, running and chopping, a camera that stays clear of the cottage, and eight bug fixes | `docs/screenshots/v4` |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).

@@ -10,6 +10,8 @@ const LEAVES = ['#6d9a4e', '#7fa850', '#5c8a4c', '#94b554']
 /** All positions here are measured from the cottage: x along its front, z out from the door. */
 export const GATE = { x: 2.45, z: 7.5, w: 2.3 }
 
+type Rail = { from: { x: number; z: number }; to: { x: number; z: number } }
+
 export function makeYard(lampGlass: THREE.Material) {
   const g = new THREE.Group(), r = rng(303), solids: Circle[] = []
   const y = (x: number, z: number) => { const w = fromYard(x, z); return height(w.x, w.z) }
@@ -22,7 +24,9 @@ export function makeYard(lampGlass: THREE.Material) {
 
   // ── a crooked picket fence; the storm pushed one stretch over
   const TIMBER = ['#8d7050', '#9a7a56', '#80664a', '#a38660']
+  const rails: Rail[] = []
   const fence = (x0: number, z0: number, x1: number, z1: number) => {
+    rails.push({ from: fromYard(x0, z0), to: fromYard(x1, z1) })
     const len = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), n = Math.round(len / 0.3), posts = 5
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, gy = y(x, z)
@@ -33,7 +37,6 @@ export function makeYard(lampGlass: THREE.Material) {
         const m = Math.min(posts, n - i), cx = x + (((x1 - x0) / n) * m) / 2, cz = z + (((z1 - z0) / n) * m) / 2
         for (const ry of [0.36, 0.7]) planks.add([cx + 0.02, y(cx, cz) + (blown && ry > 0.5 ? 0.16 : ry) + (r() - 0.5) * 0.05, cz + 0.08 * Math.cos(a)], [(r() - 0.5) * 0.3, a, (r() - 0.5) * 0.09 + (blown ? 0.1 : 0)], [(len / n) * m + 0.22, 0.1 + r() * 0.03, 0.07], pick(r, TIMBER), 0.95 + r() * 0.12)
       }
-      if (i % 2 === 0) solid(x, z, 0.2)
     }
   }
   const L = -7.4, R = 7.6, F = GATE.z, gl = GATE.x - GATE.w / 2, gr = GATE.x + GATE.w / 2
@@ -226,5 +229,5 @@ export function makeYard(lampGlass: THREE.Material) {
   g.add(planks.build(), stones.build(), leaves.build(), veg.build(), roses.build(false), logs.build(), ends.build(false), bulbs.build(false))
   g.position.set(COTTAGE.x, 0, COTTAGE.z)
   g.rotation.y = COTTAGE.turn
-  return { group: g, solids, update: (wake: number, night: number) => { gateLight.intensity = wake * night * 11 } }
+  return { group: g, solids, rails, update: (wake: number, night: number) => { gateLight.intensity = wake * night * 11 } }
 }

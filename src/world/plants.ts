@@ -143,46 +143,79 @@ export function makeWaterside() {
   return group
 }
 
+/** The average brightness of the sprig picture, so bare billow and leaf match. */
+const LEAF_TONE = 0.67
 type Puff = [number, number, number, number]
-/** A leafy mass: sprigs laid over soft lobes, dark inside and sunlit outside. */
-function crown(seed: number, puffs: Puff[], cards: number, size: number, detail = 1) {
-  const r = rng(seed), pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = []
+/**
+ * A leafy mass. Smooth solid billows carry the light and shade, and a coat of sprigs
+ * in the same tone gives the leafy outline. Both take their light and colour from where
+ * they are in the crown, so a gap between leaves never shows a different tone behind it:
+ * that difference is what makes foliage speckle.
+ */
+function crown(seed: number, puffs: Puff[], cards: number, size: number, detail = 2) {
+  const r = rng(seed), top = Math.max(...puffs.map((p) => p[1] + p[3])), low = Math.min(...puffs.map((p) => p[1] - p[3]))
+  const mid = new THREE.Vector3(0, (top + low) / 2, 0), n = new THREE.Vector3(), d = new THREE.Vector3()
+  type Build = { pos: number[]; nor: number[]; uv: number[]; col: number[] }
+  const build = (): Build => ({ pos: [], nor: [], uv: [], col: [] })
+  /** How far out of each billow a point is: 0 at its middle, 1 on its skin. */
+  const reach = (p: THREE.Vector3, o: Puff) => Math.hypot(p.x - o[0], p.y - o[1], p.z - o[2]) / o[3]
+  const buried = (p: THREE.Vector3, own: Puff, deep: number) => puffs.some((o) => o !== own && reach(p, o) < deep)
+  const vertex = (out: Build, p: THREE.Vector3, u: number, v: number, gain = 1) => {
+    // light the billows as they are, but let neighbours melt together and the whole crown read as one form
+    n.set(0, 0, 0)
+    let one = 9, two = 9
+    for (const o of puffs) {
+      const s = reach(p, o), w = Math.exp(-4.8 * s * s) / o[3]
+      n.x += (p.x - o[0]) * w; n.y += (p.y - o[1]) * w; n.z += (p.z - o[2]) * w
+      if (s < one) { two = one; one = s } else if (s < two) two = s
+    }
+    n.normalize().multiplyScalar(0.8).addScaledVector(d.copy(p).sub(mid).normalize(), 0.35).normalize()
+    const h = THREE.MathUtils.clamp((p.y - low) / (top - low), 0, 1), fold = THREE.MathUtils.smoothstep(two, 0.85, 1.45)
+    const b = (0.36 + h * 0.5 + (n.y * 0.5 + 0.5) * 0.6) * (0.7 + fold * 0.3) * gain
+    out.pos.push(p.x, p.y, p.z)
+    out.nor.push(n.x, n.y * 0.85 + 0.2, n.z)
+    out.uv.push(u, v)
+    out.col.push(b * (0.78 + n.y * 0.1 + h * 0.24), b, b * (1.22 - h * 0.36 - n.y * 0.08))
+  }
+  const finish = (o: Build) => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3))
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(o.nor, 3))
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv, 2))
+    g.setAttribute('color', new THREE.Float32BufferAttribute(o.col, 3))
+    return g
+  }
+
+  const solid = build(), t = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+  for (const o of puffs) {
+    const ball = new THREE.IcosahedronGeometry(o[3] * 0.82, detail).translate(o[0], o[1], o[2]).attributes.position
+    for (let i = 0; i < ball.count; i += 3) {
+      t.forEach((v, j) => {
+        v.fromBufferAttribute(ball, i + j)
+        // lumpy, so no billow is a perfect ball
+        const swell = 1 + (Math.sin(v.x * 3.1 + v.y * 1.7) * Math.sin(v.z * 2.9 - v.y * 2.3 + 1) * 0.15 + Math.sin(v.x * 6.3 - v.z * 4.1) * Math.sin(v.y * 5.7 + v.z * 3) * 0.07)
+        v.set(o[0] + (v.x - o[0]) * swell, o[1] + (v.y - o[1]) * swell, o[2] + (v.z - o[2]) * swell)
+      })
+      if (!t.every((v) => buried(v, o, 0.74))) for (const v of t) vertex(solid, v, 0, 0, LEAF_TONE)
+    }
+  }
+
+  const coat = build(), out = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(), q = new THREE.Vector3(), f = new THREE.Vector3()
   const total = puffs.reduce((s, p) => s + p[3] ** 2, 0)
-  const top = Math.max(...puffs.map((p) => p[1] + p[3])), low = Math.min(...puffs.map((p) => p[1] - p[3]))
-  const mid = new THREE.Vector3(0, (top + low) / 2, 0)
-  const n = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(), q = new THREE.Vector3(), f = new THREE.Vector3(), c = new THREE.Vector3()
-  for (const [px, py, pz, pr] of puffs) for (let i = 0, many = (cards * pr * pr) / total, spin = r() * 6.283; i < many; i++) {
-    // an even spiral over each lobe, so no bald patches
-    const y = 1 - ((i + r()) / many) * 1.85, a = spin + i * 2.39996 + (r() - 0.5) * 0.5, s = Math.sqrt(Math.max(0, 1 - y * y)), inner = r() < 0.22
-    n.set(Math.cos(a) * s, y, Math.sin(a) * s)
-    q.set(px, py, pz).addScaledVector(n, pr * (inner ? 0.74 : 0.86 + r() * 0.26))
+  for (const o of puffs) for (let i = 0, many = (cards * o[3] ** 2) / total, spin = r() * 6.283; i < many; i++) {
+    // an even spiral over each billow, so no bald patches
+    const y = 1 - ((i + r()) / many) * 1.9, a = spin + i * 2.39996 + (r() - 0.5) * 0.5, s = Math.sqrt(Math.max(0, 1 - y * y))
+    out.set(Math.cos(a) * s, y, Math.sin(a) * s)
+    q.set(o[0], o[1], o[2]).addScaledVector(out, o[3] * (0.84 + r() * 0.22 + Math.max(0, Math.sin(a * 3 + o[0] * 5) * Math.sin(y * 4 + o[2] * 5)) * 0.16))
+    if (buried(q, o, 0.82)) continue
     // sprigs face roughly outwards, but loosely, so the outline stays feathery
-    f.copy(n).add(new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(1.5)).normalize()
+    f.copy(out).add(new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(1.3)).normalize()
     u.set(r() - 0.5, r() - 0.5, r() - 0.5).cross(f).normalize()
     v.crossVectors(f, u)
     const k = size * (0.7 + r() * 0.6)
-    // light the crown as one soft form rather than many balls
-    c.copy(q).sub(mid).normalize().multiplyScalar(0.4).addScaledVector(n, 0.8).normalize()
-    const hgt = (q.y - low) / (top - low), b = (inner ? 0.4 : 0.48) + hgt * 0.4 + (n.y * 0.5 + 0.5) * 0.56 + (r() - 0.5) * 0.08
-    for (const [x, y2] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
-      pos.push(q.x + (u.x * x + v.x * y2) * k, q.y + (u.y * x + v.y * y2) * k, q.z + (u.z * x + v.z * y2) * k)
-      nor.push(c.x, c.y * 0.85 + 0.25, c.z)
-      uv.push(x * 0.5 + 0.5, y2 * 0.5 + 0.5)
-      col.push(b * (0.78 + n.y * 0.1 + hgt * 0.24), b, b * (1.22 - hgt * 0.36 - n.y * 0.08))
-    }
+    for (const [x, y2] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) vertex(coat, t[0].copy(q).addScaledVector(u, x * k).addScaledVector(v, y2 * k), x * 0.5 + 0.5, y2 * 0.5 + 0.5)
   }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-  const core = mergeGeometries(puffs.map(([x, y, z, s]) => {
-    const o = new THREE.IcosahedronGeometry(s * 0.5, detail).translate(x, y, z)
-    o.deleteAttribute('uv')
-    o.setAttribute('color', new THREE.Float32BufferAttribute(new Array(o.attributes.position.count * 3).fill(0.42), 3))
-    return o
-  }))
-  return { leaves: g, core }
+  return { leaves: finish(coat), core: finish(solid) }
 }
 
 /** A chiselled boulder: broad flat faces rather than a smooth pebble. */
@@ -206,7 +239,13 @@ const SWAY = /* glsl */ `
   #endif
   transformed.x += sin(uTime*.9+ip.x+position.y*.7)*.02*position.y + sin(uTime*2.3+position.x*5.+position.z*4.)*.012;
   transformed.z += cos(uTime*.8+ip.y+position.x*1.2)*.018*position.y;`
-const leafMat = () => sprigMaterial('tree', SWAY, true)
+const leafMat = (seeThrough = true) => sprigMaterial('tree', SWAY, true, seeThrough)
+/** The solid billows sway and take the light exactly as their leaves do. */
+const billowMat = (seeThrough = true) => {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true })
+  m.userData.seeThrough = seeThrough
+  return softLeaf(misty(m, SWAY), 'billow' + seeThrough)
+}
 
 /** Lobes gathered around a few limbs, so no crown is a plain ball. */
 function lobes(seed: number, n: number, wide: number, y0: number, y1: number, size: number): Puff[] {
@@ -214,18 +253,18 @@ function lobes(seed: number, n: number, wide: number, y0: number, y1: number, si
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n, a = i * 2.4 + r() * 0.6, y = y0 + (y1 - y0) * t
     const reach = wide * Math.sin(Math.PI * (0.2 + t * 0.72)) * (0.75 + r() * 0.4)
-    out.push([Math.cos(a) * reach, y, Math.sin(a) * reach, size * (0.75 + r() * 0.45) * (1 - t * 0.25)])
+    out.push([Math.cos(a) * reach, y, Math.sin(a) * reach, size * (i % 3 ? 0.62 + r() * 0.3 : 1.08 + r() * 0.24) * (1 - t * 0.22)])
   }
   return out
 }
 const KINDS = [
-  { puffs: lobes(3, 11, 1.5, 2.2, 4.4, 1.08), fork: 1.9, tints: ['#7da25c', '#92b064', '#6f9a62'], share: 0.42 }, // broad oak
-  { puffs: lobes(8, 10, 0.85, 1.7, 5.1, 0.86), fork: 1.7, tints: ['#9cb36a', '#a9b870', '#8aa868'], share: 0.24 }, // tall lime
-  { puffs: lobes(14, 9, 1.2, 1.6, 3.3, 0.9), fork: 1.3, tints: ['#78a070', '#88a96a', '#9caf6a'], share: 0.34 }, // low apple
+  { puffs: lobes(3, 9, 1.65, 2.3, 4.45, 1.16), fork: 1.9, tints: ['#7da25c', '#92b064', '#6f9a62'], share: 0.42 }, // broad oak
+  { puffs: lobes(8, 9, 0.95, 1.85, 5.05, 0.92), fork: 1.7, tints: ['#9cb36a', '#a9b870', '#8aa868'], share: 0.24 }, // tall lime
+  { puffs: lobes(14, 8, 1.3, 1.65, 3.35, 0.98), fork: 1.3, tints: ['#78a070', '#88a96a', '#9caf6a'], share: 0.34 }, // low apple
 ] as { puffs: Puff[]; fork: number; tints: string[]; share: number }[]
 
 /** The forest wall: broad crowns that billow right down to the ground. */
-const FOREST = [lobes(61, 12, 1.75, 0.9, 4.7, 1.3), lobes(67, 12, 1.35, 0.9, 5.6, 1.2), lobes(71, 10, 1.8, 0.7, 3.6, 1.25)]
+const FOREST = [lobes(61, 9, 1.95, 1, 4.8, 1.38), lobes(67, 9, 1.5, 1, 5.7, 1.26), lobes(71, 8, 1.95, 0.8, 3.7, 1.32)]
 
 /** A trunk with flared roots that forks into the crown. */
 function trunk(kind: (typeof KINDS)[number], seed: number) {
@@ -269,11 +308,12 @@ export function makeTrees() {
     spots.push({ x, z, s: far ? 1.55 + r() * 0.8 : 0.95 + r() * 0.55, k, far })
     if (d < 56) solids.push({ x, z, r: far ? 0.7 : 0.45 })
   }
-  const bark = lambert({ color: '#8d7a66' }), coreMat = lambert({ vertexColors: true })
+  const bark = lambert({ color: '#8d7a66' }), coreMat = billowMat()
+  bark.userData.seeThrough = true
   // Trees on the far slopes use fewer, larger sprigs.
   for (const far of [false, true]) KINDS.forEach((kind, k) => {
     const mine = spots.filter((s) => s.k === k && s.far === far)
-    const geo = crown(30 + k, far ? FOREST[k] : kind.puffs, far ? 720 : 1050, far ? 0.5 : 0.34, far ? 0 : 1)
+    const geo = crown(30 + k, far ? FOREST[k] : kind.puffs, far ? 720 : 1250, far ? 0.5 : 0.34, far ? 1 : 2)
     const tops = new THREE.InstancedMesh(geo.leaves, leafMat(), mine.length)
     const cores = new THREE.InstancedMesh(geo.core, coreMat, mine.length)
     const stems = new THREE.InstancedMesh(trunk(kind, 50 + k), bark, mine.length)
@@ -288,7 +328,7 @@ export function makeTrees() {
       cores.setColorAt(i, tint)
     })
     for (const m of [tops, stems, cores]) {
-      m.castShadow = !far && m !== cores
+      m.castShadow = !far && m !== tops // the smooth billows cast the shade; leaf cards would pepper it with holes
       m.receiveShadow = true
       m.frustumCulled = false
       group.add(m)
@@ -297,7 +337,7 @@ export function makeTrees() {
 
   // Bushes and stones soften the edges of the groves.
   const shrub = crown(55, [[0, 0.38, 0, 0.5], [0.45, 0.3, 0.12, 0.38], [-0.42, 0.27, 0.15, 0.36], [0.05, 0.3, -0.35, 0.36]], 300, 0.2)
-  const bush = new THREE.InstancedMesh(shrub.leaves, leafMat(), 90), bushCore = new THREE.InstancedMesh(shrub.core, coreMat, 90)
+  const bush = new THREE.InstancedMesh(shrub.leaves, leafMat(false), 90), bushCore = new THREE.InstancedMesh(shrub.core, billowMat(false), 90)
   const stoneGeo = rockGeometry(5)
   const stones = new THREE.InstancedMesh(stoneGeo, misty(new THREE.MeshLambertMaterial({ color: '#a69d9c', flatShading: true })), 60)
   const place = (m: THREE.InstancedMesh, i: number, min: number, max: number, sink: number) => {
@@ -322,7 +362,8 @@ export function makeTrees() {
   }
   for (let i = 0; i < 60; i++) place(stones, i, 0.3, 1.2, 0)
   for (const m of [bush, bushCore, stones]) {
-    m.castShadow = m.receiveShadow = true
+    m.castShadow = m !== bush
+    m.receiveShadow = true
     m.frustumCulled = false
     group.add(m)
   }
@@ -333,15 +374,16 @@ export function makeTrees() {
 export function makeChoppable(x: number, z: number, seed: number) {
   const group = new THREE.Group(), falling = new THREE.Group()
   const geo = crown(seed, KINDS[1].puffs, 1000, 0.32), tint = '#d8d68a'
-  const top = new THREE.Mesh(geo.leaves, leafMat()), core = new THREE.Mesh(geo.core, lambert({ vertexColors: true, color: tint }))
-  ;(top.material as THREE.MeshLambertMaterial).color.set(tint)
+  const top = new THREE.Mesh(geo.leaves, leafMat()), core = new THREE.Mesh(geo.core, billowMat())
+  for (const m of [top, core]) m.material.color.set(tint)
   const stem = new THREE.Mesh(trunk(KINDS[1], seed), lambert({ color: '#ded5c4' }))
   const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.4, 10).translate(0, 0.15, 0), lambert({ color: '#c9b48f' }))
+  stem.material.userData.seeThrough = true
   falling.add(top, core, stem)
   falling.position.y = 0.12
   falling.scale.setScalar(0.8)
   group.add(falling, stump)
-  group.traverse((o) => { o.castShadow = o.receiveShadow = true })
+  group.traverse((o) => { o.receiveShadow = true; o.castShadow = o !== top })
   group.position.set(x, height(x, z), z)
   return { group, falling, x, z, hits: 0, down: false, fall: 0, shake: 0, away: 0 }
 }

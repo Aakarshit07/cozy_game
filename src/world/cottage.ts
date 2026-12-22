@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { AWAKE, lambert, misty, softLeaf } from './mist'
+import { AWAKE, lambert, mist, misty, softLeaf } from './mist'
 import { COTTAGE, rng } from './terrain'
 import { sprigCard, sprigMaterial } from './leaves'
 import { Bits, box, mesh, pick } from './bits'
@@ -128,7 +128,10 @@ export function makeCottage() {
 
   // ── roof: every tile is its own piece, with a gentle sag and a storm-torn hole
   const slope = Math.atan2(RISE, D / 2), len = Math.hypot(RISE, D / 2) + 0.55
-  const tiles = new Bits(box(1, 1, 1, 0.16, 1), lambert({}))
+  const tileMat = lambert({}), boards = lambert({ color: '#3b2c25' })
+  tileMat.userData.seeThrough = boards.userData.seeThrough = 'eaves'
+  mist.uEaves.value = H + 0.2
+  const tiles = new Bits(box(1, 1, 1, 0.16, 1), tileMat)
   const cols = 29, rows = 16, tw = (W + 1.1) / cols, th = len / rows
   const sag = (x: number) => -0.11 * Math.cos((x / (W + 1)) * Math.PI)
   const torn = (c: number, row: number) => ((c - 21.4) / (3.3 + Math.sin(row * 2.1) * 0.7)) ** 2 + ((row - 7) / 4.9) ** 2 < 1
@@ -142,7 +145,7 @@ export function makeCottage() {
       const loose = side === 1 && torn(c + 1, row) ? 0.16 : 0
       tiles.add([x, y, z], [side * (slope - 0.1), 0, (r() - 0.5) * 0.07 + loose], [tw * (0.86 + r() * 0.14), 0.05 + r() * 0.03, th * (1.35 + r() * 0.4)], mossy ? pick(r, MOSS) : pick(r, TILES), 0.86 + r() * 0.26)
     }
-    const under = mesh(box(W + 0.7, 0.05, len - 0.25), lambert({ color: '#3b2c25' }), 0, H + RISE / 2 - 0.02, side * (D / 4 + 0.04))
+    const under = mesh(box(W + 0.7, 0.05, len - 0.25), boards, 0, H + RISE / 2 - 0.02, side * (D / 4 + 0.04))
     under.rotation.x = side * slope
     g.add(under)
   }

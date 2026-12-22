@@ -11,7 +11,8 @@ export const VIEWS = {
   night: [0.93, [5, 7, 21], [-4, 1.5, 6]], pond: [0.4, [-6, 4, -9], [-20, -0.6, -24]], tree: [0.42, [20, 9, 8], [4, 1, -14]],
   hero: [0.42, [1.5, 1.3, -2.8], [0, 0.95, 0], 0], back: [0.42, [-1.6, 1.3, 3], [0, 0.95, 0], 0],
   // the rest are measured from the player; the last number is seconds spent walking first
-  portrait: [0.42, [0.75, 1.6, -1.15], [0, 1.4, 0], 0], walk: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.37],
+  portrait: [0.42, [0.75, 1.6, -1.15], [0, 1.4, 0], 0], walk: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.37], run: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.5, 'run'],
+  chop: [0.42, [2.6, 1.5, 1.6], [0, 1, 0.4], 0, 'chop'], carry: [0.42, [-2, 1.6, 2.6], [0, 0.95, 0], 0.9, 'carry'], wall: [0.42, [0, 0, 0], [0, 0, 0], 0, 'wall'], eaves: [0.42, [0, 0, 0], [0, 0, 0], 0, 'eaves'],
   grass: [0.42, [8, 1.1, 14], [2, 0.2, 9]], hearth: [0.44, [10, 6, -20], [20, 6, -36]], face: [0.45, [4.4, 1.6, 14.6], [1.5, 0.95, 12]],
 }
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
@@ -61,7 +62,7 @@ if (which === 'play') {
       for (const d of [1.1, 2]) go(c.x + Math.sin(c.away) * d, c.z + Math.cos(c.away) * d, 0.9)
       halt(); log.push(g.state().wood)
     }
-    log.push(go(12, -17, 1), go(14, -26, 1), go(g.hearth.x, g.hearth.z, 3.4)); halt()
+    log.push(go(12, -17, 1), go(14, -26, 1), go(g.hearth.x, g.hearth.z, 4)); halt()
     for (let i = 0; i < 5; i++) { use(); g.run(0.4) }
     log.push(g.state().stage)
     return log
@@ -70,17 +71,21 @@ if (which === 'play') {
   await p.evaluate(() => window.game.run(9)); await snap('play-4-after')
   console.log(JSON.stringify(await p.evaluate(() => window.game.state())))
 } else for (const n of which.split(',')) {
-  const [t, eye, at, walk] = VIEWS[n]
+  const [t, eye, at, walk, pose] = VIEWS[n]
   await open('?lit&time=' + t)
-  console.log(n, await p.evaluate(([e, l, walk]) => {
+  console.log(n, await p.evaluate(([e, l, walk, pose]) => {
     const g = window.game, q = g.player.pos
     g.run(1.2)
+    if (pose === 'carry') g.player.carry(4)
+    if (pose === 'run') dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft' }))
+    if (pose === 'chop') { g.player.swing = 1; for (let i = 0; i < 9; i++) { g.t += 1 / 30; g.step(1 / 30, g.t) } }
+    if (pose === 'wall' || pose === 'eaves') { document.getElementById('play').click(); pose === 'wall' ? q.set(-4.6, 0, 8.6) : q.set(-4.25, 0, 6.9); g.cam(Math.PI + 0.5, 0.4, 9); g.run(2); g.draw(); return 'game camera, ' + g.camera.position.distanceTo(q).toFixed(1) + ' m away' }
     if (walk) { document.getElementById('play').click(); g.cam(0, 0.4, 9); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); g.run(walk) }
     if (walk !== null) { e = [e[0] + q.x, e[1] + q.y, e[2] + q.z]; l = [l[0] + q.x, l[1] + q.y, l[2] + q.z] }
     g.view(e, l)
     g.renderer.info.autoReset = false; g.renderer.info.reset(); g.draw()
     return `${g.renderer.info.render.triangles} triangles, ${g.renderer.info.render.calls} calls`
-  }, [eye, at, walk ?? null]))
+  }, [eye, at, walk ?? null, pose]))
   await snap(n)
 }
 console.log('errors:', errors)
