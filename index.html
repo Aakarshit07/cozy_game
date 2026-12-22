@@ -12,6 +12,7 @@
   <h1>Hearthwood</h1>
   <p>The storm has passed, but its mist never left.</p>
   <button id="play">Step outside</button>
+  <button id="again" hidden>Start over</button>
   <p class="keys"><b>W A S D</b> walk, <b>Shift</b> run, <b>drag</b> look around, <b>E</b> use</p>
   <p class="touch">Drag the left side to walk and the right side to look around.</p>
 </main>
@@ -19,10 +20,12 @@
 <button id="prompt" hidden></button>
 <section id="banner" aria-live="polite"><h2></h2><p></p></section>
 <nav id="tools" hidden>
+  <button id="dress">Clothes</button>
   <button id="time">Skip ahead</button>
   <button id="detail">Detail high</button>
   <button id="mute">Sound on</button>
 </nav>
+<section id="clothes" role="dialog" aria-label="Clothes" hidden></section>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

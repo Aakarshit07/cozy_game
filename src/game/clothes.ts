@@ -1,0 +1,92 @@
+import { createWardrobe, type Catalog, type Dye, type Piece, type Shown } from '../../engine/wardrobe/index.ts'
+import type { Bolt, Ring } from './cloth'
+import * as body from './pieces/body'
+import * as head from './pieces/head'
+import * as legs from './pieces/legs'
+
+/** The parts of the body a piece can be sewn onto. Pairs are [left, right]. */
+export type Bolts = {
+  body: Bolt; head: Bolt; scarf: Bolt; legs: Bolt[]; shins: Bolt[]; arms: Bolt[]
+  /** Shapes for these are described from the shin and from the shoulder, so a sleeve or boot reads as one piece. */
+  feet: Bolt[]; elbows: Bolt[]
+}
+export type Fit = {
+  dyes: string[]; skin: string; hair: string
+  /** Whether another piece covers this area. */
+  covered: (area: string) => boolean
+  /** Half the width and depth of whatever is worn on the body at this height, for pieces that lie on top. */
+  girth: (y: number) => [number, number]
+}
+/** Sews one piece onto the body. */
+export type Make = (bolts: Bolts, fit: Fit) => void
+
+const CLOTH: Dye[] = [
+  { id: 'linen', name: 'Linen', color: '#c9b68f', neutral: true }, { id: 'stone', name: 'Stone', color: '#6f6a5e', neutral: true },
+  { id: 'walnut', name: 'Walnut', color: '#6a4c35', neutral: true }, { id: 'soot', name: 'Soot', color: '#43413f', neutral: true },
+  { id: 'ochre', name: 'Ochre', color: '#b9934f' }, { id: 'rust', name: 'Rust', color: '#a4604a' }, { id: 'rose', name: 'Rosehip', color: '#b3807a' }, { id: 'plum', name: 'Plum', color: '#70495c' },
+  { id: 'moss', name: 'Moss', color: '#6b7343' }, { id: 'sage', name: 'Sage', color: '#92a07e' }, { id: 'rain', name: 'Rain', color: '#6f8794' }, { id: 'indigo', name: 'Indigo', color: '#475270' },
+]
+const HAIR: Dye[] = [
+  { id: 'chestnut', name: 'Chestnut', color: '#6b4630' }, { id: 'raven', name: 'Raven', color: '#332a28' }, { id: 'copper', name: 'Copper', color: '#96502f' },
+  { id: 'honey', name: 'Honey', color: '#ad8449' }, { id: 'flax', name: 'Flax', color: '#ccb183' }, { id: 'silver', name: 'Silver', color: '#9c978f' },
+]
+const SKIN: Dye[] = [
+  { id: 'cream', name: 'Cream', color: '#f3d2b3' }, { id: 'peach', name: 'Peach', color: '#ebbd98' }, { id: 'amber', name: 'Amber', color: '#cf9b70' },
+  { id: 'hazel', name: 'Hazel', color: '#ab754d' }, { id: 'umber', name: 'Umber', color: '#815237' }, { id: 'cocoa', name: 'Cocoa', color: '#5c3b2a' },
+]
+
+/** Every piece: what it is, how it behaves with others, and what sews it. To add one, write its maker and add a line. */
+const PIECES: (Piece & { make: Make })[] = [
+  { id: 'wool-hat', slot: 'hat', name: 'Wool hat', dyes: ['ochre'], covers: ['crown'], make: head.woolHat },
+  { id: 'straw-hat', slot: 'hat', name: 'Straw hat', dyes: ['ochre', 'rust'], parts: ['Straw', 'Ribbon'], covers: ['crown'], make: head.strawHat },
+  { id: 'beret', slot: 'hat', name: 'Felt beret', dyes: ['plum'], covers: ['crown'], make: head.beret },
+  { id: 'headscarf', slot: 'hat', name: 'Headscarf', dyes: ['rose', 'linen'], parts: ['Cloth', 'Border'], covers: ['crown', 'nape'], make: head.headscarf },
+  { id: 'bob', slot: 'hair', name: 'Bob', dyes: ['chestnut'], covers: ['ears'], make: head.bob },
+  { id: 'crop', slot: 'hair', name: 'Short', dyes: ['chestnut'], make: head.crop },
+  { id: 'braids', slot: 'hair', name: 'Braids', dyes: ['chestnut'], make: head.braids },
+  { id: 'bun', slot: 'hair', name: 'Bun', dyes: ['chestnut'], make: head.bun },
+  { id: 'mantle', slot: 'outer', name: 'Mantle', dyes: ['rust'], covers: ['chest'], make: body.mantle },
+  { id: 'cloak', slot: 'outer', name: 'Hooded cloak', dyes: ['moss', 'linen'], parts: ['Cloak', 'Lining'], covers: ['chest', 'hip', 'nape'], hides: ['hat'], make: (b, f) => { body.cloak(b, f); head.hood(b, f) } },
+  { id: 'waistcoat', slot: 'outer', name: 'Quilted waistcoat', dyes: ['rain', 'walnut'], parts: ['Quilt', 'Edging'], make: body.waistcoat },
+  { id: 'tunic', slot: 'top', name: 'Linen tunic', dyes: ['linen'], covers: ['hips'], make: body.tunic },
+  { id: 'jumper', slot: 'top', name: 'Knitted jumper', dyes: ['linen', 'rust'], parts: ['Wool', 'Pattern'], make: body.jumper },
+  { id: 'dress', slot: 'top', name: 'Apron dress', dyes: ['rain', 'linen'], parts: ['Dress', 'Apron'], covers: ['hips'], clashes: ['skirt'], make: body.dress },
+  { id: 'trousers', slot: 'bottom', name: 'Trousers', dyes: ['stone'], make: legs.trousers },
+  { id: 'breeches', slot: 'bottom', name: 'Breeches', dyes: ['walnut', 'linen'], parts: ['Breeches', 'Socks'], make: legs.breeches },
+  { id: 'skirt', slot: 'bottom', name: 'Gathered skirt', dyes: ['moss', 'linen'], parts: ['Skirt', 'Stockings'], covers: ['hips'], make: legs.skirt },
+  { id: 'boots', slot: 'feet', name: 'Tall boots', dyes: ['walnut'], covers: ['calf', 'ankle'], make: legs.boots },
+  { id: 'laced', slot: 'feet', name: 'Laced boots', dyes: ['walnut', 'linen'], parts: ['Boots', 'Socks'], covers: ['ankle'], make: legs.laced },
+  { id: 'clogs', slot: 'feet', name: 'Clogs', dyes: ['rust', 'linen'], parts: ['Clogs', 'Socks'], make: legs.clogs },
+  { id: 'scarf', slot: 'neck', name: 'Long scarf', dyes: ['ochre'], make: body.scarf },
+  { id: 'kerchief', slot: 'neck', name: 'Kerchief', dyes: ['rust', 'linen'], parts: ['Cloth', 'Border'], make: body.kerchief },
+  { id: 'satchel', slot: 'bag', name: 'Satchel', dyes: ['walnut'], make: body.satchel },
+  { id: 'basket', slot: 'bag', name: 'Willow basket', dyes: ['ochre', 'linen'], parts: ['Willow', 'Cloth'], make: body.basket },
+  { id: 'face', slot: 'skin', name: 'Skin', dyes: ['peach'], make: head.face },
+]
+const catalog: Catalog = {
+  palettes: { cloth: CLOTH, hair: HAIR, skin: SKIN },
+  slots: [
+    { id: 'hat', name: 'Hat', palette: 'cloth', optional: true }, { id: 'hair', name: 'Hair', palette: 'hair', free: true }, { id: 'skin', name: 'Skin', palette: 'skin', free: true },
+    { id: 'neck', name: 'Neck', palette: 'cloth', optional: true }, { id: 'outer', name: 'Outer', palette: 'cloth', optional: true }, { id: 'top', name: 'Top', palette: 'cloth' },
+    { id: 'bottom', name: 'Legs', palette: 'cloth' }, { id: 'feet', name: 'Feet', palette: 'cloth' }, { id: 'bag', name: 'Bag', palette: 'cloth', optional: true },
+  ],
+  pieces: PIECES,
+  start: Object.fromEntries([['hat', 'wool-hat', 'ochre'], ['hair', 'bob', 'chestnut'], ['skin', 'face', 'peach'], ['neck', 'scarf', 'ochre'], ['outer', 'mantle', 'rust'], ['top', 'tunic', 'linen'], ['bottom', 'trousers', 'stone'], ['feet', 'boots', 'walnut'], ['bag', 'satchel', 'walnut']].map(([s, piece, dye]) => [s, { piece, dyes: [dye] }])),
+}
+export const wardrobe = createWardrobe(catalog)
+
+const makers = new Map(PIECES.map((p) => [p.id, p.make]))
+/** Sews everything in sight. */
+export function sewOutfit(bolts: Bolts, look: Shown[]) {
+  const skin = look.find((l) => l.slot === 'skin')!.colors[0], hair = look.find((l) => l.slot === 'hair')!.colors[0]
+  const outlines = look.flatMap((l) => (body.OUTLINE[l.piece] ? [body.OUTLINE[l.piece]] : []))
+  const girth = (y: number) => outlines.reduce<[number, number]>(([x, z], rings) => { const [a, b] = across(rings, y); return [Math.max(x, a), Math.max(z, b)] }, [0.07, 0.066])
+  for (const l of look) makers.get(l.piece)!(bolts, { dyes: l.colors, skin, hair, girth, covered: (area) => l.covered.includes(area) })
+}
+function across(rings: Ring[], y: number): [number, number] {
+  if (y >= rings[0][0]) return [0, 0]
+  const i = rings.findIndex((r) => r[0] <= y)
+  if (i < 0) return [0, 0]
+  const a = rings[i - 1], b = rings[i], f = (a[0] - y) / (a[0] - b[0])
+  return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]
+}

@@ -14,6 +14,7 @@ export const VIEWS = {
   portrait: [0.42, [0.75, 1.6, -1.15], [0, 1.4, 0], 0], walk: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.37], run: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.5, 'run'],
   chop: [0.42, [2.6, 1.5, 1.6], [0, 1, 0.4], 0, 'chop'], carry: [0.42, [-2, 1.6, 2.6], [0, 0.95, 0], 0.9, 'carry'], wall: [0.42, [0, 0, 0], [0, 0, 0], 0, 'wall'], eaves: [0.42, [0, 0, 0], [0, 0, 0], 0, 'eaves'],
   grass: [0.42, [8, 1.1, 14], [2, 0.2, 9]], hearth: [0.44, [10, 6, -20], [20, 6, -36]], face: [0.45, [4.4, 1.6, 14.6], [1.5, 0.95, 12]],
+  clothes: [0.42, [0, 0, 0], [0, 0, 0], 0, 'clothes'], outfits: [0.42, [0, 0, 0], [0, 0, 0], 0, 'outfits'],
   // the garden: every crop at one stage (two of each, in tray order), then a player tending it
   'crops-0': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow0'], 'crops-1': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow1'], 'crops-2': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow2'],
   'crops-3': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow3'], 'crops-4': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow4'], 'crops-night': [0.93, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow4'],
@@ -149,6 +150,24 @@ if (which === 'play') {
     if (pose === 'run') dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft' }))
     if (pose === 'chop') { g.player.act('chop'); for (let i = 0; i < 12; i++) { g.t += 1 / 30; g.step(1 / 30, g.t) } }
     if (pose === 'wall' || pose === 'eaves') { document.getElementById('play').click(); pose === 'wall' ? q.set(-4.6, 0, 8.6) : q.set(-4.25, 0, 6.9); g.cam(Math.PI + 0.5, 0.4, 9); g.run(2); g.draw(); return 'game camera, ' + g.camera.position.distanceTo(q).toFixed(1) + ' m away' }
+    if (pose === 'clothes') { document.getElementById('play').click(); g.run(0.2); document.getElementById('dress').click(); document.querySelector('#clothes .surprise').click(); g.run(2); return 'game camera' }
+    if (pose === 'outfits') { // forty random outfits on one sheet, from the front and the back in turn
+      const { dressing: { wardrobe }, renderer: r, player, sky: { sun } } = g, W = 160, H = 240, sheet = document.createElement('canvas'), x = sheet.getContext('2d'), cam = g.camera.clone()
+      for (const c of g.scene.children) if (c !== player.group && c !== g.sky.group) c.visible = false
+      sheet.width = W * 10; sheet.height = H * 4
+      r.setSize(W, H, false)
+      cam.aspect = W / H; cam.fov = 26; cam.updateProjectionMatrix()
+      const a = Math.atan2(sun.position.x - sun.target.position.x, sun.position.z - sun.target.position.z)
+      cam.position.set(q.x + Math.sin(a) * 4.4, q.y + 1.2, q.z + Math.cos(a) * 4.4); cam.lookAt(q.x, q.y + 0.9, q.z)
+      for (let i = 0; i < 40; i++) {
+        wardrobe.wearAll(wardrobe.random(i + 1))
+        player.group.rotation.y = a + (i % 4 === 3 ? Math.PI - 0.6 : i % 2 ? 0.6 : -0.5)
+        r.render(g.scene, cam)
+        x.drawImage(r.domElement, (i % 10) * W, ((i / 10) | 0) * H)
+      }
+      g.sheet = sheet.toDataURL('image/png')
+      return 'forty outfits'
+    }
     if (pose?.startsWith('grow')) { // clear the beds, then plant slow crops first so that all arrive at this stage together
       const f = g.farm.garden, ids = ['radish', 'carrot', 'strawberry', 'cabbage', 'sunflower', 'pumpkin'], part = [0, 0.3, 0.55, 0.85, 1.001][+pose[4]]
       for (let k = 0; k < 9; k++) { f.advance(9); for (let i = 0; i < 12; i++) f.harvest(i) }
@@ -173,7 +192,9 @@ if (which === 'play') {
     g.renderer.info.autoReset = false; g.renderer.info.reset(); g.draw()
     return `${e[3] ?? ''} ${g.renderer.info.render.triangles} triangles, ${g.renderer.info.render.calls} calls`
   }, [eye, at, walk ?? null, pose]))
-  await snap(n)
+  const sheet = await p.evaluate(() => window.game.sheet)
+  if (sheet) writeFileSync(`${out}/${n}.png`, Buffer.from(sheet.split(',')[1], 'base64'))
+  else await snap(n)
 }
 console.log('errors:', errors)
 await b.close()

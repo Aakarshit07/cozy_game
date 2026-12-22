@@ -47,7 +47,7 @@ export function makeFarm(sound: Sound, dust: Particles, daySeconds: number, canA
   const middle = spots.reduce((m, s) => ({ x: m.x + s.x / spots.length, z: m.z + s.z / spots.length }), { x: 0, z: 0 })
   const tray = makeSeedTray(CROPS, (id) => { chosen = id })
   const held = new THREE.Group() // the watering can turns to face forward in the hand
-  held.position.set(-0.03, -0.45, 0.06)
+  held.position.set(-0.046, -0.26, 0.052)
   beds.can.rotation.y = -Math.PI / 2
   beds.can.position.set(0, -0.12, 0.08)
   held.add(beds.can)
@@ -152,7 +152,7 @@ export function makeFarm(sound: Sound, dust: Particles, daySeconds: number, canA
       beds.aim(aimed?.plot ?? null)
       beds.update(dt, player.pos, player.speed)
 
-      const hand = player.rig.elbows?.[1] ?? player.rig.arms[1]
+      const hand = player.rig.elbows[1]
       if (held.parent !== hand) hand.add(held)
       const inHand = player.doing === 'water'
       canAtRest.visible = !(beds.can.visible = inHand)
@@ -161,12 +161,12 @@ export function makeFarm(sound: Sound, dust: Particles, daySeconds: number, canA
         tip += ((pouring ? 0.7 : 0) - tip) * (1 - Math.exp(-dt * 9))
         level.setFromRotationMatrix(hand.matrixWorld).invert().multiply(player.group.quaternion)
         held.quaternion.copy(level).multiply(lean.setFromAxisAngle(sideways, tip))
-        nextDrop -= dt
-        if (pouring && tip > 0.4 && nextDrop <= 0) {
-          nextDrop = 0.022
+        nextDrop = Math.max(-0.05, nextDrop - dt)
+        while (pouring && tip > 0.4 && nextDrop <= 0) {
+          nextDrop += 0.009
           const s = spots[target]
-          held.localToWorld(spout.set(0, 0, 0.36))
-          dust.add(spout.x, spout.y, spout.z, { v: [(s.x - spout.x) * 2.2, -0.2, (s.z - spout.z) * 2.2], spread: 0.32, life: 0.42, size: 0.055, g: 6, color: '#cfe9f2', a: 0.9 })
+          held.localToWorld(spout.set((Math.random() - 0.5) * 0.06, 0.07, 0.46))
+          dust.add(spout.x, spout.y, spout.z, { v: [(s.x - spout.x) * 2.2, -0.2, (s.z - spout.z) * 2.2], spread: 0.22, life: 0.42, size: 0.034, g: 6, color: '#dff2f7', a: 0.8 })
         }
       }
 

@@ -14,7 +14,7 @@ export type SaveOptions = {
 
 export function createSave({ key, version, migrate, store = browserStore() }: SaveOptions) {
   const writers = new Map<string, () => unknown>()
-  let sections = read()
+  let sections = read(), over = false
 
   function read(): Record<string, unknown> {
     try {
@@ -34,10 +34,20 @@ export function createSave({ key, version, migrate, store = browserStore() }: Sa
     },
     /** Writes every section. Returns false if the browser refused, for example because storage is full or blocked. */
     flush(): boolean {
+      if (over) return true
       const next = { ...sections }
       for (const [name, write] of writers) next[name] = write()
       try { store.setItem(key, JSON.stringify({ version, sections: next })) } catch { return false }
       sections = next
+      return true
+    },
+    /** Whether anything was saved before. */
+    get found() { return Object.keys(sections).length > 0 },
+    /** Forgets everything except the named sections, and saves nothing more. Reload the game afterwards. */
+    startOver(keep: string[] = []): boolean {
+      sections = Object.fromEntries(Object.entries(sections).filter(([name]) => keep.includes(name)))
+      try { store.setItem(key, JSON.stringify({ version, sections })) } catch { return false }
+      over = true
       return true
     },
   }
