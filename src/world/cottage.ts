@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { AWAKE, lambert, mist, misty, softLeaf } from './mist'
 import { COTTAGE, rng } from './terrain'
 import { sprigCard, sprigMaterial } from './leaves'
-import { Bits, box, mesh, pick } from './bits'
+import { BLOCK, Bits, box, mesh, pick } from './bits'
 
 const W = 6.4, D = 4.6, H = 3.05, RISE = 2.6
 const STONES = ['#d6c08c', '#c4ae82', '#b9a9a4', '#d0b683', '#aba0aa', '#c9b592']
@@ -302,7 +302,7 @@ export function makeCottage() {
     return d < 0.4 || x < -W / 2 - 0.5 ? null : new THREE.Vector3(x, H + RISE - Math.sin(slope) * d + 0.14 + sag(x), Math.cos(slope) * d + 0.1)
   }, roofN, 2.6, 0.02)
 
-  g.add(stones.build(), tiles.build(), leaves.build(), vine.build(), stems.build(), roses.build(false))
+  g.add(stones.build(BLOCK), tiles.build(BLOCK), leaves.build(), vine.build(), stems.build(), roses.build(false))
 
   const lamp = new THREE.PointLight('#ffb765', 0, 10, 1.5)
   lamp.position.set(0.1, 1.75, D / 2 + 1.5)

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { eachTile } from '../../engine/perf/index.ts'
 import { misty, softLeaf } from './mist'
 import { HEARTH, PLAY, POND, groundColor, height, inYard, isShore, noise, pathDistance, rng, toYard } from './terrain'
 
@@ -35,47 +36,65 @@ function bake() {
   const heightMap = new THREE.DataTexture(half, H, H, THREE.RedFormat, THREE.HalfFloatType)
   heightMap.magFilter = heightMap.minFilter = THREE.LinearFilter
   heightMap.needsUpdate = true
-  return { color: tex(color, C, THREE.RGBAFormat, THREE.UnsignedByteType), height: heightMap }
+  /** Height of the ground, near enough for deciding what is in view. */
+  const ground = (x: number, z: number) => {
+    const at = (v: number) => THREE.MathUtils.clamp(Math.floor((v / SPAN + 0.5) * H), 0, H - 1)
+    return h[at(z - PLAY.z) * H + at(x - PLAY.x)]
+  }
+  return { ground, color: tex(color, C, THREE.RGBAFormat, THREE.UnsignedByteType), height: heightMap }
 }
 
 /**
- * A lawn that travels with the camera. The same blades wrap around endlessly,
- * reading colour, length and height from the baked maps.
+ * A lawn that travels with the camera, laid as square turfs fixed to the world. All turfs are one
+ * shape, and each turf shuffles its blades by its own position, so none looks like another.
+ * Only turfs in view are drawn. Colour, length and height come from the baked maps.
  */
 export function makeGrass() {
   const maps = bake(), group = new THREE.Group()
   const uniforms = { gColor: { value: maps.color }, gHeight: { value: maps.height }, gPlayer: { value: new THREE.Vector3() } }
   const layers = [
-    { size: 24, count: 46000, blades: 6, tall: 0.27, wide: 0.017, spread: 0.13 },
-    { size: 74, count: 72000, blades: 5, tall: 0.32, wide: 0.042, spread: 0.32 },
+    { size: 24, tile: 1.5, clumps: 180, blades: 6, tall: 0.27, wide: 0.017, spread: 0.13 },
+    { size: 74, tile: 3, clumps: 118, blades: 5, tall: 0.32, wide: 0.042, spread: 0.32 },
   ].map((l, li) => {
-    const r = rng(40 + li), g = new THREE.InstancedBufferGeometry(), pos: number[] = [], tip: number[] = []
+    const r = rng(40 + li), g = new THREE.InstancedBufferGeometry(), blade: number[] = []
     for (let b = 0; b < l.blades; b++) {
       const a = r() * 6.28, d = Math.sqrt(r()) * l.spread, f = (r() - 0.5) * 2.4, h = l.tall * (0.6 + r() * 0.5), lean = h * (0.3 + r() * 0.65)
       const cx = Math.cos(a) * d, cz = Math.sin(a) * d, wx = Math.cos(f) * l.wide, wz = Math.sin(f) * l.wide
-      pos.push(cx - wx, 0, cz - wz, cx + wx, 0, cz + wz, cx - Math.sin(f) * lean, h, cz + Math.cos(f) * lean)
-      tip.push(0, 0, 1)
+      blade.push(cx - wx, 0, cz - wz, cx + wx, 0, cz + wz, cx - Math.sin(f) * lean, h, cz + Math.cos(f) * lean)
     }
-    const n = pos.length / 3, spot = new Float32Array(l.count * 4)
-    for (let i = 0; i < l.count; i++) spot.set([r() * l.size, r() * l.size, r() * 6.28, r()], i * 4)
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [0, 1, 0]).flat(), 3))
-    g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(n * 3).fill(1), 3))
-    g.setAttribute('tip', new THREE.Float32BufferAttribute(tip, 1))
-    g.setAttribute('spot', new THREE.InstancedBufferAttribute(spot, 4))
-    g.instanceCount = l.count
+    // clumps lie in no order, so drawing only the first part of a turf thins it evenly
+    const corners = blade.length / 3, n = l.clumps * corners
+    const pos = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = new Float32Array(n * 3).fill(1), spot = new Float32Array(n * 4)
+    for (let c = 0; c < l.clumps; c++) {
+      pos.set(blade, c * blade.length)
+      const at = [r(), r(), r() * 6.28, r()]
+      for (let i = 0; i < corners; i++) { spot.set(at, (c * corners + i) * 4); normal[(c * corners + i) * 3 + 1] = 1 }
+    }
+    const most = (Math.ceil(l.size / l.tile) + 2) ** 2
+    const turf = new THREE.InstancedBufferAttribute(new Float32Array(most * 2), 2).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    g.setAttribute('normal', new THREE.BufferAttribute(normal, 3))
+    g.setAttribute('color', new THREE.BufferAttribute(color, 3))
+    g.setAttribute('spot', new THREE.BufferAttribute(spot, 4))
+    g.setAttribute('turf', turf)
+    g.instanceCount = 0
     const centre = { value: new THREE.Vector2() }
     const mat = misty(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), /* glsl */ `
-      vec2 at = mod(spot.xy-gCentre+gSize*.5, gSize)-gSize*.5+gCentre;
+      float tip = step(.01,position.y);
+      vec4 own = fract(sin(vec4(dot(turf,vec2(12.9898,78.233)),dot(turf,vec2(39.346,11.135)),dot(turf,vec2(73.156,52.235)),dot(turf,vec2(26.651,97.127))))*43758.5453);
+      vec2 cell = fract(spot.xy+own.xy);
+      if (own.z>.5) cell = cell.yx;
+      vec2 at = turf+(cell-.5)*gTile;
+      float turn = mod(spot.z+own.w*6.28,6.28), tuftOwn = fract(spot.w+own.x);
       vec2 guv = (at-vec2(${PLAY.x.toFixed(1)},${PLAY.z.toFixed(1)}))/${SPAN.toFixed(1)}+.5;
       vec4 soil = texture2D(gColor, guv);
       float away = distance(at,gCentre)/(gSize*.5);
-      float hgt = soil.a*(.7+spot.w*.6)*(1.-smoothstep(.72,1.,away))*step(.06,soil.a);
+      float hgt = soil.a*(.7+tuftOwn*.6)*(1.-smoothstep(.72,1.,away))*step(.06,soil.a);
       ${li ? 'hgt *= smoothstep(8.5,12.5,distance(at,gNear));' : ''}
       float awake = 1.-smoothstep(uR-9., uR-1., distance(at,uC));
       hgt *= mix(.7,1.,awake);
       // blades lie the way the wind has combed them, in tufts
-      float comb = 1.4*sin(at.x*.31+at.y*.17)+1.2*sin(at.y*.43-at.x*.12)+.9*sin(at.x*1.3+at.y*.9)+(spot.z-3.14)*.3;
+      float comb = 1.4*sin(at.x*.31+at.y*.17)+1.2*sin(at.y*.43-at.x*.12)+.9*sin(at.x*1.3+at.y*.9)+(turn-3.14)*.3;
       float tuft = .5+.5*sin(at.x*2.3+1.3*sin(at.y*1.9))*sin(at.y*2.7+at.x*.6);
       hgt *= .62+.62*tuft;
       float ca=cos(comb), sa=sin(comb);
@@ -91,24 +110,44 @@ export function makeGrass() {
       transformed = vec3(at.x,h0-.015,at.y)+b;
       vNormal = normalize(normalMatrix*up);
       vec3 base = pow(soil.rgb,vec3(2.2));
-      vColor.rgb = base*mix(.66,1.12+spot.w*.3,tip)*mix(vec3(.86,1.,.95),vec3(1.16,1.06,.86),tuft*.6+spot.w*.4);`,
-      'attribute vec4 spot; attribute float tip; uniform sampler2D gColor,gHeight; uniform vec2 gCentre,gNear; uniform vec3 gPlayer; uniform float gSize;')
+      vColor.rgb = base*mix(.66,1.12+tuftOwn*.3,tip)*mix(vec3(.86,1.,.95),vec3(1.16,1.06,.86),tuft*.6+tuftOwn*.4);`,
+      'attribute vec4 spot; attribute vec2 turf; uniform sampler2D gColor,gHeight; uniform vec2 gCentre,gNear; uniform vec3 gPlayer; uniform float gSize,gTile;')
     const base = mat.onBeforeCompile
     const near = { value: new THREE.Vector2() }
     mat.onBeforeCompile = (s, rn) => {
       base.call(mat, s, rn)
       // edge smoothing can push a thin blade's colour below zero
       s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= max(vColor.rgb, vec3(0.));')
-      Object.assign(s.uniforms, uniforms, { gCentre: centre, gNear: near, gSize: { value: l.size } })
+      Object.assign(s.uniforms, uniforms, { gCentre: centre, gNear: near, gSize: { value: l.size }, gTile: { value: l.tile } })
     }
     softLeaf(mat, 'lawn' + li)
     const m = new THREE.Mesh(g, mat)
     m.frustumCulled = false
     m.receiveShadow = true
     group.add(m)
-    return { g, l, centre, near }
+    return { g, l, m, centre, near, turf, corners }
   })
-  const ahead = new THREE.Vector3()
+  const ahead = new THREE.Vector3(), frustum = new THREE.Frustum(), matrix = new THREE.Matrix4(), around = new THREE.Sphere()
+  /** Lists the turfs this camera can see. */
+  const view = (camera: THREE.Camera) => {
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    layers.forEach(({ g, l, m, centre: { value: c }, near: { value: n }, turf }, li) => {
+      const list = turf.array, half = l.tile * Math.SQRT1_2
+      let count = 0, changed = false
+      around.radius = half + l.spread + 0.4
+      eachTile(c.x, c.y, l.size / 2, l.tile, (x, z) => {
+        if (li && Math.hypot(x - n.x, z - n.y) + half < 8.5) return // the fine layer covers this
+        around.center.set(x, maps.ground(x, z), z)
+        if (!frustum.intersectsSphere(around)) return
+        if (list[count] !== x || list[count + 1] !== z) { list[count] = x; list[count + 1] = z; changed = true }
+        count += 2
+      })
+      if (changed) turf.needsUpdate = true
+      g.instanceCount = count / 2
+      m.visible = count > 0
+    })
+  }
+  group.userData.viewed = { view }
   return {
     group,
     update(camera: THREE.Camera, player: THREE.Vector3) {
@@ -120,6 +159,6 @@ export function makeGrass() {
       uniforms.gPlayer.value.copy(player)
     },
     /** Thin the lawn evenly on slower computers. */
-    density(k: number) { for (const x of layers) x.g.instanceCount = Math.round(x.l.count * k) },
+    density(k: number) { for (const x of layers) x.g.setDrawRange(0, Math.round(x.l.clumps * k) * x.corners) },
   }
 }

@@ -18,6 +18,9 @@ const STOPS: Stop[] = [
 const GREY_DAY = new THREE.Color('#aab5bb')
 const GREY_NIGHT = new THREE.Color('#2f3b4b')
 
+// colours ready to mix, so that nothing is read from text while playing
+const HUES = STOPS.map((s) => ({ top: new THREE.Color(s.top), low: new THREE.Color(s.low), air: new THREE.Color(s.air), sun: new THREE.Color(s.sun), ground: new THREE.Color(s.ground) }))
+
 export class Sky {
   group = new THREE.Group()
   sun = new THREE.DirectionalLight('#fff', 3)
@@ -26,8 +29,9 @@ export class Sky {
   night = 0
   private top = new THREE.Color()
   private low = new THREE.Color()
-  private c = new THREE.Color()
   private dir = new THREE.Vector3()
+  /** Where the shadows believe the light is. */
+  private lit = new THREE.Vector3(0, 1, 0)
   private u = {
     uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uGrey: { value: new THREE.Color() },
     uSunDir: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color() },
@@ -67,7 +71,7 @@ export class Sky {
           }`,
       }),
     )
-    dome.renderOrder = -1
+    dome.renderOrder = 9 // after everything solid, so only the sky that shows is painted
     dome.frustumCulled = false
     this.group.add(dome, this.sun, this.sun.target, this.fill)
     const s = this.sun.shadow
@@ -85,9 +89,9 @@ export class Sky {
   update(t: number, clear: number, focus: THREE.Vector3, camera: THREE.Vector3) {
     let i = 0
     while (STOPS[i + 1].t < t) i++
-    const a = STOPS[i], b = STOPS[i + 1], k = (t - a.t) / (b.t - a.t)
+    const a = STOPS[i], b = STOPS[i + 1], from = HUES[i], to = HUES[i + 1], k = (t - a.t) / (b.t - a.t)
     const mix = (x: number, y: number) => x + (y - x) * k
-    const col = (o: THREE.Color, x: string, y: string) => o.set(x).lerp(this.c.set(y), k)
+    const col = (o: THREE.Color, x: THREE.Color, y: THREE.Color) => o.lerpColors(x, y, k)
 
     const ang = (t - 0.25) * Math.PI * 2
     this.dir.set(Math.cos(ang), Math.sin(ang) * 0.56, 0.6).normalize()
@@ -98,18 +102,18 @@ export class Sky {
     this.dir.normalize()
 
     this.night = THREE.MathUtils.smoothstep(Math.abs(t - 0.5), 0.235, 0.33)
-    col(this.top, a.top, b.top)
-    col(this.low, a.low, b.low)
+    col(this.top, from.top, to.top)
+    col(this.low, from.low, to.low)
     const grey = mist.uMist.value.copy(GREY_DAY).lerp(GREY_NIGHT, this.night)
     // Once the region wakes, the far mist picks up the colour of the hour.
     grey.lerp(this.low, clear * 0.55)
-    col(mist.uAir.value, a.air, b.air)
+    col(mist.uAir.value, from.air, to.air)
 
-    col(this.sun.color, a.sun, b.sun)
+    col(this.sun.color, from.sun, to.sun)
     this.sun.intensity = mix(a.power, b.power) * (0.22 + 0.78 * clear) * swap
     this.fill.intensity = mix(a.fill, b.fill) * (1.35 - 0.35 * clear)
     this.fill.color.copy(this.top).lerp(this.low, 0.38).lerp(grey, 1 - clear)
-    col(this.fill.groundColor, a.ground, b.ground)
+    col(this.fill.groundColor, from.ground, to.ground)
 
     this.u.uTop.value.copy(this.top)
     this.u.uLow.value.copy(this.low)
@@ -120,10 +124,11 @@ export class Sky {
     this.u.uNight.value = this.night
     mist.uDusk.value = this.night
 
-    // Snap the shadow camera so shadows do not shimmer while walking.
-    const sx = Math.round(focus.x / 2) * 2, sz = Math.round(focus.z / 2) * 2
-    this.sun.target.position.set(sx, focus.y, sz)
-    this.sun.position.copy(this.sun.target.position).addScaledVector(this.dir, 75)
+    // Snap the shadow camera so shadows do not shimmer while walking. The light itself also moves in
+    // small steps, a few centimetres of shadow at a time, so still shadows need not be drawn every frame.
+    if (this.lit.angleTo(this.dir) > 0.0065 * this.dir.y * this.dir.y) this.lit.copy(this.dir)
+    this.sun.target.position.set(Math.round(focus.x / 2) * 2, Math.round(focus.y / 2) * 2, Math.round(focus.z / 2) * 2)
+    this.sun.position.copy(this.sun.target.position).addScaledVector(this.lit, 75)
     this.group.children[0].position.copy(camera)
   }
 }

@@ -24,16 +24,27 @@ export class Bits {
     this.m.push(new THREE.Matrix4().compose(p, q, new THREE.Vector3(s, s, s)))
     this.c.push(new THREE.Color(color).multiplyScalar(shade))
   }
-  build(cast = true) {
+  /** `shade` is a simpler shape for the soft shadow: a box for anything box-like. */
+  build(cast: boolean | THREE.BufferGeometry = true) {
     const mesh = new THREE.InstancedMesh(this.geo, this.mat, Math.max(1, this.m.length))
     mesh.count = this.m.length
     this.m.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, this.c[i]) })
-    mesh.castShadow = cast
+    mesh.castShadow = cast === true
     mesh.receiveShadow = true
     mesh.computeBoundingSphere()
+    if (cast instanceof THREE.BufferGeometry) {
+      const shade = new THREE.InstancedMesh(cast, new THREE.MeshBasicMaterial(), mesh.count)
+      shade.instanceMatrix = mesh.instanceMatrix
+      shade.castShadow = true
+      shade.computeBoundingSphere()
+      mesh.userData.shade = shade
+    }
     return mesh
   }
 }
+
+/** What a rounded block looks like to a soft shadow. */
+export const BLOCK = new THREE.BoxGeometry(0.96, 0.96, 0.96)
 
 export const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
   const o = new THREE.Mesh(g, m)

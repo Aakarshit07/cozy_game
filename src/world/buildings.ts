@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { lambert, misty } from './mist'
-import { Bits, box, mesh, pick } from './bits'
+import { BLOCK, Bits, box, mesh, pick } from './bits'
 import { sprigCard, sprigMaterial } from './leaves'
 import { height, rng } from './terrain'
 
@@ -121,9 +121,10 @@ export function makeHearth(x: number, z: number) {
   course(1.42, 5.08, 0.28, 0.66, 11, 0.3)
   course(1.02, 5.36, 0.28, 0.6, 8, 0.4)
   course(0.64, 5.64, 0.28, 0.5, 6, 0.4)
-  g.add(mesh(box(0.5, 0.4, 0.5, 0.12, 2), stone, 0, 6.02, 0), blocks.build())
+  g.add(mesh(box(0.5, 0.4, 0.5, 0.12, 2), stone, 0, 6.02, 0), blocks.build(BLOCK))
   const shard = mesh(new THREE.OctahedronGeometry(0.19, 1).scale(0.8, 1.5, 0.8), carve, 0, 6.75, 0)
   g.add(shard)
+  shard.userData.moves = true
 
   // fire bowl
   const bowl = new THREE.LatheGeometry([[0, 0], [0.42, 0], [0.34, 0.35], [0.5, 0.62], [1.02, 1.02], [1.06, 1.16], [0.92, 1.12], [0.5, 0.84], [0, 0.8]].map(([a, b]) => new THREE.Vector2(a, b)), 32)
@@ -138,9 +139,11 @@ export function makeHearth(x: number, z: number) {
     logs.add(l)
   }
   g.add(logs)
+  logs.userData.moves = true
   const fire = makeFire(1.95)
   fire.group.position.y = 1.95
   g.add(fire.group)
+  fire.group.userData.moves = true
   const halo = glow('#ff9d45', 7, 0)
   halo.position.y = 2.8
   g.add(halo)
@@ -158,6 +161,7 @@ export function makeHearth(x: number, z: number) {
   )
   beam.position.y = 6
   g.add(beam)
+  beam.userData.moves = true
   g.position.set(x, y0, z)
   g.rotation.y = -0.54 // an open side faces the path, so the fire is what you see first
 

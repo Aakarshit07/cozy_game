@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { createPool } from '../../engine/perf/index.ts'
 import { GLOW } from '../world/buildings'
 
 type P = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; size: number; grow: number; g: number; c: THREE.Color; a: number }
@@ -6,9 +7,10 @@ type P = { x: number; y: number; z: number; vx: number; vy: number; vz: number; 
 /** One pooled point cloud. Additive for sparks, normal blending for smoke and chips. */
 export class Particles {
   points: THREE.Points
-  private list: P[] = []
+  private pool: ReturnType<typeof createPool<P>>
   private geo = new THREE.BufferGeometry()
-  constructor(private max: number, additive: boolean) {
+  constructor(max: number, additive: boolean) {
+    this.pool = createPool(max, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, size: 0, grow: 0, g: 0, c: new THREE.Color(), a: 1 }))
     this.geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(max * 3), 3))
     this.geo.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(max * 4), 4))
     this.geo.setAttribute('size', new THREE.BufferAttribute(new Float32Array(max), 1))
@@ -27,14 +29,19 @@ export class Particles {
     ;(this.points.material as THREE.ShaderMaterial).uniforms.uH.value = h
   }
   add(x: number, y: number, z: number, o: { v?: [number, number, number]; spread?: number; life?: number; size?: number; grow?: number; g?: number; color?: string; a?: number } = {}) {
-    if (this.list.length >= this.max) return
+    const q = this.pool.take()
+    if (!q) return
     const s = o.spread ?? 0, r = () => (Math.random() - 0.5) * 2 * s, v = o.v ?? [0, 0, 0], life = (o.life ?? 1) * (0.7 + Math.random() * 0.6)
-    this.list.push({ x, y, z, vx: v[0] + r(), vy: v[1] + r(), vz: v[2] + r(), life, max: life, size: o.size ?? 0.2, grow: o.grow ?? 0, g: o.g ?? 0, c: new THREE.Color(o.color ?? '#ffffff'), a: o.a ?? 1 })
+    q.x = x; q.y = y; q.z = z
+    q.vx = v[0] + r(); q.vy = v[1] + r(); q.vz = v[2] + r()
+    q.life = q.max = life
+    q.size = o.size ?? 0.2; q.grow = o.grow ?? 0; q.g = o.g ?? 0; q.a = o.a ?? 1
+    q.c.set(o.color ?? '#ffffff')
   }
   update(dt: number) {
     const p = this.geo.attributes.position as THREE.BufferAttribute, t = this.geo.attributes.tint as THREE.BufferAttribute, s = this.geo.attributes.size as THREE.BufferAttribute
-    this.list = this.list.filter((q) => (q.life -= dt) > 0)
-    this.list.forEach((q, i) => {
+    this.pool.each((q, i) => {
+      if ((q.life -= dt) <= 0) return false
       q.vy -= q.g * dt
       q.x += q.vx * dt
       q.y += q.vy * dt
@@ -44,8 +51,15 @@ export class Particles {
       p.setXYZ(i, q.x, q.y, q.z)
       t.setXYZW(i, q.c.r, q.c.g, q.c.b, q.a * Math.min(1, k * 2.5, (1 - k) * 6))
       s.setX(i, q.size)
+      return true
     })
-    this.geo.setDrawRange(0, this.list.length)
-    p.needsUpdate = t.needsUpdate = s.needsUpdate = true
+    const n = this.pool.count
+    this.points.visible = n > 0
+    this.geo.setDrawRange(0, n)
+    for (const a of [p, t, s]) if (n) {
+      a.clearUpdateRanges()
+      a.addUpdateRange(0, n * a.itemSize)
+      a.needsUpdate = true
+    }
   }
 }

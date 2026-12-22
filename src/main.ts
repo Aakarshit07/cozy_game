@@ -7,6 +7,8 @@ import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, height, fromYard, makeTerrain,
 import { Sky } from './world/sky'
 import { makeGrass } from './world/grass'
 import { makeLook } from './game/look'
+import { makeStage } from './game/stage'
+import { createGovernor } from '../engine/perf/index.ts'
 import { makeChoppable, makeFlowers, makeTrees, makeWaterside } from './world/plants'
 import { GLOW, makeHearth } from './world/buildings'
 import { makeCottage } from './world/cottage'
@@ -27,8 +29,9 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const canvas = $<HTMLCanvasElement>('view')
 const debug = new URLSearchParams(import.meta.env.DEV ? location.search : '')
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
 renderer.shadowMap.enabled = true
+renderer.debug.checkShaderErrors = import.meta.env.DEV // asking for errors makes the browser wait for each shader
 renderer.toneMapping = THREE.NeutralToneMapping
 renderer.toneMappingExposure = 1.05
 const scene = new THREE.Scene()
@@ -42,7 +45,12 @@ const farHearth = makeHearth(FAR_HEARTH.x, FAR_HEARTH.z)
 farHearth.group.scale.setScalar(2.4) // a landmark you can read from across the valley
 const trees = makeTrees(), grass = makeGrass()
 const chops = [makeChoppable(10.4, 1.5, 61), makeChoppable(4.2, -8.5, 62)]
-scene.add(sky.group, makeTerrain(), grass.group, makeFlowers(), makeWaterside(), trees.group, cottage.group, yard.group, cat.group, birds.group, ducks.group, hearth.group, farHearth.group, ...chops.map((c) => c.group))
+const scenery = makeStage(renderer, scene, sky.sun)
+scenery.still(sky.group, makeTerrain(), grass.group, makeFlowers(), makeWaterside(), trees.group, cottage.group, yard.group, hearth.group, farHearth.group)
+scenery.moving(cat.group, new THREE.Sphere(new THREE.Vector3(cat.x, 0.5, cat.z), 1))
+scenery.moving(birds.group)
+scenery.moving(ducks.group, new THREE.Sphere(new THREE.Vector3(POND.x, 0, POND.z), 7))
+scene.add(...chops.map((c) => c.group))
 
 const player = new Player()
 scene.add(player.group)
@@ -51,6 +59,7 @@ scene.add(sparks.points, dust.points)
 const solids = [...trees.solids, ...yard.solids, { x: HEARTH.x, z: HEARTH.z, r: 3.2 }]
 /** Each stretch of fence, as one circle that slides along it to stay beside the player. No gaps to slip through. */
 const rails = yard.rails.map((l) => ({ ...l, x: 0, z: 0, r: 0.2 }))
+const obstacles = [...solids, ...rails]
 function slideRails() {
   for (const l of rails) {
     const dx = l.to.x - l.from.x, dz = l.to.z - l.from.z
@@ -60,6 +69,7 @@ function slideRails() {
   }
 }
 const chopSolids = chops.map((c) => ({ x: c.x, z: c.z, r: 0.35 }))
+obstacles.push(...chopSolids)
 
 type Log = { mesh: THREE.Mesh; age: number }
 const logs: Log[] = []
@@ -194,14 +204,16 @@ flyPoints.frustumCulled = false
 scene.add(flyPoints)
 
 const wing = new THREE.CircleGeometry(0.1, 10).scale(1, 0.75, 1).translate(0.09, 0, 0).rotateX(-Math.PI / 2)
+const swarm = new THREE.Group()
 const butterflies = Array.from({ length: 14 }, (_, i) => {
   const g = new THREE.Group(), m = lambert({ color: ['#ffd76a', '#ffffff', '#ff9d7a', '#9cc4ff'][i % 4], side: THREE.DoubleSide })
   const l = new THREE.Mesh(wing, m), r = new THREE.Mesh(wing, m)
   g.add(l, r)
-  scene.add(g)
+  swarm.add(g)
   const a = Math.random() * 6.28, d = 6 + Math.random() * 32
   return { g, l, r, x: PLAY.x + Math.cos(a) * d, z: PLAY.z + Math.sin(a) * d, p: i * 2.1 }
 })
+scenery.moving(swarm)
 let nextPetal = 0, nextSmoke = 0, nextEmber = 0
 
 function ambient(time: number) {
@@ -213,9 +225,8 @@ function ambient(time: number) {
   pos.needsUpdate = true
   flyMat.opacity = sky.night * wake * (0.75 + Math.sin(time * 2) * 0.2)
   const day = wake > 0.8 && sky.night < 0.4
-  for (const b of butterflies) {
-    b.g.visible = day
-    if (!day) continue
+  swarm.visible = day
+  if (day) for (const b of butterflies) {
     const x = b.x + Math.sin(time * 0.35 + b.p) * 3.5, z = b.z + Math.cos(time * 0.28 + b.p * 1.7) * 3.5
     b.g.position.set(x, Math.max(height(x, z), -0.6) + 0.9 + Math.sin(time * 1.6 + b.p) * 0.3, z)
     b.g.rotation.y = time * 0.35 + b.p
@@ -305,26 +316,33 @@ function moveCamera(dt: number, time: number, snap = false) {
 }
 
 // ── size and quality ────────────────────────────────────────────
-let quality = 1, simple = false
-const { composer, focus } = makeLook(renderer, scene, camera)
-/** The lens effects are the first thing to go on a computer that struggles. */
-const draw = () => (quality > 0.8 && !simple ? composer.render() : renderer.render(scene, camera))
-function setDetail(low: boolean) {
-  simple = low
-  grass.density(low ? 0.5 : 1)
-  const size = low ? 1024 : 2048, shadow = sky.sun.shadow
-  if (shadow.mapSize.x !== size) {
-    shadow.mapSize.set(size, size)
-    shadow.map?.dispose()
-    shadow.map = null
-  }
+/** From best looking to fastest. The first two differ only on close inspection. */
+const LEVELS = [
+  { ratio: 1.75, lens: 2, shadow: 2048, grass: 1 },
+  { ratio: 1.25, lens: 1, shadow: 2048, grass: 0.85 },
+  { ratio: 1, lens: 0, shadow: 1024, grass: 0.5 },
+  { ratio: 0.8, lens: 0, shadow: 1024, grass: 0.4 },
+  { ratio: 0.62, lens: 0, shadow: 1024, grass: 0.3 },
+] as const
+const LOW = 2
+// If a computer struggles, soften the picture instead of dropping frames, and bring it back when there is room.
+const governor = createGovernor({ levels: LEVELS.length })
+const lookAt = makeLook(renderer, scene, camera), { composer, focus } = lookAt
+const draw = () => { scenery.shadows.frame(); lookAt.draw() }
+function setDetail() {
+  const l = LEVELS[governor.level], low = governor.level >= LOW, shadow = sky.sun.shadow
+  lookAt.lens(l.lens)
+  grass.density(l.grass)
+  shadow.mapSize.set(l.shadow, l.shadow)
+  shadow.radius = l.shadow / 256
+  scenery.shadows.refresh()
   $('detail').textContent = low ? 'Detail low' : 'Detail high'
   resize()
 }
-$('detail').onclick = () => { quality = 1; setDetail(!simple) }
+$('detail').onclick = () => { governor.choose(governor.level >= LOW ? 0 : LOW); setDetail() }
 function resize() {
   const w = innerWidth, h = innerHeight
-  renderer.setPixelRatio(Math.min(devicePixelRatio, simple ? 1 : 1.75) * quality)
+  renderer.setPixelRatio(Math.min(devicePixelRatio, LEVELS[governor.level].ratio))
   renderer.setSize(w, h, false)
   composer.setPixelRatio(renderer.getPixelRatio())
   composer.setSize(w, h)
@@ -336,25 +354,6 @@ function resize() {
   dust.resize(px)
 }
 addEventListener('resize', resize)
-// If a computer struggles, soften the picture instead of dropping frames.
-// One hiccup (loading, a hidden tab) must not count: it takes three slow spells in a row.
-let slow = 0, frames = 0, spells = 0, uptime = 0, hiccup = false
-function watchSpeed(dt: number) {
-  uptime += Math.min(dt, 0.25)
-  if (dt > 0.25 && !hiccup) { hiccup = true; return }
-  hiccup = dt > 0.25
-  if (uptime < 4) return
-  frames++
-  slow += dt
-  if (frames < 60 && slow < 3) return
-  const avg = slow / frames
-  frames = slow = 0
-  spells = avg > 1 / 27 ? spells + 1 : 0
-  if (spells < 3) return
-  spells = 0
-  if (!simple) setDetail(true)
-  else if (quality > 0.6) { quality -= 0.15; resize() }
-}
 
 // ── the loop ────────────────────────────────────────────────────
 const dir = new THREE.Vector3()
@@ -389,11 +388,11 @@ function step(dt: number, time: number) {
   dir.set(m.x * Math.cos(yaw) + m.y * Math.sin(yaw), 0, m.y * Math.cos(yaw) - m.x * Math.sin(yaw))
   const before = player.swing
   // Short strides, so a slow frame cannot carry you past the middle of a fence.
-  const strides = Math.max(1, Math.ceil(dt / 0.02 - 0.01)), round = [...solids, ...rails, ...chopSolids]
+  const strides = Math.max(1, Math.ceil(dt / 0.02 - 0.01))
   let footfall = false
   for (let i = 0; i < strides; i++) {
     slideRails()
-    footfall = player.update(dt / strides, time, dir, m.amount, input.run, round) || footfall
+    footfall = player.update(dt / strides, time, dir, m.amount, input.run, obstacles) || footfall
   }
   if (footfall) sound.footstep(pathDistance(player.pos.x, player.pos.z) < 1.3)
   if (struck && before > 0.42 && player.swing <= 0.42) { hit(struck); struck = null }
@@ -464,12 +463,13 @@ if (debug.has('lit')) {
   wake = 1
   mist.uR.value = REGION_RADIUS
 }
-let last = performance.now(), time = 0
 moveCamera(0, 0, true)
-if (import.meta.env.DEV) Object.assign(window, { game: { watchSpeed, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+await scenery.prepare(camera, lookAt.target)
+let last = performance.now(), time = 0
+if (import.meta.env.DEV) Object.assign(window, { game: { governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - last) / 1000)
-  watchSpeed((now - last) / 1000)
+  if (governor.tick((now - last) / 1000)) setDetail()
   last = now
   time += dt
   step(dt, time)

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { lambert, misty, softLeaf } from './mist'
 import { COTTAGE, fromYard, height, rng } from './terrain'
-import { Bits, box, mesh, pick } from './bits'
+import { BLOCK, Bits, box, mesh, pick } from './bits'
 import { bloomMat, leafGeometry, roseGeometry } from './cottage'
 import { sprigCard, sprigMaterial } from './leaves'
 import type { Circle } from './plants'
@@ -184,7 +184,7 @@ export function makeYard(lampGlass: THREE.Material) {
   })
 
   // ── lantern posts at the gate and a string of lights to the house
-  const bulbs = new Bits(new THREE.SphereGeometry(0.05, 8, 6), lampGlass), cord = lambert({ color: '#5b4a3e' })
+  const bulb = new THREE.SphereGeometry(0.05, 8, 6), cord = lambert({ color: '#5b4a3e' })
   const string = (a: THREE.Vector3, b: THREE.Vector3, drop: number) => {
     const mid = a.clone().lerp(b, 0.5)
     mid.y -= drop * 2
@@ -192,7 +192,9 @@ export function makeYard(lampGlass: THREE.Material) {
     g.add(mesh(new THREE.TubeGeometry(c, 20, 0.01, 4), cord))
     for (let i = 1; i < 11; i++) {
       const p = c.getPoint(i / 11)
-      bulbs.add([p.x, p.y - 0.06, p.z])
+      const b = mesh(bulb, lampGlass, p.x, p.y - 0.06, p.z)
+      b.castShadow = false
+      g.add(b)
     }
   }
   string(new THREE.Vector3(3.55, 2.5, 2.6), new THREE.Vector3(gr, archY + 2.3, F), 0.45)
@@ -226,7 +228,7 @@ export function makeYard(lampGlass: THREE.Material) {
   g.add(mesh(box(0.3, 0.34, 0.3, 0.03, 1), lambert({ color: '#9fb4b8' }), 6.6, y(6.6, 6.3) + 2.05, 6.3), mesh(new THREE.ConeGeometry(0.32, 0.26, 4).rotateY(Math.PI / 4), lambert({ color: '#b07d66' }), 6.6, y(6.6, 6.3) + 2.34, 6.3), mesh(new THREE.CircleGeometry(0.06, 14), dark, 6.6, y(6.6, 6.3) + 2.06, 6.455))
   solid(6.6, 6.3, 0.15)
 
-  g.add(planks.build(), stones.build(), leaves.build(), veg.build(), roses.build(false), logs.build(), ends.build(false), bulbs.build(false))
+  g.add(planks.build(BLOCK), stones.build(new THREE.IcosahedronGeometry(0.5, 1)), leaves.build(), veg.build(), roses.build(false), logs.build(new THREE.CylinderGeometry(0.13, 0.13, 0.75, 6, 1, true).rotateZ(Math.PI / 2)), ends.build(false))
   g.position.set(COTTAGE.x, 0, COTTAGE.z)
   g.rotation.y = COTTAGE.turn
   return { group: g, solids, rails, update: (wake: number, night: number) => { gateLight.intensity = wake * night * 11 } }
