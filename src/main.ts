@@ -46,7 +46,8 @@ const trees = makeTrees(), grass = makeGrass()
 const chops = [makeChoppable(10.4, 1.5, 61), makeChoppable(4.2, -8.5, 62)]
 scene.add(sky.group, makeTerrain(), grass.group, makeFlowers(), makeWaterside(), trees.group, cottage.group, yard.group, cat.group, birds.group, ducks.group, hearth.group, farHearth.group, ...chops.map((c) => c.group))
 
-const player = new Player()
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+const player = new Player(calm)
 scene.add(player.group)
 const sparks = new Particles(500, true), dust = new Particles(300, false)
 scene.add(sparks.points, dust.points)
@@ -77,7 +78,6 @@ let clock = 0.4 // mid-morning
 let skip = 0
 let wake = 0, wakeTime = 0
 let yaw = 0.3, pitch = 0.46, dist = 12, zoomTo = 12
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ── words on screen ─────────────────────────────────────────────
 const goal = $('goal'), prompt = $<HTMLButtonElement>('prompt'), banner = $('banner')
@@ -103,18 +103,17 @@ function currentGoal() {
 // ── things you can do ───────────────────────────────────────────
 type Action = { label: string; run: () => void; plot?: number }
 function nearestAction(): Action | null {
-  if (stage !== 'play' || player.swing > 0) return null
+  if (stage !== 'play' || player.busy) return null
   for (const c of chops) if (!c.down && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 2) {
-    return { label: 'Chop', run: () => { player.face(c.x, c.z); player.swing = 1; struck = c } }
+    return { label: 'Chop', run: () => player.act('chop', c, () => hit(c)) }
   }
   if (!lit && Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) < 5) {
     if (laid >= WOOD_NEEDED) return { label: 'Light the Hearth', run: light }
     if (wood > 0) return { label: 'Lay the wood', run: lay }
   }
-  if (Math.hypot(cat.x - player.pos.x, cat.z - player.pos.z) < 1.7) return { label: 'Pet the cat', run: () => { player.face(cat.x, cat.z); cat.pet(); sound.purr() } }
+  if (Math.hypot(cat.x - player.pos.x, cat.z - player.pos.z) < 1.7) return { label: 'Pet the cat', run: () => { player.act('pet', cat); cat.pet(); sound.purr() } }
   return farm.action(player)
 }
-let struck: (typeof chops)[number] | null = null
 let action: Action | null = null
 const use = () => {
   const a = action
@@ -151,7 +150,7 @@ function dropLogs(c: (typeof chops)[number]) {
 }
 
 function lay() {
-  player.face(HEARTH.x, HEARTH.z)
+  player.act('lay', HEARTH)
   wood--
   laid++
   player.carry(wood)
@@ -163,7 +162,7 @@ function light() {
   lit = true
   stage = 'waking'
   wakeTime = 0
-  player.face(HEARTH.x, HEARTH.z)
+  player.act('light', HEARTH)
   sound.ignite()
   save.flush()
   for (let i = 0; i < 90; i++) sparks.add(HEARTH.x, hearth.y0 + 2.4, HEARTH.z, { v: [0, 3.4, 0], spread: 2, life: 2.4, size: 0.12, g: 0.6, color: '#ffae4a' })
@@ -392,9 +391,8 @@ function step(dt: number, time: number) {
     }
   }
 
-  const m = stage === 'play' && player.swing <= 0 ? input.move() : { x: 0, y: 0, amount: 0 }
+  const m = stage === 'play' && !player.busy ? input.move() : { x: 0, y: 0, amount: 0 }
   dir.set(m.x * Math.cos(yaw) + m.y * Math.sin(yaw), 0, m.y * Math.cos(yaw) - m.x * Math.sin(yaw))
-  const before = player.swing
   // Short strides, so a slow frame cannot carry you past the middle of a fence.
   const strides = Math.max(1, Math.ceil(dt / 0.02 - 0.01)), round = [...solids, ...rails, ...chopSolids]
   let footfall = false
@@ -403,7 +401,6 @@ function step(dt: number, time: number) {
     footfall = player.update(dt / strides, time, dir, m.amount, input.run, round) || footfall
   }
   if (footfall) sound.footstep(pathDistance(player.pos.x, player.pos.z) < 1.3)
-  if (struck && before > 0.42 && player.swing <= 0.42) { hit(struck); struck = null }
   if (player.atEdge && m.amount > 0.3 && time > edgeTold) {
     say('', lit ? 'The mist is still too thick beyond here.' : 'The mist is too thick to go on.', 2600)
     edgeTold = time + 9
@@ -431,8 +428,17 @@ function step(dt: number, time: number) {
       logs.splice(i, 1)
       wood++
       player.carry(wood)
+      player.act('pickup')
       sound.pickup()
     }
+  }
+
+  // the nearest thing worth a glance
+  let near = 6
+  player.interest = null
+  for (const p of [{ x: cat.x, z: cat.z, y: cat.group.position.y + 0.4 }, ...chops.filter((c) => !c.down), ...logs.map((l) => l.mesh.position), ...(lit ? [] : [{ x: HEARTH.x, z: HEARTH.z, y: hearth.y0 + 1 }])]) {
+    const d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z)
+    if (d < near) { near = d; player.interest = p }
   }
 
   action = nearestAction()

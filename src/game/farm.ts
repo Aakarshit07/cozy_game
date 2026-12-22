@@ -51,8 +51,10 @@ export function makeFarm(sound: Sound, dust: Particles, daySeconds: number, canA
   beds.can.rotation.y = -Math.PI / 2
   beds.can.position.set(0, -0.12, 0.08)
   held.add(beds.can)
-  let pour = 0, stoop = 0, nextDrop = 0, told = 0, near = false
-  let pouring = 0, begun = known && saved.begun === true
+  const level = new THREE.Quaternion(), lean = new THREE.Quaternion(), sideways = new THREE.Vector3(1, 0, 0), spout = new THREE.Vector3()
+  let tip = 0
+  let pouring = false, acting = false, nextDrop = 0, told = 0, near = false
+  let target = 0, begun = known && saved.begun === true
   const redraw = (i: number) => beds.show(i, garden.look(i), garden.wet(i))
   PLOTS.forEach((_, i) => redraw(i))
 
@@ -68,29 +70,32 @@ export function makeFarm(sound: Sound, dust: Particles, daySeconds: number, canA
   }
 
   type Doing = { plot: number; label: string; run: () => void }
-  function doing(i: number): Doing | null {
+  function doing(i: number, player: Player): Doing | null {
     const now = garden.look(i)
     const act = (label: string, run: () => void): Doing => ({ plot: i, label, run })
+    /** Plays the move, and does the deed when the hands get there. */
+    const when = (move: 'plant' | 'water' | 'harvest', moment: string, deed: () => void) => {
+      acting = true
+      player.act(move, spots[i], (e) => { if (e === moment) { acting = false; deed() } else if (e === 'stop') pouring = false })
+    }
     if (!now) {
       const c = toPlant()
-      return c ? act(`Plant ${c.name.toLowerCase()}`, () => {
+      return c ? act(`Plant ${c.name.toLowerCase()}`, () => when('plant', 'set', () => {
         if (!garden.plant(i, c.id)) return
         bag.take(seedsOf(c.id))
-        stoop = 1
         sound.plant()
         puff(i, '#8a6a50', 8, 0.9)
         redraw(i)
         beds.bounce(i)
         save.flush()
-      }) : null
+      })) : null
     }
     const crop = CROPS.find((c) => c.id === now.crop)!
-    if (now.ripe) return act(`Pick ${crop.yields[1] > 1 ? crop.many : crop.name.toLowerCase()}`, () => {
+    if (now.ripe) return act(`Pick ${crop.yields[1] > 1 ? crop.many : crop.name.toLowerCase()}`, () => when('harvest', 'pull', () => {
       const got = garden.harvest(i)
       if (!got) return
       bag.add(got.crop, got.amount)
       bag.add(seedsOf(got.crop), got.seeds)
-      stoop = 1
       told = 5
       sound.harvest()
       puff(i, crop.color, 9, 2.1, 0.11)
@@ -98,28 +103,28 @@ export function makeFarm(sound: Sound, dust: Particles, daySeconds: number, canA
       redraw(i)
       if (got.stays) beds.bounce(i)
       save.flush()
-    })
-    return garden.wet(i) > 0 ? null : act('Water', () => {
+    }))
+    return garden.wet(i) > 0 ? null : act('Water', () => when('water', 'pour', () => {
       // one can reaches the neighbours in the same row too, which keeps this a pleasure
       PLOTS.forEach((p, k) => { if (p.z === PLOTS[i].z && Math.abs(p.x - PLOTS[i].x) < 0.8) { garden.water(k); redraw(k) } })
-      pour = 1
-      pouring = i
+      pouring = true
+      target = i
       sound.pour()
       save.flush()
-    })
+    }))
   }
 
   return {
     group: beds.group, rails: beds.rails, garden, bag, spots,
     /** The one thing to do from where the player stands, favouring what is in front. */
     action(player: Player): Doing | null {
-      if (!near || pour > 0 || stoop > 0.3) return null
+      if (!near || acting || pouring || player.busy) return null
       const turn = player.group.rotation.y, ax = player.pos.x + Math.sin(turn) * 0.45, az = player.pos.z + Math.cos(turn) * 0.45
       let best: Doing | null = null, least = Infinity
       spots.forEach((s, i) => {
         if (Math.hypot(s.x - player.pos.x, s.z - player.pos.z) > REACH) return
-        const d = Math.hypot(s.x - ax, s.z - az), a = d < least ? doing(i) : null
-        if (a) { best = { ...a, run: () => { player.face(s.x, s.z); begun = true; a.run() } }; least = d }
+        const d = Math.hypot(s.x - ax, s.z - az), a = d < least ? doing(i, player) : null
+        if (a) { best = { ...a, run: () => { begun = true; a.run() } }; least = d }
       })
       return best
     },
@@ -133,7 +138,7 @@ export function makeFarm(sound: Sound, dust: Particles, daySeconds: number, canA
       if (code === 'KeyQ' && left.length) chosen = left[(left.findIndex((c) => c.id === toPlant()?.id) + 1) % left.length].id
     },
     /** `days` is how much of a day has gone by: 0 while the garden sleeps. Call after the player has moved. */
-    update(dt: number, days: number, open: boolean, player: Player, target: { plot?: number } | null) {
+    update(dt: number, days: number, open: boolean, player: Player, aimed: { plot?: number } | null) {
       const away = Math.hypot(middle.x - player.pos.x, middle.z - player.pos.z)
       near = open && away < 3.1
       if (days > 0) awake = true
@@ -144,29 +149,25 @@ export function makeFarm(sound: Sound, dust: Particles, daySeconds: number, canA
         if (away < 14) puff(n.plot, n.ripe ? '#ffe7a3' : '#b9cf6a', n.ripe ? 7 : 4, 1.1, 0.07)
       }
       PLOTS.forEach((_, i) => redraw(i))
-      beds.aim(target?.plot ?? null)
+      beds.aim(aimed?.plot ?? null)
       beds.update(dt, player.pos, player.speed)
 
-      const { arms, body } = player.rig
-      if (held.parent !== arms[0]) arms[0].add(held)
-      canAtRest.visible = !(beds.can.visible = pour > 0)
-      if (pour > 0) {
-        pour = Math.max(0, pour - dt / 1.25)
-        const k = Math.min(1, (1 - pour) * 5, pour * 5), raise = -1.15 * k
-        arms[0].rotation.x += (raise - arms[0].rotation.x) * k
-        held.rotation.x = -arms[0].rotation.x + THREE.MathUtils.smoothstep(k, 0.6, 1) * 0.75
+      const hand = player.rig.elbows?.[1] ?? player.rig.arms[1]
+      if (held.parent !== hand) hand.add(held)
+      const inHand = player.doing === 'water'
+      canAtRest.visible = !(beds.can.visible = inHand)
+      if (inHand) {
+        // hold the can level whatever the arm does, then tip it
+        tip += ((pouring ? 0.7 : 0) - tip) * (1 - Math.exp(-dt * 9))
+        level.setFromRotationMatrix(hand.matrixWorld).invert().multiply(player.group.quaternion)
+        held.quaternion.copy(level).multiply(lean.setFromAxisAngle(sideways, tip))
         nextDrop -= dt
-        if (k >= 1 && nextDrop <= 0) {
+        if (pouring && tip > 0.4 && nextDrop <= 0) {
           nextDrop = 0.022
-          const s = spots[pouring], turn = player.group.rotation.y, x = player.pos.x + Math.sin(turn) * 0.62, z = player.pos.z + Math.cos(turn) * 0.62
-          dust.add(x, player.pos.y + 0.82, z, { v: [(s.x - x) * 2.2, -0.2, (s.z - z) * 2.2], spread: 0.32, life: 0.42, size: 0.055, g: 6, color: '#cfe9f2', a: 0.9 })
+          const s = spots[target]
+          held.localToWorld(spout.set(0, 0, 0.36))
+          dust.add(spout.x, spout.y, spout.z, { v: [(s.x - spout.x) * 2.2, -0.2, (s.z - spout.z) * 2.2], spread: 0.32, life: 0.42, size: 0.055, g: 6, color: '#cfe9f2', a: 0.9 })
         }
-      }
-      if (stoop > 0) {
-        stoop = Math.max(0, stoop - dt / 0.55)
-        const k = Math.sin(stoop * Math.PI)
-        body.rotation.x += k * 0.42
-        arms[0].rotation.x -= k * 1.0
       }
 
       told = Math.max(0, told - dt)

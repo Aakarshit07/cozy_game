@@ -66,6 +66,8 @@ export type Rig = {
   body: THREE.Group; head: THREE.Group; eyes: THREE.Mesh[]
   /** Pairs are [left, right] */
   legs: THREE.Group[]; shins: THREE.Group[]; arms: THREE.Group[]
+  /** Optional joints; the animation uses them when they exist */
+  feet?: THREE.Group[]; elbows?: THREE.Group[]
   axe: THREE.Group; scarf: THREE.Mesh
   carried: THREE.Group; logs: THREE.Mesh[]
   /** How strongly cloth streams behind, 0 to 1 */
