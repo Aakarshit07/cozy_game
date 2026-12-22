@@ -2,21 +2,30 @@ import * as THREE from 'three'
 import { COTTAGE, PLAY, POND, height } from '../world/terrain'
 import type { Circle } from '../world/plants'
 import { makeRig } from './rig'
-import { pose } from './animate'
+import { ease, travel, wrap } from '../../engine/motion/index.ts'
+import { Animator } from './animate'
+import type { Spot } from './animate'
+import { MOVES } from './moves'
+import type { MoveName } from './moves'
+
+const WALK = 2.4, RUN = 6
 
 export class Player {
   group = new THREE.Group()
   pos = this.group.position
   speed = 0
-  /** >0 while an axe swing plays */
-  swing = 0
-  stride = 0
   /** true while the player is pushing against the edge of the mist */
   atEdge = false
   readonly rig = makeRig()
+  private animator: Animator
   private heading = 2.6
+  /** Stepping up to something before acting on it */
+  private approach: { x: number; z: number; reach: number; left: number; start: () => void } | null = null
+  private move: MoveName | null = null
 
-  constructor() {
+  /** `calm` leaves out the livelier idle moments, for people who ask for less motion. */
+  constructor(calm = false) {
+    this.animator = new Animator(this.rig, calm)
     this.group.add(this.rig.body)
     this.pos.set(1.5, 0, 12)
     this.pos.y = height(this.pos.x, this.pos.z)
@@ -29,18 +38,51 @@ export class Player {
   face(x: number, z: number) {
     this.heading = Math.atan2(x - this.pos.x, z - this.pos.z)
   }
+  /** Something nearby worth a glance, or null */
+  set interest(at: Spot | null) { this.animator.interest = at }
+
+  /**
+   * Plays a move from moves.ts, such as 'plant'. With `at` the player turns to that place and steps closer if the move needs it.
+   * `on` hears each of the move's events at its exact moment, exactly once, even if the move is cut short.
+   */
+  act(name: MoveName, at?: Spot, on?: (event: string) => void) {
+    this.approach?.start() // nothing asked for earlier may be lost
+    const move = MOVES[name]
+    this.move = name
+    const start = () => { this.approach = null; this.animator.actions.play(name, move, on) }
+    if (at) this.face(at.x, at.z)
+    if (at && move.reach && Math.hypot(at.x - this.pos.x, at.z - this.pos.z) > move.reach + 0.1) this.approach = { x: at.x, z: at.z, reach: move.reach, left: 0.7, start }
+    else start()
+  }
+  /** True while a move holds the player in place */
+  get busy() {
+    if (!this.move) return false
+    const lock = MOVES[this.move].lock ?? 0
+    return lock > 0 && (!!this.approach || (this.animator.actions.current === this.move && this.animator.actions.time < lock))
+  }
 
   /** dir is in world space, already turned to match the camera. Returns true on a footfall. */
   update(dt: number, time: number, dir: THREE.Vector3, amount: number, run: boolean, solids: Circle[]) {
-    const want = amount * (run ? 6.2 : 3.6)
-    this.speed += (want - this.speed) * Math.min(1, dt * 9)
-    if (amount > 0.05) this.heading = Math.atan2(dir.x, dir.z)
-    let turn = this.heading - this.group.rotation.y
-    turn = Math.atan2(Math.sin(turn), Math.cos(turn))
-    this.group.rotation.y += turn * Math.min(1, dt * 11)
+    let want = amount * (run ? RUN : WALK), quick = want > this.speed ? 7 : 9
+    if (amount > 0.05) {
+      this.heading = Math.atan2(dir.x, dir.z)
+      this.approach?.start()
+    } else if (this.approach) {
+      const a = this.approach, far = Math.hypot(a.x - this.pos.x, a.z - this.pos.z) - a.reach
+      this.face(a.x, a.z)
+      want = Math.min(3, Math.max(0, far) * 8)
+      quick = 12
+      // start as the last step lands, or when something is in the way
+      if (far < 0.12 || (a.left -= dt) < 0) a.start()
+    }
+    const went = travel(this.speed, want, quick, dt)
+    this.speed = ease(this.speed, want, quick, dt)
+    const from = this.group.rotation.y
+    this.group.rotation.y = from + wrap(this.heading - from) * (1 - Math.exp(-11 * dt))
+    const way = (from + this.group.rotation.y) / 2
 
-    const nx = this.pos.x + Math.sin(this.group.rotation.y) * this.speed * dt
-    const nz = this.pos.z + Math.cos(this.group.rotation.y) * this.speed * dt
+    const nx = this.pos.x + Math.sin(way) * went
+    const nz = this.pos.z + Math.cos(way) * went
     this.pos.x = nx
     this.pos.z = nz
     for (const c of solids) this.pushOut(c.x, c.z, c.r + 0.3)
@@ -52,9 +94,11 @@ export class Player {
       this.pos.x = PLAY.x + (ex / e) * PLAY.r
       this.pos.z = PLAY.z + (ez / e) * PLAY.r
     }
-    this.pos.y += (height(this.pos.x, this.pos.z) - this.pos.y) * Math.min(1, dt * 16)
+    this.pos.y = ease(this.pos.y, height(this.pos.x, this.pos.z), 32, dt)
 
-    return pose(this.rig, this, dt, time)
+    const playing = this.animator.actions.current
+    if (!this.approach && playing !== this.move) this.move = null
+    return this.animator.update(dt, time, { x: this.pos.x, y: this.pos.y, z: this.pos.z, yaw: this.group.rotation.y }, !!this.move)
   }
 
   private pushOut(x: number, z: number, r: number) {
