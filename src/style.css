@@ -14,6 +14,9 @@ button:focus-visible { outline: 3px solid var(--ember); outline-offset: 3px }
 h1 { font-size: clamp(50px, 8vw, 92px); line-height: .95; font-weight: 700; letter-spacing: -.02em }
 #title p { font-size: 21px; margin-top: 14px }
 #play { margin-top: 24px; min-height: 52px; padding: 10px 28px; border-radius: 26px; background: var(--ink); color: var(--night); font-size: 20px; font-weight: 700; transition: background .2s, transform .15s }
+#again { margin: 24px 0 0 14px; min-height: 44px; padding: 6px 12px; background: none; font-size: 17px }
+#again[hidden] { display: none }
+#again:hover { text-decoration: underline; text-underline-offset: 4px }
 #play:hover { background: #ffe3b3 }
 #play:active, #prompt:active { transform: scale(.97) }
 #title .keys, #title .touch { font-size: 17px; margin-top: 20px }

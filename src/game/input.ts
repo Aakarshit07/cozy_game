@@ -14,6 +14,8 @@ export class Input {
 
   constructor(el: HTMLElement) {
     addEventListener('keydown', (e) => {
+      // Space and Enter press a button reached with the keyboard, rather than reaching past it into the world
+      if (['Space', 'Enter'].includes(e.code) && document.activeElement?.matches('button:focus-visible')) return
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
       if (e.repeat) return
       this.keys.add(e.code)

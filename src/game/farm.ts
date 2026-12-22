@@ -161,12 +161,12 @@ export function makeFarm(sound: Sound, dust: Particles, daySeconds: number, canA
         tip += ((pouring ? 0.7 : 0) - tip) * (1 - Math.exp(-dt * 9))
         level.setFromRotationMatrix(hand.matrixWorld).invert().multiply(player.group.quaternion)
         held.quaternion.copy(level).multiply(lean.setFromAxisAngle(sideways, tip))
-        nextDrop -= dt
-        if (pouring && tip > 0.4 && nextDrop <= 0) {
-          nextDrop = 0.022
+        nextDrop = Math.max(-0.05, nextDrop - dt)
+        while (pouring && tip > 0.4 && nextDrop <= 0) {
+          nextDrop += 0.009
           const s = spots[target]
-          held.localToWorld(spout.set(0, 0, 0.36))
-          dust.add(spout.x, spout.y, spout.z, { v: [(s.x - spout.x) * 2.2, -0.2, (s.z - spout.z) * 2.2], spread: 0.32, life: 0.42, size: 0.055, g: 6, color: '#cfe9f2', a: 0.9 })
+          held.localToWorld(spout.set((Math.random() - 0.5) * 0.06, 0.07, 0.46))
+          dust.add(spout.x, spout.y, spout.z, { v: [(s.x - spout.x) * 2.2, -0.2, (s.z - spout.z) * 2.2], spread: 0.22, life: 0.42, size: 0.034, g: 6, color: '#dff2f7', a: 0.8 })
         }
       }
 

@@ -25,3 +25,12 @@ test('a full or blocked store reports false instead of throwing', () => {
   const s = createSave({ key: 'g', version: 1, store: { getItem: () => null, setItem() { throw new Error('full') } } })
   assert.equal(s.flush(), false)
 })
+test('starting over keeps only what is named, and later flushes cannot bring the rest back', () => {
+  const store = memoryStore(), a = createSave({ key: 'g', version: 1, store })
+  a.section('farm', () => 1); a.section('clothes', () => 2); a.flush()
+  assert.equal(a.found, true)
+  assert.equal(a.startOver(['clothes']), true)
+  a.flush()
+  const b = createSave({ key: 'g', version: 1, store })
+  assert.deepEqual([b.section('farm', () => 0), b.section('clothes', () => 0)], [undefined, 2])
+})

@@ -505,6 +505,17 @@ if (story?.lit === true && !lit) {
   if (typeof story.clock === 'number' && story.clock >= 0 && story.clock < 1) clock = story.clock
   $('title').querySelector('p')!.textContent = 'The valley is awake, and your garden has been growing.'
 }
+if (lit && !debug.has('lit')) {
+  const again = $<HTMLButtonElement>('again')
+  let sure = false
+  again.hidden = false
+  again.onclick = () => {
+    if (sure && save.startOver(['wardrobe'])) return location.reload()
+    again.textContent = sure ? 'This browser would not let go of the old story' : 'Forget the garden and begin again?'
+    sure = true
+  }
+  again.onblur = () => { sure = false; again.textContent = 'Start over' }
+}
 addEventListener('pagehide', save.flush)
 document.addEventListener('visibilitychange', () => { if (document.hidden) save.flush() })
 
