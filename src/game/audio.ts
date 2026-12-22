@@ -108,6 +108,32 @@ export class Sound {
     this.tone(523, t, 0.25, 0.09, 'triangle')
     this.tone(784, t + 0.07, 0.35, 0.09, 'triangle')
   }
+  plant() {
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    for (let i = 0; i < 3; i++) this.burst(420 + i * 130, 0.09, 0.2, t + i * 0.1, 'bandpass', 0.9)
+    this.tone(330, t + 0.24, 0.22, 0.06, 'triangle')
+  }
+  pour() {
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    for (let i = 0; i < 26; i++) this.burst(1500 + Math.random() * 2300, 0.07, 0.055 * Math.sin(((i + 1) / 27) * Math.PI), t + 0.2 + i * 0.033, 'bandpass', 2.5)
+    for (let i = 0; i < 6; i++) this.tone(620 + Math.random() * 500, t + 0.25 + i * 0.13, 0.07, 0.022, 'sine', 1300)
+  }
+  harvest() {
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    this.burst(900, 0.09, 0.2, t, 'bandpass', 0.8)
+    this.tone(180, t + 0.03, 0.12, 0.2, 'triangle', 320)
+    ;[587, 740, 880].forEach((f, i) => this.tone(f, t + 0.1 + i * 0.075, 0.4, 0.07, 'triangle'))
+  }
+  /** A plant has grown a little, or is ready to pick. */
+  sprout(ripe: boolean) {
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    this.tone(392, t, 0.13, 0.045, 'sine', 560)
+    if (ripe) { this.tone(659, t + 0.12, 0.5, 0.04, 'triangle'); this.tone(988, t + 0.22, 0.6, 0.03, 'triangle') }
+  }
   purr() {
     if (!this.ctx) return
     const t = this.ctx.currentTime

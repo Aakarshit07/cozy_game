@@ -16,6 +16,8 @@ import { Player } from './game/player'
 import { Input } from './game/input'
 import { Sound } from './game/audio'
 import { Particles } from './game/particles'
+import { makeFarm } from './game/farm'
+import { save } from './game/save'
 
 const DAY_SECONDS = 20 * 60
 const WOOD_NEEDED = 4
@@ -48,9 +50,11 @@ const player = new Player()
 scene.add(player.group)
 const sparks = new Particles(500, true), dust = new Particles(300, false)
 scene.add(sparks.points, dust.points)
+const sound = new Sound(), farm = makeFarm(sound, dust, DAY_SECONDS, yard.can)
+scene.add(farm.group)
 const solids = [...trees.solids, ...yard.solids, { x: HEARTH.x, z: HEARTH.z, r: 3.2 }]
 /** Each stretch of fence, as one circle that slides along it to stay beside the player. No gaps to slip through. */
-const rails = yard.rails.map((l) => ({ ...l, x: 0, z: 0, r: 0.2 }))
+const rails = [...yard.rails, ...farm.rails].map((l) => ({ r: 0.2, ...l, x: 0, z: 0 }))
 function slideRails() {
   for (const l of rails) {
     const dx = l.to.x - l.from.x, dz = l.to.z - l.from.z
@@ -66,7 +70,7 @@ const logs: Log[] = []
 const logGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.8, 10).rotateZ(Math.PI / 2)
 const logMat = lambert({ color: '#c9b48f' })
 
-const input = new Input(canvas), sound = new Sound()
+const input = new Input(canvas)
 let stage: 'title' | 'play' | 'waking' = 'title'
 let lit = false, wood = 0, laid = 0
 let clock = 0.4 // mid-morning
@@ -90,14 +94,14 @@ function say(title: string, line: string, ms = 5500) {
   bannerOff = window.setTimeout(() => banner.classList.remove('on'), ms)
 }
 function currentGoal() {
-  if (lit) return ''
+  if (lit) return farm.started() ? '' : 'The garden by the cottage is awake again.'
   if (laid >= WOOD_NEEDED) return 'Light the Hearth.'
   if (wood + laid >= WOOD_NEEDED) return 'Carry the wood up the path to the old Hearth.'
   return `Gather wood from the pale trees by the path. ${wood + laid} of ${WOOD_NEEDED}`
 }
 
 // ── things you can do ───────────────────────────────────────────
-type Action = { label: string; run: () => void }
+type Action = { label: string; run: () => void; plot?: number }
 function nearestAction(): Action | null {
   if (stage !== 'play' || player.swing > 0) return null
   for (const c of chops) if (!c.down && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 2) {
@@ -108,7 +112,7 @@ function nearestAction(): Action | null {
     if (wood > 0) return { label: 'Lay the wood', run: lay }
   }
   if (Math.hypot(cat.x - player.pos.x, cat.z - player.pos.z) < 1.7) return { label: 'Pet the cat', run: () => { player.face(cat.x, cat.z); cat.pet(); sound.purr() } }
-  return null
+  return farm.action(player)
 }
 let struck: (typeof chops)[number] | null = null
 let action: Action | null = null
@@ -161,6 +165,7 @@ function light() {
   wakeTime = 0
   player.face(HEARTH.x, HEARTH.z)
   sound.ignite()
+  save.flush()
   for (let i = 0; i < 90; i++) sparks.add(HEARTH.x, hearth.y0 + 2.4, HEARTH.z, { v: [0, 3.4, 0], spread: 2, life: 2.4, size: 0.12, g: 0.6, color: '#ffae4a' })
 }
 
@@ -179,6 +184,7 @@ $('time').onclick = skipAhead
 input.onKey = (k) => {
   if (k === 'KeyM') mute()
   if (k === 'KeyT') skipAhead()
+  farm.key(k)
 }
 
 // ── ambient life: fireflies, butterflies, smoke ─────────────────
@@ -362,12 +368,13 @@ let edgeTold = 0
 function step(dt: number, time: number) {
   mist.uTime.value = time
   const dayPart = clock > 0.23 && clock < 0.77
-  clock = (clock + (dt / DAY_SECONDS) * (dayPart ? 0.54 / 0.65 : 0.46 / 0.35)) % 1
+  let passed = (dt / DAY_SECONDS) * (dayPart ? 0.54 / 0.65 : 0.46 / 0.35) // in days
   if (skip > 0) {
     const s = Math.min(skip, dt * 0.05)
-    clock = (clock + s) % 1
+    passed += s
     skip -= s
   }
+  clock = (clock + passed) % 1
 
   if (stage === 'waking') {
     wakeTime += dt
@@ -429,6 +436,7 @@ function step(dt: number, time: number) {
   }
 
   action = nearestAction()
+  farm.update(dt, lit ? passed : 0, lit && stage === 'play', player, action)
   prompt.hidden = !action
   if (action && prompt.dataset.for !== action.label) {
     prompt.dataset.for = action.label
@@ -464,9 +472,24 @@ if (debug.has('lit')) {
   wake = 1
   mist.uR.value = REGION_RADIUS
 }
+// ── what is remembered between visits ───────────────────────────
+const story = save.section('story', () => ({ lit, clock })) as { lit?: unknown; clock?: unknown } | undefined
+if (story?.lit === true && !lit) {
+  lit = true
+  wake = 1
+  mist.uR.value = REGION_RADIUS
+  laid = WOOD_NEEDED
+  for (const l of hearth.logs.children) l.visible = true
+  chops.forEach((c, i) => { c.down = true; c.fall = 2; c.falling.visible = false; chopSolids[i].r = 0 })
+  if (typeof story.clock === 'number' && story.clock >= 0 && story.clock < 1) clock = story.clock
+  $('title').querySelector('p')!.textContent = 'The valley is awake, and your garden has been growing.'
+}
+addEventListener('pagehide', save.flush)
+document.addEventListener('visibilitychange', () => { if (document.hidden) save.flush() })
+
 let last = performance.now(), time = 0
 moveCamera(0, 0, true)
-if (import.meta.env.DEV) Object.assign(window, { game: { watchSpeed, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { farm, watchSpeed, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - last) / 1000)
   watchSpeed((now - last) / 1000)

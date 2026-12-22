@@ -28,3 +28,5 @@
 | Engine | Job |
 |---|---|
 | `save` | Keeps progress between visits, one section per system |
+| `crops` | Plots, planting, watering, growth and harvest for any length of time |
+| `inventory` | Counts of things, by name |
