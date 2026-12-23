@@ -2,6 +2,23 @@
 
 The brief for the `character-builder` agent. There are two characters to choose from, a **sister and a brother**. Either can wear any clothes.
 
+## Choosing and naming
+
+A new game opens with one question: who do you want to be?
+
+1. Both stand outside the damaged cottage in the mist, each in their own pose. This is the real game world, not a menu.
+2. Pointing at one, or moving to them with the keys, brings them to life: she straightens her collar and looks away, he waves too hard. The other reacts.
+3. A short line says who they are. Sister: *A gifted mage. Notices everything.* Brother: *Strong as an ox. Notices nothing.*
+4. The player chooses, then names both. Each name box already holds a suggestion, so one press is enough to go on.
+5. The camera settles behind the chosen one, and the game begins without a cut.
+
+- Suggested names: **Wren** for her and **Rowan** for him. The names from the anime are never the suggestion.
+- A name can be 1 to 16 characters in any language. Empty means the suggestion. It is always shown as plain text.
+- Names appear in the goals and messages, and can be changed later at home.
+- The choice and the names are saved. Start over asks again.
+- A save from before this screen keeps all its progress, and is asked once.
+- It works with mouse, keyboard and touch, on a small phone, and with a screen reader.
+
 ## What the references are for
 
 | Take from the picture | Leave out |

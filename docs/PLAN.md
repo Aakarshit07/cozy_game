@@ -35,6 +35,7 @@ In the order suggested today. The order can change.
 | Scope | What it gives |
 |---|---|
 | Two characters | A sister and a brother with expressive faces, new hair and new outfits. Brief in [CHARACTERS.md](CHARACTERS.md) |
+| Choose and name | The opening asks which sibling to play, and lets the player name both |
 | Abilities | Strength and magic as settings that each task reads, so the warrior and the mage do the same work in their own way |
 | Moments engine | Small reactions between characters, as settings: who, where, how often, which expressions and movements. Hearthwood adds the moments themselves |
 | Variants engine | A few small parts mixed by a seed into many trees, rocks and flowers |
