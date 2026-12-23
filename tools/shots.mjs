@@ -112,7 +112,11 @@ const strips = async () => {
 if (which === 'play') {
   await open('')
   await p.evaluate(() => window.game.run(0.5)); await snap('play-1-title')
-  await p.click('#play'); await p.evaluate(() => window.game.run(2)); await snap('play-2-mist')
+  await p.click('#play')
+  await p.evaluate(() => window.game.run(1)); await snap('play-1-who')
+  await p.locator(`#choose input[value=${process.env.WHO ?? 'sister'}]`).check(); await p.fill('#choose [name=name]', ' Kim  KM ')
+  await p.evaluate(() => window.game.run(1)); await snap('play-1-chosen')
+  await p.click('#choose button'); await p.evaluate(() => window.game.run(2)); await snap('play-2-mist')
   console.log(JSON.stringify(await p.evaluate(() => {
     const g = window.game, log = [], key = (t, c) => dispatchEvent(new KeyboardEvent(t, { code: c }))
     const go = (x, z, stop) => { for (let i = 0; i < 1500; i++) { const dx = x - g.player.pos.x, dz = z - g.player.pos.z; if (Math.hypot(dx, dz) < stop) return true; g.cam(Math.atan2(-dx, -dz), 0.2, 9); if (!i) key('keydown', 'KeyW'); g.run(1 / 30) } return false }

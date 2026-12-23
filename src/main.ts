@@ -21,6 +21,7 @@ import { Sound } from './game/audio'
 import { Particles } from './game/particles'
 import { makeDressing } from './game/dressing'
 import { makeFarm } from './game/farm'
+import { POCKET, chosen, makeChoosing } from './game/choosing'
 import { save } from './game/save'
 import { makeSpeed } from './game/speed'
 
@@ -28,6 +29,7 @@ const DAY_SECONDS = 20 * 60
 const WOOD_NEEDED = 4
 const HITS = 3
 const REGION_RADIUS = 88
+const ASLEEP = mist.uR.value
 const WAKE_SECONDS = 9
 const VIEW_HOME = { x: 13.4, z: -23 }
 
@@ -87,7 +89,7 @@ const logGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.8, 10).rotateZ(Math.PI /
 const logMat = lambert({ color: '#c9b48f' })
 
 const input = new Input(canvas)
-let stage: 'title' | 'play' | 'waking' = 'title'
+let stage: 'title' | 'choose' | 'play' | 'waking' = 'title'
 let lit = false, wood = 0, laid = 0
 let clock = 0.4
 let skip = 0
@@ -186,15 +188,33 @@ function wakeValley() {
   for (let i = 0; i < 90; i++) sparks.add(HEARTH.x, hearth.y0 + 2.1, HEARTH.z, { v: [0, 3.4, 0], spread: 2, life: 2.4, size: 0.12, g: 0.6, color: '#ffae4a' })
 }
 
+function region(x: number, z: number, r: number) { mist.uC.value.set(x, z); mist.uR.value = r }
+let choosing: ReturnType<typeof makeChoosing> | null = null
 $('play').onclick = () => {
+  $('title').classList.add('gone')
+  sound.start()
+  if (!choosing) return begin()
+  stage = 'choose'
+  region(POCKET.x, POCKET.z, POCKET.r)
+  $('veil').classList.add('lift')
+  choosing.open()
+  moveCamera(0, 0, true)
+}
+canvas.addEventListener('click', (e) => { if (stage === 'choose') choosing!.pickAt(e.clientX) })
+function chose() {
+  choosing = null
+  region(HEARTH.x, HEARTH.z, ASLEEP)
+  $('veil').classList.replace('lift', 'lift-again')
+  begin()
+  moveCamera(0, 0, true)
+}
+function begin() {
   stage = 'play'
   const tree = chops.find((c) => !c.down)
   if (!lit && wood + laid < WOOD_NEEDED && tree) faceTowards(tree)
   else if (!lit) faceTowards(HEARTH)
   if (!lit) pitch = 0.3
-  $('title').classList.add('gone')
   $('tools').hidden = false
-  sound.start()
   canvas.focus()
 }
 const mute = () => { $('mute').textContent = sound.toggle() ? 'Sound off' : 'Sound on' }
@@ -294,6 +314,9 @@ function moveCamera(dt: number, time: number, snap = false) {
     const narrow = camera.aspect < 0.9
     eye.set(narrow ? 9 : 9.5 + Math.sin(time * 0.1) * 0.6, narrow ? 13 : 10.5, narrow ? 34 : 26)
     aim.set(narrow ? -3.5 : -3, narrow ? 4 : 3.4, narrow ? 3 : 3)
+  } else if (stage === 'choose') {
+    choosing!.frame(camera, eye, aim)
+    ease = calm ? 1 : 1 - Math.exp(-dt * 5)
   } else if (stage === 'waking') {
     const k = Math.min(1, wakeTime / WAKE_SECONDS)
     if (wakeTime < 1.6) {
@@ -425,6 +448,7 @@ function step(dt: number, time: number) {
     }
   }
 
+  choosing?.update(dt, time, camera)
   dressing.allow(stage === 'play' && !player.busy, dt)
   const m = stage === 'play' && !dressing.open && !player.busy ? input.move() : { x: 0, y: 0, amount: 0 }
   dir.set(m.x * Math.cos(yaw) + m.y * Math.sin(yaw), 0, m.y * Math.cos(yaw) - m.x * Math.sin(yaw))
@@ -506,7 +530,7 @@ function step(dt: number, time: number) {
   moveCamera(dt, time)
   mist.uSee.value = stage === 'play' ? camera.position.distanceTo(player.pos) : 0
   grass.update(camera, player.pos)
-  focus.value = camera.position.distanceTo(stage === 'waking' ? hearth.group.position : player.pos)
+  focus.value = camera.position.distanceTo(stage === 'waking' ? hearth.group.position : stage === 'choose' ? tmp.set(POCKET.x, 1, POCKET.z) : player.pos)
   sky.update(clock, wake, stage === 'waking' ? tmp.set(HEARTH.x - 4, 0, HEARTH.z + 14) : stage === 'title' ? tmp.set(0, 0, 0) : player.pos, camera.position)
   const fireNear = lit ? Math.max(0, 1 - Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) / 18) : 0
   pond.update(dt, time, player, wake, sky)
@@ -537,7 +561,7 @@ if (story?.lit === true && !lit) {
   for (const l of hearth.logs.children) l.visible = true
   chops.forEach((_, i) => fellBefore(i))
   if (typeof story.clock === 'number' && story.clock >= 0 && story.clock < 1) clock = story.clock
-  $('title').querySelector('p')!.textContent = 'The valley is awake, and your garden has been growing.'
+  $('title').querySelector('p')!.textContent = `${chosen()?.name ? `Welcome back, ${chosen()!.name}. ` : ''}The valley is awake, and your garden has been growing.`
 }
 else if (story && !lit && Array.isArray(story.down)) {
   chops.forEach((_, i) => { if ((story.down as unknown[])[i] === true) fellBefore(i) })
@@ -552,12 +576,13 @@ if ((lit || wood + laid > 0) && !debug.has('lit')) {
   let sure = false
   again.hidden = false
   again.onclick = () => {
-    if (sure && save.startOver(['wardrobe'])) return location.reload()
-    again.textContent = sure ? 'This browser would not let go of the old story' : 'Forget everything but your clothes?'
+    if (sure && save.startOver()) return location.reload()
+    again.textContent = sure ? 'This browser would not let go of the old story' : 'Forget this story and choose again?'
     sure = true
   }
   again.onblur = () => { sure = false; again.textContent = 'Start over' }
 }
+if (!chosen() && !lit && wood + laid === 0) choosing = makeChoosing(scene, player, $<HTMLFormElement>('choose'), calm, chose)
 addEventListener('pagehide', save.flush)
 document.addEventListener('visibilitychange', () => { if (document.hidden) save.flush() })
 

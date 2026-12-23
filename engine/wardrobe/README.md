@@ -37,6 +37,7 @@ locker.wearAll(locker.random(42, { keep: ['pack'] }))
 
 **Rules** go on either piece and name a slot, a piece or `#tag`.
 - `clashes`: never worn together. The older piece comes off, or is swapped if its slot is required.
+- `look(outfit)` shows any outfit without putting it on, for a second character or a preview.
 - `hides`: the other piece stays on but leaves `look()`, and returns when it can be seen. Choosing a hidden piece takes off whatever hides it.
 - `covers`: free names for areas. Other pieces get them in `covered`, so your drawing can trim what is beneath.
 

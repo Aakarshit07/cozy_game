@@ -180,3 +180,13 @@ test('mistakes in the catalogue are caught at once', () => {
   assert.throws(broken((c) => { delete c.start.top }), /starting outfit/)
   assert.throws(broken((c) => c.palettes.cloth[0].color = '#fff'), /rrggbb/)
 })
+
+test('look can show another outfit without putting it on', () => {
+  const w = make(), before = w.outfit()
+  let changes = 0
+  w.onChange(() => changes++)
+  const other = w.look({ top: { piece: 'gown', dyes: ['red'] } })
+  assert.deepEqual(other.find((l) => l.slot === 'top')?.colors, ['#a04030'])
+  assert.deepEqual(w.outfit(), before)
+  assert.equal(changes, 0)
+})

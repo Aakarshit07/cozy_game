@@ -119,12 +119,13 @@ export function createWardrobe(catalog: Catalog) {
       const p = worn[slot] && pieces.get(worn[slot].piece)!
       return p && inside(worn).find((o) => hides(o, p))?.slot
     },
-    look(): Shown[] {
-      const on = catalog.slots.flatMap((s) => (worn[s.id] ? [pieces.get(worn[s.id].piece)!] : []))
+    look(outfit?: Outfit): Shown[] {
+      const shown = outfit ? check(outfit).outfit : worn
+      const on = catalog.slots.flatMap((s) => (shown[s.id] ? [pieces.get(shown[s.id].piece)!] : []))
       const seen = on.filter((p) => !on.some((o) => hides(o, p)))
       return seen.map((p) => ({
         slot: p.slot, piece: p.id,
-        colors: worn[p.slot].dyes.map((d) => palette(p.slot).find((x) => x.id === d)!.color),
+        colors: shown[p.slot].dyes.map((d) => palette(p.slot).find((x) => x.id === d)!.color),
         covered: [...new Set(seen.flatMap((o) => (o === p ? [] : o.covers ?? [])))],
       }))
     },

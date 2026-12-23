@@ -33,6 +33,10 @@ export class Player {
     this.rig.logs.forEach((l, i) => (l.visible = i < n))
     this.rig.carried.visible = n > 0
   }
+  place(x: number, z: number, yaw: number) {
+    this.pos.set(x, ground(x, z), z)
+    this.heading = this.group.rotation.y = yaw
+  }
   face(x: number, z: number) {
     this.heading = Math.atan2(x - this.pos.x, z - this.pos.z)
   }
