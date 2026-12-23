@@ -1,0 +1,47 @@
+# Agents
+
+Each agent has one job. Its full instructions are in `.claude/agents/`. They all follow the rules and the cycle in [ENGINES.md](ENGINES.md), and take work only from **Now** in [PLAN.md](PLAN.md).
+
+## Who does what
+
+| Agent | One job | Owns | Hands over |
+|---|---|---|---|
+| Lead | Plans, combines everyone's work, releases, and talks with the owner | `src/main.ts`, `engine/save`, `engine/inventory`, the Hearth, the cottage, sound, all documents | A playable version, with the plan and log up to date |
+| `crops-engineer` | Planting, growth, watering, harvest | `engine/crops`, the garden | Tested growing rules, and pictures of every stage |
+| `wardrobe-engineer` | Mix and match clothes | `engine/wardrobe`, `src/game/rig.ts`, the clothes screen | Pieces that work together in every movement |
+| `motion-engineer` | Walking, running, actions | `engine/motion`, `src/game/animate.ts` | Movement shown frame by frame from two sides |
+| `water-engineer` | Lakes, shores, reflections | `engine/water`, the pond | Water checked at every time of day, with its cost |
+| `performance-engineer` | Speed, with no visible loss | `engine/perf`, how the world is drawn | Numbers and pictures from before and after |
+| `debugger` | Proves the cause of a problem | Nothing; works in a copy | The proven cause and a tested fix |
+| `reviewer` | Plays, tries to break, and scores | Nothing; never edits | Scores, must-fix problems and small problems |
+
+## Who we need now: version 5
+
+| Agent | Task | When |
+|---|---|---|
+| Lead | Hearth fire, burning wood, walking up to the flames, the stuck walk, the roof view, the message, the cabbages, removing comments, release | First |
+| `performance-engineer` | 60 frame limit and the speed display | Alongside the lead |
+| `wardrobe-engineer` | Satchel and hooded cloak while running | Alongside the lead |
+| `reviewer` | Check everything once it is combined | After those three |
+| `debugger` | Only if something is wrong and the cause is unclear | If needed |
+
+`crops-engineer`, `motion-engineer` and `water-engineer` rest until their area has a task.
+
+## Who we need later
+
+| Agent | Job | Create it when |
+|---|---|---|
+| `world-engineer` | Scatter, variants and sleeping regions | The scatter engine becomes Now |
+| `weather-engineer` | Wind, rain, wetness, cloud and light, then seasons | The weather engine becomes Now |
+
+## How they work together
+
+1. The lead gives each agent one task, its own copy of the project, and what done means.
+2. The agent follows the cycle: look, build, check, criticise, fix, hand over.
+3. The lead combines the work and tests the whole game.
+4. The reviewer checks it. Must-fix problems go back to the agent that owns the area.
+5. The lead updates the plan and the log, then releases.
+
+- At most three agents build at once, and never two in the same files.
+- An agent runs only when it has a task. If no agent owns an area, the lead does it.
+- Agents never push, release, or add ideas of their own to Now. They suggest them in their report.

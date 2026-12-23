@@ -4,7 +4,7 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-23
 
-- Started the plan and this log. New rule: no comments in the code.
+- Started the plan, this log and the guide to the agents. New rule: no comments in the code.
 - Second review of version 5: one must-fix and four small problems, all in the plan. Not released yet.
 - Movement: a real run, bent elbows and ankles, natural kneeling, the axe on the belt and swung clear of the head.
 - Clothes: true colours on the clothes screen in mist and lamplight, Done always in reach on phones, rounder boots, a hanging scarf.

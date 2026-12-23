@@ -49,3 +49,4 @@ In the order suggested today. The order can change.
 - **Now** holds one thing. **Next** holds two. A new idea goes to **Future** unless the owner says otherwise.
 - When Now is finished, write it in the log, move the first Next up, and choose a new Next from Future.
 - Update this file and the log in the same commit as the work.
+- Who does each part is in [AGENTS.md](AGENTS.md).
