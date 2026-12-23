@@ -34,10 +34,7 @@ In the order suggested today. The order can change.
 
 | Scope | What it gives |
 |---|---|
-| Two characters | A sister and a brother with expressive faces, new hair and new outfits. Brief in [CHARACTERS.md](CHARACTERS.md) |
-| Choose and name | The opening asks which sibling to play, and lets the player name both |
-| Abilities | Strength and magic as settings that each task reads, so the warrior and the mage do the same work in their own way |
-| Moments engine | Small reactions between characters, as settings: who, where, how often, which expressions and movements. Hearthwood adds the moments themselves |
+| Two characters | A sister and a brother. The player chooses one and can name them. Brief in [CHARACTERS.md](CHARACTERS.md) |
 | Variants engine | A few small parts mixed by a seed into many trees, rocks and flowers |
 | World as settings | Positions, counts, colours and light move out of the code |
 | Weather engine | Shared wind, rain, wetness, cloud and light, which every system reads and reacts to |
@@ -53,4 +50,5 @@ In the order suggested today. The order can change.
 - **Now** holds one thing. **Next** holds two. A new idea goes to **Future** unless the owner says otherwise.
 - When Now is finished, write it in the log, move the first Next up, and choose a new Next from Future.
 - Update this file and the log in the same commit as the work.
+- Write the owner's decisions as they were given. Anything added by the lead or an agent is marked as a suggestion until the owner agrees.
 - Who does each part is in [AGENTS.md](AGENTS.md).

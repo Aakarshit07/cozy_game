@@ -45,4 +45,5 @@ Each agent has one job. Its full instructions are in `.claude/agents/`. They all
 
 - At most three agents build at once, and never two in the same files.
 - An agent runs only when it has a task. If no agent owns an area, the lead does it.
+- Nobody turns the owner's words into more than was said. Record them as given, and ask about the rest.
 - Agents never push, release, or add ideas of their own to Now. They suggest them in their report.
