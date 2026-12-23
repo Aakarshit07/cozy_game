@@ -1,6 +1,6 @@
 # Characters
 
-The brief for the `character-builder` agent. There are two characters to choose from, one female and one male. Either can wear any clothes.
+The brief for the `character-builder` agent. There are two characters to choose from, a **sister and a brother**. Either can wear any clothes.
 
 ## What the references are for
 
@@ -41,6 +41,12 @@ Reference: [picture](https://static.wikia.nocookie.net/frieren/images/4/45/Stark
 | Trousers | Loose, charcoal, gathered into the boots |
 | Boots | Tall, dark brown, laced up the front |
 
+## Brother and sister
+
+They are family, and share the cottage. There is no romance between them, ever: not in scenes, words, poses, expressions or items. No blushing at each other, no hand holding, no hearts, no gifts of flowers. When a moment could be read that way, change it or leave it out.
+
+What they have instead is how siblings are: teasing, bickering, sharing chores, knowing each other too well, and always being on the same side.
+
 ## Personality
 
 The characters should give the same feeling as they do in the anime. A player should know who is who from the way they stand, even from behind.
@@ -65,13 +71,14 @@ Made from brows, eyelids, eyes, cheeks and mouth, and blended, never switched.
 
 ### Together
 
-The character the player does not choose lives in the valley too, so the two can react to each other. Small moments, a few seconds each, mostly without words:
+The one the player does not choose lives in the valley too, so the two can react to each other. Small moments, a few seconds each, mostly without words:
 
-- She looks at the flowers, then at him, then at the flowers. He admires the fence. She pouts.
+- She looks at the empty water bucket, then at him, then at the bucket. He admires the fence. She pouts.
 - He sits down with muddy boots. She stares. He slowly looks at his boots.
-- He eats the strawberry she was saving. She turns her back. He brings her another, and she hides a smile.
+- He eats the strawberry she was saving. She puffs her cheeks and turns her back. He offers her a radish instead. It does not help.
 - She tells him off for swinging the axe near the cat. He nods at everything and has understood nothing.
-- It gets cold by the Hearth. She says she is not cold. He believes her. A moment later he notices, and gives her his jacket.
+- He says the roof will hold. A tile slides off. She does not say a word. She does not have to.
+- They race to the gate. He wins and celebrates far too long. She is already inside, eating.
 
 ### Limits
 
