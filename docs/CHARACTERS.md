@@ -87,9 +87,39 @@ The one the player does not choose lives in the valley too, so the two can react
 - Moments are rare enough to stay charming, never repeat back to back, and never interrupt what the player is doing.
 - Write our own moments and words. Do not copy scenes or lines from the anime.
 
+## Abilities
+
+He is a warrior and she is a mage. In this game their gifts are for looking after home, not for fighting.
+
+| Out of 5 | Sister, a mage | Brother, a warrior |
+|---|---|---|
+| Strength | 3 | 5 |
+| Magic | 5 | 0 |
+| Carries | A wooden staff | A large axe |
+
+The numbers are starting points and live in the settings. Each task reads them, so a new character is a new entry and not new code.
+
+| Task | Sister | Brother |
+|---|---|---|
+| Chop a tree | Three swings with a small axe | Two heavy swings |
+| Carry wood | Two logs in her arms | Four logs on his shoulder |
+| Water the garden | A small rain cloud over a whole row | One plant at a time, with the can |
+| Light the Hearth or a lantern | A spark from her staff | Flint and steel, on the second try |
+| Move a heavy stone or beam | Floats it, slowly and gently | Pushes or lifts it |
+| Dark places | Her staff glows | Carries a lantern |
+
+### Rules
+
+- Either one can finish everything alone. They differ in how, never in whether.
+- Neither is the faster choice overall: he is better with wood and stone, she with garden and light.
+- No mana, stamina or levels to manage. Magic is free, and looks soft: small lights, drifting petals, warm sparks.
+- No fighting. If that ever changes, the owner decides it first.
+- It shows in their movement. He is solid and strong, and careless with it. She is precise, and light on her feet.
+- It feeds the comedy. He lifts the beam and hits the lamp. She could float it, but wants him to ask.
+
 ## What the clothes system needs
 
-- Two body shapes. Every existing piece must fit both.
+- Two body shapes: he is taller and broad in the shoulders, she is smaller and slighter. Every existing piece must fit both.
 - New slots: **waist** and **hands**. The strap goes in **bag**.
 - New hair colours: purple and red. Eye colour becomes a choice.
 - A face that can show every expression listed above.
