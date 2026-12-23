@@ -150,7 +150,7 @@ function hit(c: (typeof chops)[number]) {
   sound.treeFall()
 }
 
-function felled(i: number) { chopSolids[i].r = 0; chopSolids[i].slip = true }
+function felled(i: number) { chops[i].stump.visible = true; chopSolids[i].r = 0; chopSolids[i].slip = true }
 
 function dropLogs(c: (typeof chops)[number]) {
   for (let i = 0; i < WOOD_NEEDED / chops.length; i++) {
@@ -453,6 +453,7 @@ function step(dt: number, time: number) {
       const was = c.fall
       c.fall += dt
       const k = Math.min(1, c.fall / 1.05), a = k * k * 1.5
+      c.falling.position.y = 0.42 * Math.min(1, k * 4)
       c.falling.rotation.set(Math.cos(c.away) * a, 0, -Math.sin(c.away) * a)
       if (was < 1.05 && c.fall >= 1.05) dropLogs(c)
       if (c.fall > 1.05) c.falling.scale.setScalar(Math.max(0.001, 0.8 * (1 - (c.fall - 1.05) / 0.5)))

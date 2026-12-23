@@ -370,17 +370,17 @@ export function makeChoppable(x: number, z: number, seed: number) {
   const top = new THREE.Mesh(geo.leaves[0], leafMat()), core = new THREE.Mesh(geo.core, billowMat())
   for (const m of [top, core]) m.material.color.set(tint)
   const stem = new THREE.Mesh(trunk(KINDS[1], seed), lambert({ color: '#ded5c4' }))
-  const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.4, 10).translate(0, 0.15, 0), lambert({ color: '#c9b48f' }))
+  const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.4, 10).translate(0, 0.15, 0), lambert({ color: '#ded5c4' }))
   stem.material.userData.seeThrough = true
-  for (const m of [top, core, stem]) m.material.emissive.set('#d9c98e').multiplyScalar(0.62)
+  for (const m of [top, core, stem, stump]) m.material.emissive.set('#d9c98e').multiplyScalar(0.62)
   falling.add(top, core, stem)
-  falling.position.y = 0.12
+  stump.visible = false
   falling.scale.setScalar(0.8)
   group.add(falling, stump)
   group.traverse((o) => { o.receiveShadow = true; o.castShadow = o !== top })
   group.position.set(x, height(x, z), z)
-  return { group, falling, x, z, hits: 0, down: false, fall: 0, shake: 0, away: 0,
-    pale(k: number) { for (const m of [top, core, stem]) m.material.emissiveIntensity = k },
+  return { group, falling, stump, x, z, hits: 0, down: false, fall: 0, shake: 0, away: 0,
+    pale(k: number) { for (const m of [top, core, stem, stump]) m.material.emissiveIntensity = k },
   }
 }
 export type Choppable = ReturnType<typeof makeChoppable>
