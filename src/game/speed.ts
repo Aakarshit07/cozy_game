@@ -47,7 +47,7 @@ async function findSlow(renderer: THREE.WebGLRenderer, draw: () => void, trials:
   const lines: string[] = [], all = await time()
   lines.push(`Everything: ${all.total.toFixed(1)} ms, of which the processor: ${all.asked.toFixed(1)} ms`)
   for (const [i, t] of trials.entries()) {
-    told(`Testing ${i + 1} of ${trials.length}`)
+    told(`Paused, testing ${i + 1} of ${trials.length}`)
     t.off()
     try { lines.push(`${t.name}: ${(await time()).total.toFixed(1)} ms`) } finally { t.on() }
   }
@@ -57,7 +57,7 @@ async function findSlow(renderer: THREE.WebGLRenderer, draw: () => void, trials:
 
 export function makeSpeed(renderer: THREE.WebGLRenderer, button: HTMLElement, detail: () => Detail, draw: () => void, trials: Trial[]) {
   const meter = createMeter()
-  let shown = false, waited = 0, panel: HTMLElement | undefined, values: HTMLElement[] = [], copy: HTMLButtonElement, find: HTMLButtonElement, testing = false, found: string[] = [], byHand: HTMLTextAreaElement
+  let measured = '', shown = false, waited = 0, panel: HTMLElement | undefined, values: HTMLElement[] = [], copy: HTMLButtonElement, find: HTMLButtonElement, testing = false, found: string[] = [], byHand: HTMLTextAreaElement
 
   const read = () => {
     const now = meter.read(), d = detail()
@@ -73,7 +73,7 @@ export function makeSpeed(renderer: THREE.WebGLRenderer, button: HTMLElement, de
     ...read().map((text, i) => `${NAMES[i]}: ${text}`),
     `Screen size: ${innerWidth} x ${innerHeight}, ${+devicePixelRatio.toFixed(2)} pixel density`,
     `Graphics card: ${cardName(renderer)}`,
-    ...(found.length ? ['', 'Time for one picture', ...found] : []),
+    ...(found.length ? ['', 'Time for one picture', `Measured at detail ${measured}`, ...found] : []),
   ].join('\n')
 
   function build() {
@@ -88,13 +88,16 @@ export function makeSpeed(renderer: THREE.WebGLRenderer, button: HTMLElement, de
     find = Object.assign(document.createElement('button'), { textContent: 'Find the slow part' })
     find.onclick = async () => {
       if (testing) return
-      testing = true
-      find.textContent = 'Testing'
+      testing = copy.disabled = true
+      const d = detail()
+      measured = `${d.name}, ${d.step} of ${d.steps}`
+      find.textContent = 'Testing, the game will pause'
       try {
         found = await findSlow(renderer, draw, trials, (text) => { find.textContent = text })
         find.textContent = 'Done, now press Copy'
       } finally {
-        testing = false
+        testing = copy.disabled = false
+        dispatchEvent(new Event('resize'))
         meter.clear()
       }
     }

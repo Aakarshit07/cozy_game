@@ -23,6 +23,8 @@ function measure(rig: Rig): Leg {
   return { thigh: -rig.shins[0].position.y, shin: sole - foot.position.y, heel: ok ? -box.min.z : 0.09, toe: (ok ? box.max.z : 0.18) * 0.75, ankle: sole }
 }
 
+const KNEES = { gap: 0.03, turn: 1 }
+
 export class Animator {
   readonly actions = new Actions(LOWER)
   interest: Spot | null = null
@@ -108,8 +110,14 @@ export class Animator {
       const n = Math.sin(f.yaw), k = Math.cos(f.yaw), turn = f.yaw - b.yaw, dx = f.x - b.x, dz = f.z - b.z
       const rise = clamp((ground(f.x + n * 0.12, f.z + k * 0.12) - ground(f.x - n * 0.09, f.z - k * 0.09)) / 0.21, -0.4, 0.4)
       const at = this.at.set(dx * c - dz * s, f.y + f.lift - b.y, dx * s + dz * c).applyMatrix4(this.back).sub(rig.legs[i].position)
-      const along = this.along.set(Math.sin(turn), rise, Math.cos(turn)).normalize().transformDirection(this.back)
-      const pose = solveLeg({ at: at.toArray() as V3, along: along.toArray() as V3, pitch: on(i ? 'heelR' : 'heelL', f.pitch), roll: f.roll }, this.leg)
+      const sole = at.toArray() as V3, pitch = on(i ? 'heelR' : 'heelL', f.pitch), side = i ? 1 : -1
+      const solve = (out: number) => solveLeg({ at: sole, along: this.along.set(Math.sin(turn + side * out), rise, Math.cos(turn + side * out)).normalize().transformDirection(this.back).toArray() as V3, pitch, roll: f.roll }, this.leg)
+      const apart = (p: ReturnType<typeof solveLeg>) => side * (rig.legs[i].position.x + 2 * this.leg.thigh * (p.hip[2] * p.hip[3] - p.hip[0] * p.hip[1])) - KNEES.gap
+      let pose = solve(0)
+      if (apart(pose) < 0) {
+        let least = 0, most = KNEES.turn
+        for (let n = 0; n < 6; n++) { const m = (least + most) / 2; pose = solve(m); if (apart(pose) < 0) least = m; else most = m }
+      }
       rig.legs[i].quaternion.set(...pose.hip)
       rig.shins[i].rotation.x = pose.knee
       rig.feet[i].rotation.x = pose.ankle

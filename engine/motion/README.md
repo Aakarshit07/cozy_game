@@ -48,3 +48,16 @@ Channel names are yours. A new action fades in over the old one.
 
 ## Small tools
 `Spring` (exact, for cloth, lean and glances), `ease` and `travel` (a value or a distance under easing), `twoBone`, `wrap`, `smooth`.
+
+## Sharp turns
+
+A person who turns quickly lifts the feet and steps round. `Walker` does the same, and planted feet never slide. The settings are in `STEPS`; pass your own as the fourth argument for a different body.
+
+| Setting | Meaning |
+|---|---|
+| `gap`, `wide` | How far each foot stays from the middle, as a share of `width`, going straight and turning hard |
+| `skew` | The most a foot in the air may point away from the body, in radians |
+| `restep` | A planted foot turned further than this is lifted |
+| `short`, `reach` | How far ahead a turning step lands, and how far it may stray, as a share of leg length |
+| `calm`, `sharp` | Turning speeds, in radians a second, where the change begins and is complete |
+| `low` | How much of the usual lift a step gets when it does not start behind the body |

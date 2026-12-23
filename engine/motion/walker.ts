@@ -9,8 +9,21 @@ export type Foot = {
   s: number
   rest: number
 }
-type Trip = { x: number; z: number; yaw: number; from: number; quick: boolean }
+type Trip = { x: number; z: number; yaw: number; from: number; quick: boolean; high: number }
 export type Where = { x: number; z: number; yaw: number }
+
+export const STEPS = {
+  gap: 0.3,
+  wide: 0.7,
+  skew: 0.55,
+  restep: 1.15,
+  short: 0.3,
+  reach: 0.62,
+  calm: 1.5,
+  sharp: 6,
+  low: 0.3,
+}
+export type Steps = typeof STEPS
 
 export class Walker {
   phase = 0
@@ -24,11 +37,14 @@ export class Walker {
   private turning = 0
   private leg: Leg
   private width: number
+  private steps: Steps
+  private bend = 0
   private ground: (x: number, z: number) => number
 
-  constructor(leg: Leg, width: number, ground: (x: number, z: number) => number) {
+  constructor(leg: Leg, width: number, ground: (x: number, z: number) => number, steps: Partial<Steps> = {}) {
+    this.steps = { ...STEPS, ...steps }
     this.leg = leg; this.width = width; this.ground = ground
-    const foot = (): Foot => ({ x: 0, y: 0, z: 0, yaw: 0, planted: true, lift: 0, pitch: 0, roll: 1, s: 0.4, rest: 0 }), trip = (): Trip => ({ x: 0, z: 0, yaw: 0, from: 0.5, quick: false })
+    const foot = (): Foot => ({ x: 0, y: 0, z: 0, yaw: 0, planted: true, lift: 0, pitch: 0, roll: 1, s: 0.4, rest: 0 }), trip = (): Trip => ({ x: 0, z: 0, yaw: 0, from: 0.5, quick: false, high: 1 })
     this.feet = [foot(), foot()]
     this.trips = [trip(), trip()]
   }
@@ -59,6 +75,7 @@ export class Walker {
     this.last = { ...b }
     this.speed = ease(this.speed, went / dt, 40, dt)
     this.turning = ease(this.turning, wrap(b.yaw - was.yaw) / dt, 20, dt)
+    this.bend = smooth(this.steps.calm, this.steps.sharp, Math.abs(this.turning))
     const pace = Math.sqrt(9.81 * L), st = stride(this.speed, this.leg), start = !this.moving
     this.moving = this.speed > pace * (this.moving ? 0.13 : 0.17)
     this.pace = ease(this.pace, this.moving ? this.speed : 0, 9, dt)
@@ -79,11 +96,13 @@ export class Walker {
         let go = false, quick = false
         if (this.moving) {
           go = at >= st.ground && at < 0.97
-          if (!go && (skew > 1.15 || off > L * 0.8) && other.planted) go = quick = true
-          if (!go && (this.across(i, f, b) > 0 || (skew > 1.15 && Math.abs(this.turning) > 2))) go = quick = true
+          if (!go && (skew > this.steps.restep || off > L * 0.8) && other.planted) go = quick = true
+          if (!go && (this.across(i, f, b) > 0 || (skew > this.steps.restep && this.bend > 0))) go = quick = true
         } else if (other.planted) go = quick = Math.hypot(f.x - home.x, f.z - home.z) > L * 0.13 || skew > 0.5
         if (go) {
-          Object.assign(t, { x: f.x, z: f.z, yaw: f.yaw, from: Math.max(at, 0.01), quick })
+          const behind = -(f.x - b.x) * Math.sin(b.yaw) - (f.z - b.z) * Math.cos(b.yaw), usual = (st.length * st.ground) / 2 - stance(this.leg, st.run)
+          const high = this.moving ? lerp(this.steps.low, 1, clamp(behind / (usual * 0.7))) : 1
+          Object.assign(t, { x: f.x, z: f.z, yaw: f.yaw, from: Math.max(at, 0.01), quick, high })
           f.planted = false
           f.s = 0
         } else if (this.moving) f.s = clamp(at / st.ground)
@@ -97,7 +116,7 @@ export class Walker {
         if (this.moving) {
           const time = t.quick ? left * 0.18 : (left * (1 - t.from) * st.length) / Math.max(this.speed, 0.1)
           const yaw = b.yaw + clamp(this.turning * time * 0.5, -0.6, 0.6), n = Math.sin(yaw), c = Math.cos(yaw)
-          const way = went > 1e-6 ? this.speed / went : 0, ahead = ((st.length * st.ground) / 2 + stance(this.leg, st.run)) * (t.quick ? 0.35 : 1), w = this.width * lerp(0.75, 0.42, st.run) * (i ? 1 : -1)
+          const way = went > 1e-6 ? this.speed / went : 0, ahead = ((st.length * st.ground) / 2 + stance(this.leg, st.run)) * (t.quick ? this.steps.short : lerp(1, this.steps.short, this.bend)), w = this.width * lerp(0.75, 0.42, st.run) * (i ? 1 : -1)
           to = { x: b.x + dx * way * time + n * ahead + c * w, z: b.z + dz * way * time + c * ahead - n * w, yaw: yaw + (i ? 0.07 : -0.07) }
         }
         if (f.s >= 1) {
@@ -111,8 +130,8 @@ export class Walker {
           f.x = lerp(t.x, to.x, a)
           f.z = lerp(t.z, to.z, a)
           f.yaw = t.yaw + wrap(to.yaw - t.yaw) * smooth(0, 0.85, f.s)
-          f.lift = p.lift * (this.moving ? clamp(0.35 + st.walk) : 0.7)
-          f.pitch = p.pitch * (this.moving ? st.walk : 0.3)
+          f.lift = p.lift * t.high * (this.moving ? clamp(0.35 + st.walk) : 0.7)
+          f.pitch = p.pitch * lerp(t.high, 1, smooth(0.6, 1, f.s)) * (this.moving ? st.walk : 0.3)
           f.roll = 1 - Math.sin(Math.PI * f.s) * 0.55
         }
       }
@@ -125,7 +144,7 @@ export class Walker {
     }
   }
   private across(i: number, f: Foot, b: Where) {
-    return this.width * 0.3 - ((f.x - b.x) * Math.cos(b.yaw) - (f.z - b.z) * Math.sin(b.yaw)) * (i ? 1 : -1)
+    return this.width * lerp(this.steps.gap, this.steps.wide, this.bend) - ((f.x - b.x) * Math.cos(b.yaw) - (f.z - b.z) * Math.sin(b.yaw)) * (i ? 1 : -1)
   }
   private uncross(i: number, f: Foot, t: Trip, b: Where) {
     const s = i ? 1 : -1, x = Math.cos(b.yaw) * s, z = -Math.sin(b.yaw) * s, short = this.across(i, f, b)
@@ -133,7 +152,13 @@ export class Walker {
       f.x += x * short; f.z += z * short
       t.x += x * short; t.z += z * short
     }
-    const skew = wrap(f.yaw - b.yaw), over = skew - clamp(skew, -0.9, 0.9)
+    const dx = f.x - b.x, dz = f.z - b.z, far = Math.hypot(dx, dz), most = (this.leg.thigh + this.leg.shin) * lerp(1.6, this.steps.reach, this.bend)
+    if (far > most) {
+      const k = most / far - 1
+      f.x += dx * k; f.z += dz * k
+      t.x += dx * k; t.z += dz * k
+    }
+    const skew = wrap(f.yaw - b.yaw), over = skew - clamp(skew, -this.steps.skew, this.steps.skew)
     f.yaw -= over
     t.yaw -= over
   }

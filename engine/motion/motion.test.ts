@@ -106,7 +106,7 @@ test('legs never cross, however fast the direction flips', () => {
       b.z += Math.cos((yaw + b.yaw) / 2) * d
       w.update(dt, b)
       const side = w.feet.map((f) => (f.x - b.x) * Math.cos(b.yaw) - (f.z - b.z) * Math.sin(b.yaw))
-      assert.ok(side[1] - side[0] > 0, `crossed at ${t.toFixed(2)} s, ${rate} a second, flip ${every}, pace ${pace}`)
+      assert.ok(side[1] - side[0] > 0.04, `too close at ${t.toFixed(2)} s, ${rate} a second, flip ${every}, pace ${pace}`)
       w.feet.forEach((f, i) => { if (f.planted && was[i].planted) assert.deepEqual([f.x, f.z], [was[i].x, was[i].z]) })
       was = w.feet.map((f) => ({ ...f }))
     }

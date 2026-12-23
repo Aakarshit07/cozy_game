@@ -4,6 +4,12 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-23
 
+- **Version 5.1 released:** fixes from the owner's first play of version 5.
+- Turning: the head and shoulders lead, the feet step round and the character slows a little. Feet and knees no longer cross in rapid turns.
+- Ducks are one smooth surface, made by `src/world/blob.ts` from a short list of parts.
+- Changing the detail level no longer rebuilds the water shader. Shadows, the painted look and low-detail edges are lighter, with no clear gain measured here.
+- The Speed panel has "Find the slow part", which times the picture without trees, grass, lake, shadows and effects.
+- Fourth review: running turns still overlapped, one step kicked too high, the finder could be disturbed. All fixed.
 - **Version 5 released:** garden, clothes, lake, movement, saved progress and speed work, with everything below.
 - Hearth: a new fire with sparks and smoke, charred logs on hot coals, steps you can climb, and wood laid and lit at the bowl. The stroll home works from every side.
 - Drawing is limited to 60 frames a second, and a speed display shows and copies the numbers.

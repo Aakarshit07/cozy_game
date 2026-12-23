@@ -2,7 +2,7 @@
 
 One thing now, two things next, everything else waits. Finished work moves to [LOG.md](LOG.md).
 
-**Status:** version 5 is released. Waiting for the owner to play it, and for speed numbers from a real computer. New work begins when the owner says start.
+**Status:** version 5.1 is released. On the owner's computer (Intel Iris Xe) version 5 ran at 23 to 57 frames a second, and low detail was hardly faster near the pond. Waiting for the result of "Find the slow part" from that computer before more speed work. New work begins when the owner says start.
 
 ## Now
 

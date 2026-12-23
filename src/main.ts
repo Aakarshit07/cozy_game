@@ -365,7 +365,7 @@ function setDetail() {
   $('detail').textContent = low ? 'Detail low' : 'Detail high'
   resize()
 }
-$('detail').onclick = () => { governor.choose(governor.level >= LOW ? 0 : LOW); setDetail() }
+$('detail').onclick = () => { if (speed.testing) return; governor.choose(governor.level >= LOW ? 0 : LOW); setDetail() }
 const speed = makeSpeed(renderer, $('speeds'), () => ({ name: governor.level >= LOW ? 'low' : 'high', step: governor.level + 1, steps: LEVELS.length }), draw, [
   { name: 'Without the lake reflection', off: () => { without.mirror = true }, on: () => { without.mirror = false } },
   { name: 'Without moving shadows', off: () => { without.shadows = true }, on: () => { without.shadows = false } },
@@ -391,7 +391,7 @@ function resize(part = 1) {
   sparks.resize(px)
   dust.resize(px)
 }
-addEventListener('resize', () => resize())
+addEventListener('resize', () => { if (!speed.testing) resize() })
 
 const dir = new THREE.Vector3()
 let edgeTold = 0

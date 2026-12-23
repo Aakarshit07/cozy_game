@@ -119,12 +119,12 @@ const both = (l: Lump): Lump[] => [-1, 1].map((s) => ({ ...l, from: [l.from[0] *
 const MOTHER: Lump[] = [
   { from: [0, 0.07, -0.02], size: [0.15, 0.115, 0.25], color: '#f4e8d4', under: '#cdb795' },
   { from: [0, 0.1, 0.13], size: [0.112, 0.105, 0.115], melt: 0.1, color: '#f8efe0', under: '#dccaab' },
-  { from: [0, 0.1, -0.19], to: [0, 0.185, -0.345], size: 0.075, end: 0.016, melt: 0.09, color: '#f0e2ca', under: '#c9b18c' },
+  { from: [0, 0.1, -0.19], to: [0, 0.2, -0.36], size: 0.075, end: 0.012, melt: 0.09, color: '#f0e2ca', under: '#c9b18c' },
   { from: [0, 0.13, 0.165], to: [0, 0.25, 0.212], size: 0.078, end: 0.05, melt: 0.1, color: '#f8efe0', under: '#e2d2b6' },
   { from: [0, 0.25, 0.212], to: [0, 0.335, 0.215], size: 0.05, end: 0.052, melt: 0.06, color: '#f8efe0', under: '#e2d2b6' },
   { from: [0, 0.362, 0.236], size: [0.066, 0.066, 0.08], melt: 0.07, color: '#fbf4e8', under: '#e8dac2' },
-  ...both({ from: [0.128, 0.118, -0.06], size: [0.034, 0.066, 0.17], tilt: 0.2, turn: 0.13, melt: 0.022, color: '#e6d3b3', under: '#b99c76' }),
-  ...both({ from: [0.098, 0.158, -0.215], size: [0.02, 0.026, 0.085], tilt: 0.36, turn: 0.3, melt: 0.03, color: '#c4a981', under: '#a88a62' }),
+  ...both({ from: [0.128, 0.118, -0.06], size: [0.036, 0.066, 0.17], tilt: 0.2, turn: 0.13, melt: 0.03, color: '#e6d3b3', under: '#b99c76' }),
+  ...both({ from: [0.098, 0.158, -0.215], size: [0.03, 0.026, 0.088], tilt: 0.3, turn: 0.3, melt: 0.05, color: '#c4a981', under: '#a88a62' }),
 ]
 const DUCKLING: Lump[] = [
   { from: [0, 0.09, -0.01], size: [0.155, 0.125, 0.215], color: '#ffd976', under: '#e2aa4c' },
@@ -152,7 +152,7 @@ function duck(body: Lump[], cell: number, f: Face) {
 
 export function makeDucks(ring: (x: number, z: number, strength: number) => void) {
   const group = new THREE.Group(), coat = plain({ vertexColors: true })
-  const big = duck(MOTHER, 0.019, { eye: [0.056, 0.38, 0.274], r: 0.0115, bill: [0, 0.35, 0.33], wide: 0.044 }), small = duck(DUCKLING, 0.026, { eye: [0.078, 0.342, 0.226], r: 0.0145, bill: [0, 0.3, 0.282], wide: 0.05 })
+  const big = duck(MOTHER, 0.014, { eye: [0.056, 0.38, 0.274], r: 0.0115, bill: [0, 0.35, 0.33], wide: 0.044 }), small = duck(DUCKLING, 0.026, { eye: [0.078, 0.342, 0.226], r: 0.0145, bill: [0, 0.3, 0.282], wide: 0.05 })
   const ducks = [0, 1, 2, 3].map((i) => {
     const m = new THREE.Mesh(i ? small : big, coat)
     m.scale.setScalar(i ? 0.7 : 1.35)
