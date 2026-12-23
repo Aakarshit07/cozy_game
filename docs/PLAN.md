@@ -4,6 +4,10 @@ One thing now, two things next, everything else waits. Finished work moves to [L
 
 **Status:** version 5.5 is released. Low detail now runs at 60 frames a second on the owner's Windows laptop, high detail at 33 to 36. Waiting for the owner's answer: make high detail faster next? Waiting for the owner's answer: should the automatic quality keep the good picture when a browser limits the game to 30 frames a second? New work begins when the owner says start.
 
+## Agreed on 2026-12-24
+
+One thing at a time. The mesh check is done. Guides worth reading when a task needs them, never installed: [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) and [claude-code-game-studios](https://github.com/donchitos/claude-code-game-studios).
+
 ## Now
 
 ### Project documents

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { dropEmpty } from '../../engine/perf/trim.three.ts'
 import { lambert, misty } from './mist'
 import { COTTAGE, fromYard, height, rng } from './terrain'
 import { BLOCK, Bits, box, mesh, pick } from './bits'
@@ -108,7 +109,7 @@ export function makeYard(lampGlass: THREE.Material) {
   pot(2.35, 2.9, 0.85, '#ecd08a')
   pot(3.35, 2.75, 1.05, '#b9aecf')
   const barrel = new THREE.Group()
-  barrel.add(mesh(new THREE.LatheGeometry([[0, 0], [0.27, 0], [0.34, 0.42], [0.27, 0.86], [0.24, 0.86], [0.22, 0.78], [0, 0.78]].map(([a, b]) => new THREE.Vector2(a, b)), 18), wood))
+  barrel.add(mesh(dropEmpty(new THREE.LatheGeometry([[0, 0], [0.27, 0], [0.34, 0.42], [0.27, 0.86], [0.24, 0.86], [0.22, 0.78], [0, 0.78]].map(([a, b]) => new THREE.Vector2(a, b)), 18)), wood))
   for (const [ry, rr] of [[0.14, 0.3], [0.42, 0.345], [0.72, 0.305]]) barrel.add(mesh(new THREE.TorusGeometry(rr, 0.018, 6, 22).rotateX(Math.PI / 2), iron, 0, ry, 0))
   barrel.position.set(-3.62, 0, 2.85)
   g.add(barrel)

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { solidCorners } from '../../engine/perf/index.ts'
 import { basin, blobShore, keepAshore } from '../../engine/water/index.ts'
 import { misty } from './mist'
 
@@ -152,6 +153,7 @@ export function makeTerrain() {
   whole.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
   whole.setIndex(idx)
   whole.computeVertexNormals()
+  const land = solidCorners(pos, idx)
   const turf = new THREE.MeshLambertMaterial({ vertexColors: true })
   turf.userData.paint = `
     float green = smoothstep(.0,.12,diffuseColor.g-diffuseColor.r*.92);
@@ -168,10 +170,10 @@ export function makeTerrain() {
     }`
   const ground = new THREE.Group(), material = misty(turf), TILE = 48, tiles = new Map<string, number[]>(), at = new THREE.Vector3()
   const cell = (v: number) => THREE.MathUtils.clamp(Math.round(v / TILE), -2, 2)
-  for (let k = 0; k < idx.length; k += 3) {
-    const mean = (axis: number) => (pos[idx[k] * 3 + axis] + pos[idx[k + 1] * 3 + axis] + pos[idx[k + 2] * 3 + axis]) / 3
+  for (let k = 0; k < land.length; k += 3) {
+    const mean = (axis: number) => (pos[land[k] * 3 + axis] + pos[land[k + 1] * 3 + axis] + pos[land[k + 2] * 3 + axis]) / 3
     const key = `${cell(mean(0) - PLAY.x)},${cell(mean(2) - PLAY.z)}`, own = tiles.get(key) ?? tiles.set(key, []).get(key)!
-    own.push(idx[k], idx[k + 1], idx[k + 2])
+    own.push(land[k], land[k + 1], land[k + 2])
   }
   for (const own of tiles.values()) {
     const bounds = new THREE.Box3()

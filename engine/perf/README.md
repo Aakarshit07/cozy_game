@@ -70,6 +70,10 @@ renderer.setAnimationLoop((now) => {
   screen's own beats, so it neither drifts nor trips over a shaky timer. Screens up to 66 Hz always draw. On 75 and
   90 Hz the average is 60, but some frames stay up twice as long as others.
 
+- **inspectShape** counts what is wrong in one mesh: triangles with no surface, missing numbers, corners with no light
+  direction, and connected pieces that face inwards. Soft lighting bent over part of a piece is not a fault.
+  `dropEmpty(geometry)` in `trim.three.ts` removes the triangles with no surface.
+
 ## Also here
 
 `createGrid` (what is near a point), `createPool` (a fixed number of reused things), `createBudget` (long work a few

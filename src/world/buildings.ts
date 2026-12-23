@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { dropEmpty } from '../../engine/perf/trim.three.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { lambert, misty } from './mist'
 import { BLOCK, Bits, box, mesh, pick } from './bits'
@@ -102,7 +103,7 @@ export function makeHearth(x: number, z: number) {
   shard.userData.moves = true
 
   const bowl = new THREE.LatheGeometry([[0, 0], [0.42, 0], [0.34, 0.35], [0.5, 0.62], [1.02, 1.02], [1.06, 1.16], [0.92, 1.12], [0.5, 0.84], [0, 0.8]].map(([a, b]) => new THREE.Vector2(a, b)), 32)
-  g.add(mesh(bowl, basin, 0, 0.98 - HEARTH_PLAN.sunk, 0))
+  g.add(mesh(dropEmpty(bowl), basin, 0, 0.98 - HEARTH_PLAN.sunk, 0))
   const fire = makeFire(HEARTH_FIRE)
   fire.group.position.y = -HEARTH_PLAN.sunk
   g.add(fire.group)

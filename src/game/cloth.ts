@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { dropEmpty } from '../../engine/perf/trim.three.ts'
 import { misty } from '../world/mist'
 
 export type Finish = { weave?: number; fuzz?: number; move?: 'cape' | 'tail' | 'skirt'; layer?: number; sway?: (p: THREE.Vector3) => number }
@@ -112,7 +113,7 @@ export class Bolt {
     out.setAttribute('color', new THREE.BufferAttribute(col, 3))
     out.setAttribute('aCloth', new THREE.BufferAttribute(cloth, 4))
     out.setIndex(idx)
-    return out
+    return dropEmpty(out)
   }
 }
 

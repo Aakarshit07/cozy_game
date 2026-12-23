@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { solidCorners } from '../../engine/perf/index.ts'
 import { lambert, misty, plain, softLeaf } from './mist'
 import { COTTAGE, fromYard, height, rng } from './terrain'
 
@@ -68,7 +69,7 @@ class Sculpt {
       p.setXYZ(i, v.x, v.y, v.z)
     }
     if (smooth) g.computeVertexNormals()
-    const idx = g.index ? Array.from(g.index.array) : c.map((_, i) => i)
+    const idx = solidCorners(p.array, g.index?.array ?? c.map((_, i) => i))
     for (const i of idx) this.vertex(v.fromBufferAttribute(p, i), n.fromBufferAttribute(g.attributes.normal, i), c[i])
   }
   ball(at: Vec, r: Vec, color: string, top = color, seg = 14) {

@@ -136,3 +136,4 @@ export function eachTile(cx: number, cz: number, radius: number, tile: number, v
 
 export { createPacer, type Pacer } from './pace.ts'
 export { createMeter, type Meter, type Reading } from './meter.ts'
+export { inspectShape, solidCorners, type Shape, type ShapeReport } from './shape.ts'

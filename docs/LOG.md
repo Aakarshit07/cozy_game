@@ -2,6 +2,12 @@
 
 What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pictures of each version are listed in [VERSIONS.md](VERSIONS.md).
 
+## 2026-12-24
+
+- **Mesh check.** `npm run meshes` looks at every mesh in the game and every piece of clothing for empty, broken, unlit and inside out triangles. First run: 371 meshes, 804 empty triangles, 12 corners with no light direction, nothing broken or inside out. All removed at the source. Old and new pictures match, so there is no new version. No speed gain expected.
+- The tree crowns that looked suspicious in an earlier count are sound: neighbouring leaf balls share soft lighting on purpose.
+- Four ideas from two public guides are now in our own rules: mark each request built, missing, broken or not checked; measure speed three times; compare looks in motion; try 200 seeds.
+
 ## 2026-12-23
 
 - **Version 5.5 measured on the owner's Windows laptop, six tests.** High detail: 33 to 42 frames a second, 26 to 34 ms a picture (version 5.4: 33 to 36, 30 to 34 ms). Low detail: 59 to 60, 12 to 18 ms. A small gain, clearest in the lightest view.

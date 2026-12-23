@@ -20,10 +20,13 @@
 ## The cycle
 1. **Look**: read the code involved, and capture or measure how it is now.
 2. **Build** the smallest complete version, with tests.
-3. **Check**: `npm test`, `npx tsc --noEmit`, `play`, and pictures of every state you changed. Look at the pictures.
+3. **Check**: `npm test`, `npx tsc --noEmit`, `play`, and pictures of every state you changed. Look at the pictures. After changing any shape, also run `npm run meshes` with the dev server on port 5199: no empty, broken, unlit or inside out triangles.
+   - **Looks in motion:** compare a still, a slow turn of the camera and a busy moment, at the same place and time of day. Flicker shows only in motion.
+   - **Speed:** measure at least three times each way. A gain smaller than the difference between runs does not count.
+   - **Anything made from a seed:** try 200 seeds. Every one gives a valid result, and the same seed always gives the same result.
 4. **Criticise** your own work as the reviewer would, and list what is wrong.
 5. **Fix**, and go back to 3. Stop when nothing on the list matters to a player, after four rounds at most.
-6. **Hand over**: commit in your own copy and report. Whoever combines the work updates `docs/PLAN.md` and `docs/LOG.md`. The reviewer then tests it, and what it finds comes back to step 5.
+6. **Hand over**: commit in your own copy and report. List each thing that was asked for as built, missing, broken or not checked. Whoever combines the work updates `docs/PLAN.md` and `docs/LOG.md`. The reviewer then tests it, and what it finds comes back to step 5.
 
 ## Engines
 | Engine | Job |

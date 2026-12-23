@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { dropEmpty } from '../../engine/perf/trim.three.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FLOAT_GLSL, bakeLake } from '../../engine/water/index.ts'
 import { createWater, reflects } from '../../engine/water/water.three.ts'
@@ -44,7 +45,7 @@ function ribbon(len: number, wide: number, lean0: number, lean: number, turn: nu
 }
 
 function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, at: { x: number; y: number; z: number; s: number; turn?: number; tilt?: number; color?: string }[], r: () => number) {
-  const m = new THREE.InstancedMesh(geo, mat, at.length)
+  const m = new THREE.InstancedMesh(dropEmpty(geo), mat, at.length)
   at.forEach((p, i) => {
     dummy.position.set(p.x, p.y, p.z)
     dummy.rotation.set((r() - 0.5) * (p.tilt ?? 0), p.turn ?? r() * 6.283, (r() - 0.5) * (p.tilt ?? 0))
@@ -155,7 +156,7 @@ function makeSmallLife(r: () => number, ring: (x: number, z: number, s: number) 
     tinted(new THREE.SphereGeometry(0.018, 6, 5).translate(0, 0, 0.045), () => new THREE.Color('#2d6470')),
     ...[1, -1].flatMap((s) => [wing(s, 0.025), wing(s, -0.02)]),
   ])
-  const flies = new THREE.InstancedMesh(fly, leafy('transformed.y += abs(position.x)*sin(uTime*70.+position.z*40.)*.5;', 'dragonfly'), 5)
+  const flies = new THREE.InstancedMesh(dropEmpty(fly), leafy('transformed.y += abs(position.x)*sin(uTime*70.+position.z*40.)*.5;', 'dragonfly'), 5)
   const inside = (gap: number) => { for (;;) { const a = r() * 6.283, d = Math.sqrt(r()) * 9, x = POND.x + Math.cos(a) * d, z = POND.z + Math.sin(a) * d; if (shoreDistance(x, z) < gap) return { x, z } } }
   const darts = Array.from({ length: 5 }, (_, i) => {
     const p = inside(-0.5), at = new THREE.Vector3(p.x, WATER_Y + 0.7, p.z)
@@ -163,7 +164,7 @@ function makeSmallLife(r: () => number, ring: (x: number, z: number, s: number) 
     return { at, to: at.clone(), wait: r() * 3, turn: r() * 6, dip: false }
   })
 
-  const petals = new THREE.InstancedMesh(ribbon(0.13, 0.045, 1.35, 0.3, 0, '#fff4ee', '#f8c2cc', 0.2).translate(0, 0, -0.06), leafy('', 'petal'), 12)
+  const petals = new THREE.InstancedMesh(dropEmpty(ribbon(0.13, 0.045, 1.35, 0.3, 0, '#fff4ee', '#f8c2cc', 0.2).translate(0, 0, -0.06)), leafy('', 'petal'), 12)
   const drops = Array.from({ length: 12 }, (_, i) => ({ x: 0, z: 0, age: -i * 2.1, spin: r() * 6, landed: false }))
   const FALL = 5, REST = 20
   for (const m of [flies, petals]) m.frustumCulled = false
