@@ -21,6 +21,7 @@ export const VIEWS = {
   pour: [0.42, [-7.6, 1.5, 10.2], [-9.2, 0.7, 11.6], null, 'pour'], planting: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'plant'], watered: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'water'], pick: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'pick'],
   // strips of moments, from the side above and from behind below: STRIP=walk,run,chop,... picks some; any move in moves.ts works, and idle0 to idle4
   strip: [0.42, [0, 0, 0], [0, 0, 0], null, 'strip'],
+  fire: [0.44, [16.6, 6.4, -30.4], [20, 5.9, -36]], fireclose: [0.44, [18.4, 6.9, -33.2], [20, 6.1, -36]], firenight: [0.93, [16.6, 6.4, -30.4], [20, 5.9, -36]], warm: [0.44, [0, 0, 0], [0, 0, 0], 0, 'warm'], warmnight: [0.93, [0, 0, 0], [0, 0, 0], 0, 'warm'],
   crystal: [0.45, [16.5, 7.5, -27], [20, 7, -36]], pondlow: [0.4, [-9.5, 0.6, -14], [-21, -0.3, -26]], pondhigh: [0.5, [-8, 15, -8], [-20.5, -1, -24.5]], pondsunset: [0.725, [-31, 2.4, -32], [-18, -0.4, -23]], pondnight: [0.93, [-31, 2.6, -17.5], [-16, -0.2, -25.5]],
   pondasleep: [0.4, [-6, 4, -9], [-20, -0.6, -24], null, 'asleep'], shore: [0.44, [-11.6, 0.9, -16.6], [-15.2, -0.7, -20.4]], pondfar: [0.4, [2, 9, 2], [-14, 0, -20]], toes: [0.42, [0, 0, 0], [0, 0, 0], 0, 'toes'], mirror: [0.44, [-19.5, 1.7, -25.5], [-13.6, -0.3, -18.6], 0, 'mirror'],
 }
@@ -131,8 +132,9 @@ if (which === 'play') {
       for (const d of [1.1, 2]) go(c.x + Math.sin(c.away) * d, c.z + Math.cos(c.away) * d, 0.9)
       halt(); log.push(g.state().wood)
     }
-    log.push(go(12, -17, 1), go(14, -26, 1), go(g.hearth.x, g.hearth.z, 4)); halt()
-    for (let i = 0; i < 5; i++) { use(); g.run(0.4) }
+    log.push(go(12, -17, 1), go(14, -26, 1), go(g.hearth.x, g.hearth.z, 2.4)); halt()
+    for (let i = 0; i < 4; i++) { use(); g.run(0.7) }
+    use(); g.run(2)
     log.push(g.state().stage)
     return log
   })))
@@ -184,6 +186,7 @@ if (which === 'play') {
       if (pose === 'water' || pose === 'pour') { press(); g.run(pose === 'pour' ? 1.1 : 1.7) }
       e[3] = JSON.stringify([g.state(), f.toJSON().plots[i]])
     }
+    if (pose === 'warm') { document.getElementById('play').click(); q.set(g.hearth.x - 1.9, 0, g.hearth.z + 4.2); g.cam(-0.5, 0.25, 6); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); g.run(2.2); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' })); g.run(0.6); g.draw(); return JSON.stringify({ from: Math.hypot(q.x - g.hearth.x, q.z - g.hearth.z).toFixed(2), up: (q.y - g.hearth.y0).toFixed(2) }) }
     if (pose === 'mirror') { q.set(-13.4, 0, -18.4); g.run(0.6); g.view(e, l); g.draw(); return 'the player seen from across the water' }
     if (pose === 'toes') { document.getElementById('play').click(); q.set(-12.2, 0, -17); g.cam(0.75, 0.32, 6); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); g.run(2.2); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' })); g.run(0.5); g.renderer.info.autoReset = false; g.renderer.info.reset(); g.draw(); return `player at ${q.x.toFixed(2)}, ${q.z.toFixed(2)}: ${g.renderer.info.render.triangles} triangles, ${g.renderer.info.render.calls} calls` }
     if (walk) { document.getElementById('play').click(); g.cam(0, 0.4, 9); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); g.run(walk) }

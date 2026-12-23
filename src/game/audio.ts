@@ -165,13 +165,15 @@ export class Sound {
     const c = this.ctx, t = c.currentTime
     this.wind.gain.setTargetAtTime(0.17 - awake * 0.115 + Math.sin(time * 0.31) * 0.025, t, 0.6)
     this.windTone.frequency.setTargetAtTime(280 + Math.sin(time * 0.23) * 90 + awake * 160, t, 0.8)
-    this.fire.gain.setTargetAtTime(near * 0.17, t, 0.3)
+    const beside = Math.max(0, near - 0.72) / 0.28
+    this.fire.gain.setTargetAtTime(near * 0.17 + beside * 0.16, t, 0.3)
     // small waves: two slow swells that never quite repeat, silent while the pond sleeps
     const swell = Math.max(0, Math.sin(time * 1.5)) ** 2 * 0.7 + Math.max(0, Math.sin(time * 1.07 + 2)) ** 3
     this.lap.gain.setTargetAtTime(shore * shore * awake * (0.008 + swell * 0.05), t, 0.12)
     if (near > 0.05 && time > this.nextCrackle) {
-      this.burst(1800 + Math.random() * 2600, 0.025, near * (0.1 + Math.random() * 0.2), undefined, 'bandpass', 3)
-      this.nextCrackle = time + 0.05 + Math.random() * 0.3
+      this.burst(1800 + Math.random() * 2600, 0.025, near * (0.1 + Math.random() * 0.2) * (1 + beside * 0.7), undefined, 'bandpass', 3)
+      if (beside > 0.1 && Math.random() < 0.12) this.burst(300 + Math.random() * 250, 0.09, beside * 0.22, undefined, 'bandpass', 2)
+      this.nextCrackle = time + 0.05 + Math.random() * (0.3 - beside * 0.14)
     }
     if (awake < 0.6) return
     if (time > this.nextBird) {

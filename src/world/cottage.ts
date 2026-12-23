@@ -39,7 +39,12 @@ export function roseGeometry() {
   g.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3))
   return g.scale(0.5, 0.5, 0.6)
 }
-export const bloomMat = () => softLeaf(misty(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), `${AWAKE}\n transformed *= .12+.88*awake;`), 'bloom')
+const clearing = () => {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
+  m.userData.seeThrough = true
+  return m
+}
+export const bloomMat = () => softLeaf(misty(clearing(), `${AWAKE}\n transformed *= .12+.88*awake;`), 'bloom')
 
 /** Stones laid in uneven courses, each a little different. */
 function wallStones(out: Bits, r: () => number, from: [number, number], to: [number, number], y0: number, y1: number, skip: (u: number, y: number) => boolean, ragged = 0) {
@@ -189,8 +194,8 @@ export function makeCottage() {
   g.add(lantern)
 
   // ── windows: curtains, cross bars, painted shutters and full flower boxes
-  const leaves = new Bits(sprigCard(0.3), sprigMaterial('ivy', 'transformed.z += sin(uTime*1.4+instanceMatrix[3].x*3.+instanceMatrix[3].y*2.)*.01;'))
-  const vine = new Bits(vineLeaf(), softLeaf(misty(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'transformed.z += sin(uTime*1.4+instanceMatrix[3].x*3.+instanceMatrix[3].y*2.)*.015;'), 'vine'))
+  const leaves = new Bits(sprigCard(0.3), sprigMaterial('ivy', 'transformed.z += sin(uTime*1.4+instanceMatrix[3].x*3.+instanceMatrix[3].y*2.)*.01;', false, true))
+  const vine = new Bits(vineLeaf(), softLeaf(misty(clearing(), 'transformed.z += sin(uTime*1.4+instanceMatrix[3].x*3.+instanceMatrix[3].y*2.)*.015;'), 'vine'))
   const stems = new Bits(new THREE.CylinderGeometry(0.8, 1, 1, 5), lambert({})), upY = new THREE.Vector3(0, 1, 0), turnQ = new THREE.Quaternion(), turnE = new THREE.Euler(0, 0, 0, 'YXZ')
   const roses = new Bits(roseGeometry(), bloomMat())
   const blossom = ['#ec7688', '#f3a0a2', '#e2566f', '#f7c3b4']

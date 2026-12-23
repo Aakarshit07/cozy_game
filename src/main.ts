@@ -3,7 +3,7 @@ import '@fontsource/alegreya/latin-500.css'
 import '@fontsource/alegreya/latin-700.css'
 import './style.css'
 import { mist, lambert } from './world/mist'
-import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, WATER_Y, height, fromYard, makeTerrain, pathDistance } from './world/terrain'
+import { COTTAGE, FAR_HEARTH, HEARTH, HEARTH_SOLIDS, PLAY, POND, WATER_Y, ground, height, wayPast, fromYard, makeTerrain, pathDistance } from './world/terrain'
 import { Sky } from './world/sky'
 import { makeGrass } from './world/grass'
 import { makeLook } from './game/look'
@@ -28,6 +28,7 @@ const WOOD_NEEDED = 4
 const HITS = 3
 const REGION_RADIUS = 88
 const WAKE_SECONDS = 9
+const VIEW_HOME = { x: 13.4, z: -23 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = $<HTMLCanvasElement>('view')
@@ -64,7 +65,7 @@ scene.add(sparks.points, dust.points)
 const sound = new Sound(), farm = makeFarm(sound, dust, DAY_SECONDS, yard.can)
 scene.add(farm.group)
 pond.mirrors(scene, sky, trees)
-const solids = [...trees.solids, ...yard.solids, { x: HEARTH.x, z: HEARTH.z, r: 3.2 }]
+const solids = [...trees.solids, ...yard.solids, ...HEARTH_SOLIDS]
 /** Each stretch of fence, as one circle that slides along it to stay beside the player. No gaps to slip through. */
 const rails = [...yard.rails, ...farm.rails].map((l) => ({ r: 0.2, ...l, x: 0, z: 0 }))
 const obstacles = [...solids, ...rails]
@@ -90,7 +91,7 @@ let stage: 'title' | 'play' | 'waking' = 'title'
 let lit = false, wood = 0, laid = 0
 let clock = 0.4 // mid-morning
 let skip = 0
-let wake = 0, wakeTime = 0
+let wake = 0, wakeTime = 0, told = false
 let yaw = 0.3, pitch = 0.46, dist = 12, zoomTo = 12
 
 // ── words on screen ─────────────────────────────────────────────
@@ -122,7 +123,7 @@ function nearestAction(): Action | null {
   for (const c of chops) if (!c.down && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 2) {
     return { label: 'Chop', run: () => player.act('chop', c, () => hit(c)) }
   }
-  if (!lit && Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) < 5) {
+  if (!lit && Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) < 3.4) {
     if (laid >= WOOD_NEEDED) return { label: 'Light the Hearth', run: light }
     if (wood > 0) return { label: 'Lay the wood', run: lay }
   }
@@ -168,20 +169,21 @@ function dropLogs(c: (typeof chops)[number]) {
 }
 
 function lay() {
-  player.act('lay', HEARTH)
   wood--
-  laid++
-  player.carry(wood)
-  hearth.logs.children[laid - 1].visible = true
-  sound.place()
+  const log = hearth.logs.children[laid++], left = wood
+  player.act('lay', HEARTH, () => { player.carry(left); log.visible = true; sound.place() })
   save.flush()
 }
 
 function light() {
+  player.act('light', HEARTH, wakeValley)
+}
+
+function wakeValley() {
   lit = true
   stage = 'waking'
   wakeTime = 0
-  player.act('light', HEARTH)
+  told = false
   sound.ignite()
   save.flush()
   for (let i = 0; i < 90; i++) sparks.add(HEARTH.x, hearth.y0 + 2.4, HEARTH.z, { v: [0, 3.4, 0], spread: 2, life: 2.4, size: 0.12, g: 0.6, color: '#ffae4a' })
@@ -234,7 +236,7 @@ const butterflies = Array.from({ length: 14 }, (_, i) => {
   return { g, l, r, x: PLAY.x + Math.cos(a) * d, z: PLAY.z + Math.sin(a) * d, p: i * 2.1 }
 })
 scenery.moving(swarm)
-let nextPetal = 0, nextSmoke = 0, nextEmber = 0
+let nextPetal = 0, nextSmoke = 0, nextEmber = 0, nextWisp = 0
 
 function ambient(time: number) {
   const pos = flyGeo.attributes.position as THREE.BufferAttribute
@@ -266,8 +268,14 @@ function ambient(time: number) {
     nextSmoke = time + 0.32
   }
   if (lit && time > nextEmber) {
-    sparks.add(HEARTH.x + (Math.random() - 0.5) * 0.9, hearth.y0 + 2.5, HEARTH.z + (Math.random() - 0.5) * 0.9, { v: [0, 1.3, 0], spread: 0.35, life: 2, size: 0.07, color: '#ffa03c' })
-    nextEmber = time + 0.14
+    const burst = Math.random() < 0.06 ? 7 : 1
+    for (let i = 0; i < burst; i++) sparks.add(HEARTH.x + (Math.random() - 0.5) * 0.9, hearth.y0 + 2.5, HEARTH.z + (Math.random() - 0.5) * 0.9, { v: [0.15, 1.2, 0], spread: burst > 1 ? 0.8 : 0.4, life: 2.2, size: 0.05 + Math.random() * 0.04, g: 0.1, color: Math.random() < 0.4 ? '#ffd27a' : '#ff8a30' })
+    nextEmber = time + 0.12
+  }
+  if (lit && time > nextWisp) {
+    const a = Math.random() * 6.28
+    dust.add(HEARTH.x + Math.cos(a) * 0.8, hearth.y0 + 4.1, HEARTH.z + Math.sin(a) * 0.8, { v: [Math.cos(a) * 0.45 + 0.15, 0.7, Math.sin(a) * 0.45], spread: 0.1, life: 4.5, size: 0.45, grow: 0.4, color: sky.night > 0.5 ? '#6b7690' : '#e9e2d6', a: 0.2 })
+    nextWisp = time + 0.7
   }
 }
 
@@ -324,7 +332,7 @@ function moveCamera(dt: number, time: number, snap = false) {
     }
     tilt(best)
     eye.copy(aim).addScaledVector(out, clearView(aim, out, dist))
-    eye.y = Math.max(eye.y, height(eye.x, eye.z) + 0.35)
+    eye.y = Math.max(eye.y, ground(eye.x, eye.z) + 0.35)
   }
   input.lookX = input.lookY = input.zoom = 0
   if (snap) ease = 1
@@ -333,7 +341,7 @@ function moveCamera(dt: number, time: number, snap = false) {
   if (stage === 'play') { // easing cuts corners, so check where the camera really is as well
     const out = tmp.copy(camera.position).sub(aim), far = out.length()
     camera.position.copy(aim).addScaledVector(out.divideScalar(far), clearView(aim, out, far))
-    camera.position.y = Math.max(camera.position.y, height(camera.position.x, camera.position.z) + 0.3)
+    camera.position.y = Math.max(camera.position.y, ground(camera.position.x, camera.position.z) + 0.3)
   }
   camera.lookAt(look)
 }
@@ -403,8 +411,11 @@ function step(dt: number, time: number) {
     wake = k
     mist.uR.value = -8 + (REGION_RADIUS + 8) * (k * k * (3 - 2 * k))
     mist.uWave.value = Math.sin(Math.min(1, k * 1.02) * Math.PI) * 0.7
-    if (wakeTime > 5.5 && !banner.classList.contains('on')) say('The meadow wakes', 'Your garden by the cottage is waking too.', 6500)
-    if (wakeTime > WAKE_SECONDS + 3) {
+    if (wakeTime > 5.5 && !told) {
+      told = true
+      say('The meadow wakes', 'Your garden by the cottage is waking too.', 6500)
+    }
+    if (wakeTime > WAKE_SECONDS + (Math.hypot(VIEW_HOME.x - player.pos.x, VIEW_HOME.z - player.pos.z) < 3 ? 3 : 9)) {
       stage = 'play'
       mist.uWave.value = 0
       // turn towards home, where there is something to do
@@ -419,10 +430,10 @@ function step(dt: number, time: number) {
   dir.set(m.x * Math.cos(yaw) + m.y * Math.sin(yaw), 0, m.y * Math.cos(yaw) - m.x * Math.sin(yaw))
   // While the valley wakes, stroll out to the path to look at it. It also leaves a clear view home afterwards.
   let going = m.amount
-  const ox = 13.4 - player.pos.x, oz = -23 - player.pos.z, out = Math.hypot(ox, oz)
-  if (stage === 'waking' && wakeTime > 2.6 && !player.busy && out > 0.6) {
-    dir.set(ox / out, 0, oz / out)
-    going = Math.min(1, out)
+  if (stage === 'waking' && wakeTime > 2.6 && !player.busy) {
+    const left = Math.hypot(VIEW_HOME.x - player.pos.x, VIEW_HOME.z - player.pos.z), next = wayPast(player.pos, VIEW_HOME)
+    dir.set(next.x - player.pos.x, 0, next.z - player.pos.z).normalize()
+    going = left > 0.6 ? Math.min(1, left) : 0
   }
   // Short strides, so a slow frame cannot carry you past the middle of a fence.
   const strides = Math.max(1, Math.ceil(dt / 0.02 - 0.01))
@@ -510,6 +521,7 @@ if (debug.has('lit')) {
   lit = true
   wake = 1
   mist.uR.value = REGION_RADIUS
+  for (const l of hearth.logs.children) l.visible = true
 }
 // ── what is remembered between visits ───────────────────────────
 const story = save.section('story', () => ({ lit, clock, laid, down: chops.map((c) => c.down) })) as { lit?: unknown; clock?: unknown; laid?: unknown; down?: unknown } | undefined

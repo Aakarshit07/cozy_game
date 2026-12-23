@@ -76,7 +76,7 @@ export const AWAKE = /* glsl */ `
 
 /** Trees thin out where they would hide the player or swallow the camera; the roof only along its eaves. */
 const seeThrough = (eaves: boolean) => /* glsl */ `
-  float hide = ${eaves ? 'step(vWp.y, uEaves) * ' : 'max(smoothstep(4.,2.6,vViewPosition.z), '}smoothstep(uSee-1.,uSee-2.,vViewPosition.z)*smoothstep(.25,.15,length(vViewPosition.xy)/vViewPosition.z)${eaves ? '' : ')'};
+  float hide = ${eaves ? 'step(vWp.y, uEaves+1.1) * ' : ''}max(smoothstep(4.,2.6,vViewPosition.z), ${eaves ? 'step(vWp.y, uEaves) * ' : ''}smoothstep(uSee-1.,uSee-2.,vViewPosition.z)*smoothstep(.25,.15,length(vViewPosition.xy)/vViewPosition.z));
   if (uSee > 0. && hide > fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;`
 
 /** Hand-painted unevenness, so no surface is one flat colour. */

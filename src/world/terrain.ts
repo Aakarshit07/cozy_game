@@ -4,6 +4,14 @@ import { misty } from './mist'
 
 export const COTTAGE = { x: -7, z: 5, turn: 0.5 }
 export const HEARTH = { x: 20, z: -36 }
+export const HEARTH_PLAN = {
+  turn: -0.54,
+  steps: [{ r: 3.5, h: 0.34, y: 0 }, { r: 2.8, h: 0.34, y: 0.34 }, { r: 2.15, h: 0.34, y: 0.68 }],
+  pillars: [0, 1, 2, 3].map((i) => (i * Math.PI) / 2 + Math.PI / 4),
+  pillar: { out: 1.92, r: 0.4 },
+  bowl: 1.05,
+  edge: 0.2,
+}
 export const FAR_HEARTH = { x: -52, z: -122 }
 /** Its middle, and a radius that nothing in the water reaches past. The true outline is `shoreDistance`. */
 export const POND = { x: -20, z: -24, r: 10 }
@@ -74,6 +82,33 @@ export function height(x: number, z: number) {
   h += smooth(54, 130, out) * (15 + 9 * Math.sin(Math.atan2(z - PLAY.z, x - PLAY.x) * 5 + 1) + noise(x * 1.7, z * 1.7) * 5)
   const f = Math.hypot(x - FAR_HEARTH.x, z - FAR_HEARTH.z)
   return h + 9 * (1 - smooth(6, 45, f))
+}
+
+const HEARTH_FLOOR = height(HEARTH.x, HEARTH.z)
+export function ground(x: number, z: number) {
+  const land = height(x, z), d = Math.hypot(x - HEARTH.x, z - HEARTH.z)
+  if (d > HEARTH_PLAN.steps[0].r) return land
+  let top = land
+  for (const s of HEARTH_PLAN.steps) {
+    const up = 1 - smooth(s.r - HEARTH_PLAN.edge, s.r, d)
+    top += (Math.max(top, HEARTH_FLOOR + s.y + s.h - 0.05) - top) * up
+  }
+  return top
+}
+const out = (a: number, d: number) => ({ x: HEARTH.x + Math.cos(a + HEARTH_PLAN.turn) * d, z: HEARTH.z - Math.sin(a + HEARTH_PLAN.turn) * d })
+export const HEARTH_SOLIDS = [
+  { ...HEARTH, r: HEARTH_PLAN.bowl, slip: true },
+  ...HEARTH_PLAN.pillars.map((a) => ({ ...out(a, HEARTH_PLAN.pillar.out), r: HEARTH_PLAN.pillar.r, slip: true })),
+]
+const GAPS = HEARTH_PLAN.pillars.map((a) => out(a + Math.PI / 4, 4.2))
+export function wayPast(from: { x: number; z: number }, to: { x: number; z: number }) {
+  const dx = from.x - HEARTH.x, dz = from.z - HEARTH.z, d = Math.hypot(dx, dz)
+  if (d < 3.6) return GAPS.reduce((a, b) => (Math.hypot(a.x - from.x, a.z - from.z) < Math.hypot(b.x - from.x, b.z - from.z) ? a : b))
+  const tx = to.x - from.x, tz = to.z - from.z, far = Math.hypot(tx, tz) || 1
+  const along = -(dx * tx + dz * tz) / far, side = (dx * tz - dz * tx) / far
+  if (along <= 0 || along > far || Math.abs(side) > 3.8) return to
+  const turn = side >= 0 ? 1 : -1, a = Math.atan2(dz, dx) + turn * 0.5
+  return { x: HEARTH.x + Math.cos(a) * 4.3, z: HEARTH.z + Math.sin(a) * 4.3 }
 }
 
 const GRASS_LOW = new THREE.Color('#6f9355')

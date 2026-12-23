@@ -141,11 +141,11 @@ function carrot(s: Sculpt, stage: number) {
 function cabbage(s: Sculpt, stage: number) {
   if (stage === 1) return sprout(s, '#9fc0a0', 0.11, 0.06, 0.55)
   const n = [0, 0, 6, 9, 10][stage], k = [0, 0, 0.6, 0.88, 1.08][stage]
-  for (let i = 0; i < n; i++) s.leaf({ from: [0, 0.02 + i * 0.004, 0], yaw: i * GOLDEN, lift: 0.35 + (i / n) * 0.75, bend: stage === 2 ? 0.5 : 0.15, len: (0.33 - i * 0.008) * k, wide: 0.155 * k, full: 1.35, cup: 0.5, wave: 0.02 * k, color: '#6b9468', tip: '#8fb27e', rib: 1.4, seg: 7 })
+  for (let i = 0; i < n; i++) s.leaf({ from: [0, 0.02 + i * 0.004, 0], yaw: i * GOLDEN, lift: 0.35 + (i / n) * 0.75, bend: stage === 2 ? 0.5 : 0.15, len: (0.33 - i * 0.008) * k, wide: 0.155 * k, full: 1.35, cup: 0.5, wave: 0.02 * k, color: '#5c8656', tip: '#7ba065', rib: 1.4, seg: 7 })
   if (stage < 3) return
   const w = stage === 4 ? 1 : 0.55 // the heart: leaves that wrap over one another
-  s.ball([0, 0.15 * w + 0.02, 0], [0.175 * w, 0.165 * w, 0.175 * w], '#8fb173', '#b3c98c', 16)
-  for (let i = 0; i < 8; i++) s.leaf({ from: [Math.sin(i * GOLDEN) * 0.05 * w, 0.015, Math.cos(i * GOLDEN) * 0.05 * w], yaw: i * GOLDEN, lift: 0.1 + (i % 2) * 0.08, bend: -3.1, len: 0.56 * w, wide: 0.17 * w, full: 1.05, cup: 0.3, wave: 0.01 * w, color: '#6f9a5c', tip: '#b3c98c', rib: 1.34, seg: 9 })
+  s.ball([0, 0.15 * w + 0.02, 0], [0.175 * w, 0.165 * w, 0.175 * w], '#77985a', '#93ae6d', 16)
+  for (let i = 0; i < 8; i++) s.leaf({ from: [Math.sin(i * GOLDEN) * 0.05 * w, 0.015, Math.cos(i * GOLDEN) * 0.05 * w], yaw: i * GOLDEN, lift: 0.1 + (i % 2) * 0.08, bend: -3.1, len: 0.56 * w, wide: 0.17 * w, full: 1.05, cup: 0.3, wave: 0.01 * w, color: '#648d50', tip: '#93ae6d', rib: 1.34, seg: 9 })
 }
 function strawberry(s: Sculpt, stage: number) {
   const n = [0, 3, 6, 10, 12][stage], k = [0, 0.55, 0.8, 1, 1][stage]

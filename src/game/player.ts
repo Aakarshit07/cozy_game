@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { COTTAGE, PLAY, height, stayAshore } from '../world/terrain'
+import { COTTAGE, PLAY, ground, stayAshore } from '../world/terrain'
 import type { Circle } from '../world/plants'
 import { makeRig } from './rig'
 import { ease, travel, wrap } from '../../engine/motion/index.ts'
@@ -28,7 +28,7 @@ export class Player {
     this.animator = new Animator(this.rig, calm)
     this.group.add(this.rig.body)
     this.pos.set(1.5, 0, 12)
-    this.pos.y = height(this.pos.x, this.pos.z)
+    this.pos.y = ground(this.pos.x, this.pos.z)
   }
 
   carry(n: number) {
@@ -96,7 +96,7 @@ export class Player {
       this.pos.x = PLAY.x + (ex / e) * PLAY.r
       this.pos.z = PLAY.z + (ez / e) * PLAY.r
     }
-    this.pos.y = ease(this.pos.y, height(this.pos.x, this.pos.z), 32, dt)
+    this.pos.y = ease(this.pos.y, ground(this.pos.x, this.pos.z), 32, dt)
 
     const playing = this.animator.actions.current
     if (!this.approach && playing !== this.move) this.move = null

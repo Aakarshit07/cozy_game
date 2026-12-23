@@ -4,7 +4,7 @@ import { Actions, Spring, Walker, clamp, ease, hipCeiling, lerp, smooth, solveLe
 import type { Leg, V3 } from '../../engine/motion/index.ts'
 import { IDLES, LOWER } from './moves'
 import type { MoveName } from './moves'
-import { height, rng } from '../world/terrain'
+import { ground, rng } from '../world/terrain'
 
 const UP = new THREE.Vector3(0, 1, 0), SIDE = new THREE.Vector3(1, 0, 0)
 /** The palm, from the elbow of the right-hand side */
@@ -67,7 +67,7 @@ export class Animator {
     this.arms = rig.arms.map((a) => a.position.y)
     rig.body.add(rig.axe) // it travels between the hand and the belt, so it belongs to neither
     this.headY = rig.head.position.y
-    this.walker = new Walker(this.leg, Math.abs(rig.legs[0].position.x), height)
+    this.walker = new Walker(this.leg, Math.abs(rig.legs[0].position.x), ground)
   }
 
   /** Poses the rig for a body standing at `b`. `doing` is the move the game asked for, if one is playing. Returns true on a footfall. */
@@ -114,7 +114,7 @@ export class Animator {
     this.back.copy(body.matrix).invert()
     walker.feet.forEach((f, i) => {
       const n = Math.sin(f.yaw), k = Math.cos(f.yaw), turn = f.yaw - b.yaw, dx = f.x - b.x, dz = f.z - b.z
-      const rise = (height(f.x + n * 0.12, f.z + k * 0.12) - height(f.x - n * 0.09, f.z - k * 0.09)) / 0.21
+      const rise = clamp((ground(f.x + n * 0.12, f.z + k * 0.12) - ground(f.x - n * 0.09, f.z - k * 0.09)) / 0.21, -0.4, 0.4)
       const at = this.at.set(dx * c - dz * s, f.y + f.lift - b.y, dx * s + dz * c).applyMatrix4(this.back).sub(rig.legs[i].position)
       const along = this.along.set(Math.sin(turn), rise, Math.cos(turn)).normalize().transformDirection(this.back)
       const pose = solveLeg({ at: at.toArray() as V3, along: along.toArray() as V3, pitch: on(i ? 'heelR' : 'heelL', f.pitch), roll: f.roll }, this.leg)
@@ -139,7 +139,7 @@ export class Animator {
       const p = this.interest, dx = p.x - b.x, dz = p.z - b.z, away = Math.hypot(dx, dz), a = wrap(Math.atan2(dx, dz) - b.yaw)
       const notice = (1 - smooth(1.5, 2.3, Math.abs(a))) * lerp(0.4, 0.85, rest)
       look = lerp(look, clamp(a, -1, 1), notice)
-      nod = lerp(nod, clamp(Math.atan2(b.y + this.headY - (p.y ?? height(p.x, p.z) + 0.5), Math.max(away, 0.3)), -0.4, 0.55), notice)
+      nod = lerp(nod, clamp(Math.atan2(b.y + this.headY - (p.y ?? ground(p.x, p.z) + 0.5), Math.max(away, 0.3)), -0.4, 0.55), notice)
     }
     // the head stays level while the body leans, sways and turns beneath it
     rig.head.rotation.set(on('headX', this.nod.update(nod, dt) - body.rotation.x * 0.65), on('headY', this.look.update(look, dt) - g.pelvis.twist * 0.8), on('headZ', -body.rotation.z * 0.6))
