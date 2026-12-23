@@ -31,24 +31,29 @@ When building:
 | `debugger` | Proves the cause of a problem | Nothing; works in a copy | The proven cause and a tested fix |
 | `reviewer` | Plays, tries to break, and scores | Nothing; never edits | Scores, must-fix problems and small problems |
 
-## Who we need now: version 5
+## Who works on what
 
-| Agent | Task | When |
-|---|---|---|
-| Lead | Hearth fire, burning wood, walking up to the flames, the stuck walk, the roof view, the message, the cabbages, removing comments, release | First |
-| `performance-engineer` | 60 frame limit and the speed display | Alongside the lead |
-| `wardrobe-engineer` | Satchel and hooded cloak while running | Alongside the lead |
-| `reviewer` | Check everything once it is combined | After those three |
-| `debugger` | Only if something is wrong and the cause is unclear | If needed |
+| Step in the plan | Builds | Checks | New agent? |
+|---|---|---|---|
+| Smooth edges and blur | `performance-engineer` | `reviewer` | No |
+| Project documents | Lead | The owner | No |
+| Two characters | `character-builder` for the look, then `wardrobe-engineer` for the new slots, then `motion-engineer` for how each one moves. Lead for choosing and naming | `reviewer`, then the owner | No |
+| Building kit, cottage inside and repairs | `world-engineer` | `reviewer` | **Yes** |
+| Cooking | `crops-engineer`, with the lead | `reviewer` | No |
+| Opening cutscene | Lead, with `motion-engineer` | `reviewer`, then the owner | Decide then |
+| Second Hearth and first villager | `world-engineer` for the area, `character-builder` for the villager | `reviewer` | No, made by then |
+| Weather, then seasons | `weather-engineer` | `reviewer` | **Yes** |
 
-`character-builder`, `crops-engineer`, `motion-engineer` and `water-engineer` rest until their area has a task.
+`debugger` is called whenever something is wrong and the cause is not clear. Everyone else rests.
 
-## Who we need later
+## New agents, and when to make them
 
 | Agent | Job | Create it when |
 |---|---|---|
-| `world-engineer` | Scatter, variants and sleeping regions | The scatter engine becomes Now |
-| `weather-engineer` | Wind, rain, wetness, cloud and light, then seasons | The weather engine becomes Now |
+| `world-engineer` | Building kit, scatter, variants and sleeping regions | The building kit becomes Now |
+| `weather-engineer` | Wind, rain, wetness, cloud and light, then seasons | Weather becomes Now |
+
+A new agent is made only when no current agent owns the area and the work is more than one task.
 
 ## How they work together
 
