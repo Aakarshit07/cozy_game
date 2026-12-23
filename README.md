@@ -30,3 +30,6 @@ The cottage and its yard set the look for everything that follows. Gather wood, 
 | `src/main.ts` | The scene's story, camera and main loop |
 | `src/world/cottage.ts`, `yard.ts`, `critters.ts` | The detailed home, garden and animals |
 | `docs/screenshots` | How each version looked |
+| `docs/PLAN.md` | What we are doing now, next and later |
+| `docs/LOG.md` | What has been done |
+| `docs/ENGINES.md` | How systems are built |

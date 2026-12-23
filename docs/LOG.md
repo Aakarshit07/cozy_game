@@ -1,0 +1,24 @@
+# Log
+
+What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pictures of each version are listed in [VERSIONS.md](VERSIONS.md).
+
+## 2026-12-23
+
+- Started the plan and this log. New rule: no comments in the code.
+- Second review of version 5: one must-fix and four small problems, all in the plan. Not released yet.
+- Movement: a real run, bent elbows and ankles, natural kneeling, the axe on the belt and swung clear of the head.
+- Clothes: true colours on the clothes screen in mist and lamplight, Done always in reach on phones, rounder boots, a hanging scarf.
+- Wood is kept when the page reloads, and a save from a newer version is never overwritten.
+- New players are guided better: pale trees, a starting view that faces one, and a clear way home after the Hearth.
+- Better objects: garden soil and straw, the Hearth's crystal, the mother duck.
+
+## 2026-12-22
+
+- Speed: only what is seen is drawn, distant trees are simpler, shadows are kept. The cottage view went from 687 drawing requests to 168.
+- Seven engines: save, crops, inventory, motion, water, wardrobe and perf.
+- Garden with six crops, mix and match clothes, a new lake, saved progress and Start over.
+- Agents defined for each engine, with a reviewer and a debugger.
+- **Version 4:** soft trees, a natural character, bug fixes.
+- **Version 3:** graphics rework based on the Tiny Glade trailer.
+- **Setup one (version 2):** detailed cottage, yard and animals.
+- **Version 1:** the first scene, from chopping wood to lighting the Hearth.

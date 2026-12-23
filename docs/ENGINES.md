@@ -10,6 +10,7 @@
 5. Content is data. Adding a crop or a coat means adding an entry, not code.
 6. State goes out with `toJSON()` and comes back through a function that checks it. Bad or old data must never crash the game.
 7. Keep it small. Build what the game uses now, shaped so it can grow. No speculative options.
+8. No comments in the code, in engines or in the game. Clear names and small functions explain it; anything longer belongs in a README.
 
 ## Game rules every system respects
 - Cozy, never a chore: nothing dies, decays or punishes, and there are no meters to keep full.
@@ -22,7 +23,7 @@
 3. **Check**: `npm test`, `npx tsc --noEmit`, `play`, and pictures of every state you changed. Look at the pictures.
 4. **Criticise** your own work as the reviewer would, and list what is wrong.
 5. **Fix**, and go back to 3. Stop when nothing on the list matters to a player, after four rounds at most.
-6. **Hand over**: commit in your own copy and report. The reviewer then tests it, and what it finds comes back to step 5.
+6. **Hand over**: commit in your own copy and report. Whoever combines the work updates `docs/PLAN.md` and `docs/LOG.md`. The reviewer then tests it, and what it finds comes back to step 5.
 
 ## Engines
 | Engine | Job |
