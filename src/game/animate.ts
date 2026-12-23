@@ -117,7 +117,7 @@ export class Animator {
       const rise = (height(f.x + n * 0.12, f.z + k * 0.12) - height(f.x - n * 0.09, f.z - k * 0.09)) / 0.21
       const at = this.at.set(dx * c - dz * s, f.y + f.lift - b.y, dx * s + dz * c).applyMatrix4(this.back).sub(rig.legs[i].position)
       const along = this.along.set(Math.sin(turn), rise, Math.cos(turn)).normalize().transformDirection(this.back)
-      const pose = solveLeg({ at: at.toArray() as V3, along: along.toArray() as V3, pitch: f.pitch, roll: f.roll }, this.leg)
+      const pose = solveLeg({ at: at.toArray() as V3, along: along.toArray() as V3, pitch: on(i ? 'heelR' : 'heelL', f.pitch), roll: f.roll }, this.leg)
       rig.legs[i].quaternion.set(...pose.hip)
       rig.shins[i].rotation.x = pose.knee
       rig.feet[i].rotation.x = pose.ankle
