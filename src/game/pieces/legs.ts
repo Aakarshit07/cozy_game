@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { box } from '../../world/bits'
 import { KNIT, LEATHER, LINEN, SOLE, TWILL, ball, cord, loft, mix, rib, type Bolt, type Ring, type Shape } from '../cloth'
 import type { Make } from '../clothes'
 
@@ -53,14 +52,19 @@ export const skirt: Make = ({ body, legs, shins }, { dyes: [c, stockings], cover
 }
 
 // ── feet ────────────────────────────────────────────────────────
-const sole = (shin: Bolt, c = DARK) => shin.add(box(0.14, 0.03, 0.27, 0.014, 2), c, SOLE, [0, -0.323, 0.045])
+/** A stitched welt and a leather sole that follow the outline of the shoe, a little narrower at the heel. */
+const sole = (foot: Bolt, c: string) => {
+  const last: Shape = (p) => { p.x *= 1 - 0.16 * THREE.MathUtils.smoothstep(p.z, 0.05, -0.06) }
+  foot.add(loft([[-0.302, 0.064, 0.112, 0.046], [-0.306, 0.071, 0.121, 0.046], [-0.316, 0.072, 0.122, 0.046], [-0.32, 0.067, 0.116, 0.046]], last, 32, 2), mix(DARK, c, 0.55), SOLE)
+  foot.add(loft([[-0.316, 0.067, 0.117, 0.046], [-0.33, 0.067, 0.117, 0.046], [-0.338, 0.06, 0.108, 0.046], [-0.338, 0.002, 0.002, 0.046]], last, 32, 2), mix(DARK, c, 0.2), SOLE)
+}
 /** The top of a foot, rounded to turn inside the shaft. */
 const ANKLE: Ring[] = [[-0.186, 0.004, 0.004], [-0.194, 0.034, 0.036], [-0.212, 0.056, 0.062, 0.003]]
 export const boots: Make = ({ shins, feet }, { dyes: [c] }) => both((i) => {
   shins[i].add(loft([[-0.07, 0.074, 0.078], [-0.09, 0.081, 0.085], [-0.12, 0.07, 0.074], [-0.21, 0.062, 0.071, 0.005], [-0.245, 0.06, 0.066, 0.002], [-0.28, 0.044, 0.05], [-0.296, 0.004, 0.004]], undefined, 24), c, LEATHER)
   feet[i].add(loft([...ANKLE, [-0.235, 0.062, 0.074, 0.008], [-0.27, 0.066, 0.095, 0.03], [-0.32, 0.068, 0.115, 0.045]], undefined, 24), c, LEATHER)
   feet[i].add(ball(0.066, 1, 0.62, 1.15), c, LEATHER, [0, -0.285, 0.09])
-  sole(feet[i])
+  sole(feet[i], c)
 })
 export const laced: Make = ({ shins, feet }, { dyes: [c, socks] }) => both((i) => {
   const s = feet[i]
@@ -70,7 +74,7 @@ export const laced: Make = ({ shins, feet }, { dyes: [c, socks] }) => both((i) =
   for (const [y, z] of [[-0.205, 0.075], [-0.225, 0.082], [-0.244, 0.096]]) s.add(cord([[-0.03, y, z - 0.012], [0, y - 0.004, z + 0.004], [0.03, y, z - 0.012]], 0.0042), '#d8c9a4', KNIT)
   // a thick sock folded over the top
   shins[i].add(loft([[-0.13, 0.057, 0.061], [-0.135, 0.068, 0.073, 0.001], [-0.165, 0.072, 0.077, 0.002], [-0.195, 0.072, 0.077, 0.003], [-0.203, 0.064, 0.069, 0.003]], rib(14, 0.025), 56, 3), socks, KNIT)
-  sole(s)
+  sole(s, c)
 })
 export const clogs: Make = ({ shins, feet }, { dyes: [c, socks] }) => both((i) => {
   const s = feet[i], turned: Shape = (p) => { const toe = Math.max(0, p.z - 0.1); p.y += toe * 0.5; p.x *= 1 - toe * 1.6 }

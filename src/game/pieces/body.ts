@@ -134,7 +134,7 @@ export const waistcoat: Make = ({ body }, { dyes: [c, trim] }) => { // quilted w
 }
 
 // ── neck ────────────────────────────────────────────────────────
-export const scarf: Make = ({ body, scarf }, { dyes: [c] }) => { // thick, wound twice, with one end hanging behind
+export const scarf: Make = ({ body, scarf }, { dyes: [c], covered, girth }) => { // thick, wound twice, with one end hanging behind
   for (const [y, r, tilt, z] of [[1.215, 0.105, 0.16, 0.006], [1.255, 0.096, -0.1, -0.004]]) {
     const g = new THREE.TorusGeometry(r, 0.043, 10, 36).rotateX(Math.PI / 2 + tilt), q = g.attributes.position
     for (let i = 0; i < q.count; i++) {
@@ -144,10 +144,18 @@ export const scarf: Make = ({ body, scarf }, { dyes: [c] }) => { // thick, wound
     g.computeVertexNormals()
     body.add(g, c, KNIT, [0, y, z])
   }
-  const tail = new THREE.BoxGeometry(0.1, 0.36, 0.022, 3, 8, 1).translate(0, -0.17, 0), q = tail.attributes.position
-  for (let i = 0; i < q.count; i++) q.setX(i, q.getX(i) * (0.75 - q.getY(i) * 0.9) + Math.sin(q.getY(i) * 11) * 0.012)
-  tail.computeVertexNormals()
-  scarf.add(tail, c, { ...KNIT, move: 'tail', sway: (p) => -p.y / 0.36 })
+  // it falls over the coils and then lies against whatever is worn behind; the animation holds it out by REST
+  const REST = 0.44, cs = Math.cos(REST), sn = Math.sin(REST), full = covered('chest') ? 1.05 : 1.02
+  const behind = (y: number) => { let z = 0; for (let h = 1.2; h > y - 0.01; h -= 0.03) z = Math.max(z, girth(h)[1]); return z } // it never tucks in under a hem
+  const local = (x: number, y: number, z: number): P3 => { const dy = y - 1.23, dz = z + 0.12; return [x - 0.06, dy * cs + dz * sn, dz * cs - dy * sn] }
+  const hang = (x: number, y: number) => local(x, y, -Math.max(0.15, behind(y) * full + 0.022))
+  const path: P3[] = [local(0.045, 1.25, -0.115), local(0.052, 1.225, -0.158), hang(0.06, 1.16), hang(0.07, 1.08), hang(0.066, 1.0), hang(0.074, 0.92), hang(0.07, 0.87)]
+  const move: Finish = { ...KNIT, move: 'tail', sway: (p) => THREE.MathUtils.clamp(-p.y / 0.4, 0, 1) }, heart = local(0, 1.0, 0)
+  scarf.add(lock(path, 0.05, 0.013, (t) => 0.72 + t * 0.32, heart, 22), c, move)
+  for (let i = -3; i <= 3; i++) { // a knotted fringe
+    const x = 0.07 + i * 0.0145, bend = (i % 2) * 0.004
+    scarf.add(lock([hang(x, 0.885), hang(x + bend, 0.855), hang(x - bend, 0.826 - (i & 1) * 0.008)], 0.0062, 0.005, () => 1, heart, 4), mix(c, '#000000', 0.1), move)
+  }
 }
 export const kerchief: Make = ({ body }, { dyes: [c, edge], covered, girth }) => { // a square folded to a triangle, knotted at the throat
   body.add(loft([0, 1, 2, 3, 4, 5].map((i): Ring => { const y = 1.245 - i * 0.022, [x, z] = girth(y); return [y, Math.max(0.106, x + 0.022), Math.max(0.102, z + 0.022), -0.004] }), (p, a, t) => {

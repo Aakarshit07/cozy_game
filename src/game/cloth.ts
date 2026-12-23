@@ -25,7 +25,8 @@ export function clothMaterial(sway: Sway) {
       transformed.y += abs(push)*.22;
       transformed.x *= 1.+.13*amount*smoothstep(.15,.9,abs(swing));
       float sit = smoothstep(.65,1.25,-swing)*smoothstep(-.17,.02,position.z)*smoothstep(.69,.55,position.y); // in a deep bend it lies along the thigh
-      vec2 thigh = vec2((position.y-.62)*(1.+.18*sit), position.z*mix(1.,.44,sit));
+      float far = (.62-position.y)*(1.+(.18+.72*smoothstep(.5,.37,position.y))*sit), over = sit*max(0.,far-.35); // and a long one falls over the knee
+      vec2 thigh = vec2(over-far, position.z*mix(1.,.44,sit)-over);
       transformed.yz = mix(transformed.yz, vec2(.62+thigh.x*cos(swing)-thigh.y*sin(swing), thigh.x*sin(swing)+thigh.y*cos(swing)), sit);
       for (int i = 0; i < 2; i++) { // and never lets a thigh through: outer layers keep a little further off
         float turn = i == 0 ? uLegs.x : uLegs.y;
