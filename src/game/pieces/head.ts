@@ -6,19 +6,22 @@ import type { Make } from '../clothes'
 const HEAD_Y = 1.44
 /** The face itself. Cheeks, lips and brows take their colour from the skin and hair. */
 export const face: Make = ({ head }, { skin, hair, covered }) => {
-  const f = ball(0.158, 1, 1.08, 1), q = f.attributes.position
+  const f = new THREE.SphereGeometry(0.158, 32, 22).scale(1, 1.08, 1), q = f.attributes.position
   for (let i = 0; i < q.count; i++) { // softer jaw and chin
     const y = q.getY(i), k = y < 0 ? 1 + y * 1.25 : 1
     q.setXYZ(i, q.getX(i) * k, y, q.getZ(i) * (y < 0 ? 1 + y * 0.6 : 1))
   }
   f.computeVertexNormals()
-  head.add(f, skin, SKIN)
+  const blush = (u: number, v: number) => { // warm cheeks that fade into the skin
+    const a = u * Math.PI * 2, b = v * Math.PI, across = Math.abs(Math.cos(a) * Math.sin(b)) - 0.6, up = -Math.cos(b) + 0.24, front = Math.sin(a) > 0
+    return front ? mix(skin, '#d4545a', Math.round(34 * Math.exp(-(across * across) / 0.026 - (up * up) / 0.013)) / 100) : skin
+  }
+  head.add(f, blush, SKIN)
   head.add(new THREE.CylinderGeometry(0.055, 0.065, 0.14, 14), skin, SKIN, [0, -0.17, -0.01])
   head.add(ball(0.015, 0.95, 0.9, 0.9), skin, SKIN, [0, -0.02, 0.155])
   head.add(new THREE.TorusGeometry(0.026, 0.0034, 6, 16, 2.1).rotateZ(-Math.PI / 2 - 1.05), mix(skin, '#5a1024', 0.6), FLAT, [0, -0.05, 0.1465], [0.12, 0, 0])
   for (const s of [-1, 1]) {
     head.add(ball(0.021, 1, 0.2, 0.3), hair, HAIR, [s * 0.058, 0.054, 0.144], [0, 0, -s * 0.02])
-    head.add(ball(0.026, 1, 0.6, 0.12), mix(skin, '#cb5158', 0.25), { fuzz: 0.1 }, [s * 0.086, -0.036, 0.1195], [0, s * 0.6, 0])
     if (!covered('ears')) head.add(ball(0.03, 0.42, 1, 0.72), skin, SKIN, [s * 0.152, -0.012, -0.004], [0.15, -s * 0.35, s * 0.12])
   }
 }

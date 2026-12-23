@@ -16,13 +16,15 @@ export type Rig = {
   carried: THREE.Group; logs: THREE.Mesh[]
   /** How strongly cloth streams behind, 0 to 1 */
   flow: { value: number }
+  /** How far the character is lit for the clothes screen, 0 to 1 */
+  show: { value: number }
   /** Changes clothes: everything in `look` is sewn on, and what was worn before is thrown away. */
   dress: (look: Shown[]) => void
 }
 
 export function makeRig(): Rig {
   const group = (parent: THREE.Object3D | null, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent?.add(g); return g }
-  const body = group(null), flow = { value: 0 }
+  const body = group(null), flow = { value: 0 }, show = { value: 0 }
   const pair = <T,>(f: (s: number) => T) => [f(-1), f(1)]
   const legs = pair((s) => group(body, s * 0.085, 0.62)), shins = legs.map((l) => group(l, 0, -0.28)), arms = pair((s) => group(body, s * 0.155, 1.09))
   const ankle = (): [number, number, number] => [0, -0.24, 0], bend = (i: number): [number, number, number] => [i ? 0.016 : -0.016, -0.19, 0.008]
@@ -33,7 +35,7 @@ export function makeRig(): Rig {
   // the cloth reads the limbs as it is drawn, so whoever poses them need not know about it
   const down = new THREE.Vector3(), angle = (limb: THREE.Group) => { down.set(0, -1, 0).applyQuaternion(limb.quaternion); return Math.atan2(-down.z, -down.y) }
   const swing = (read: () => [number, number]) => { const v = new THREE.Vector2(); return { get value() { return v.set(...read()) } } }
-  const material = clothMaterial({ go: flow, legs: swing(() => [angle(legs[0]), angle(legs[1])]), arms: swing(() => [arms[0].rotation.x, arms[1].rotation.x]) })
+  const material = clothMaterial({ go: flow, show, legs: swing(() => [angle(legs[0]), angle(legs[1])]), arms: swing(() => [arms[0].rotation.x, arms[1].rotation.x]) })
   /** One mesh for each part that moves on its own, because each is one draw. */
   const mesh = (parent: THREE.Object3D, g = new THREE.BufferGeometry(), x = 0, y = 0, z = 0) => {
     const o = new THREE.Mesh(g, material)
@@ -79,5 +81,5 @@ export function makeRig(): Rig {
     for (const k of ['legs', 'shins', 'arms', 'feet', 'elbows'] as const) cloths[k].forEach((m, i) => swap(m, bolts[k][i]))
   }
   dress(wardrobe.look())
-  return { body, head, eyes, legs, shins, arms, feet, elbows, axe, scarf, carried, logs, flow, dress }
+  return { body, head, eyes, legs, shins, arms, feet, elbows, axe, scarf, carried, logs, flow, show, dress }
 }
