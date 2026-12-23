@@ -110,3 +110,4 @@ h1 { font-size: clamp(50px, 8vw, 92px); line-height: .95; font-weight: 700; lett
   #tools button { padding: 6px 7px }
 }
 @media (max-width: 380px) { #tools button { padding: 6px 4px; font-size: 15px } }
+@media (max-height: 520px) { #clothes:not([hidden]) ~ #speed { display: none } }

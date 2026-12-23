@@ -39,13 +39,14 @@ export function makeHearth(x: number, z: number) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= smoothstep(uRise+.4,uRise-.4,vCarve);')
   }
   carve.customProgramCacheKey = () => 'carve' + !!carve.userData.seeThrough
-  for (const m of [stone, dark, moss, carve]) m.userData.seeThrough = true
+  const basin = lambert({ color: '#ab9f98' })
+  for (const m of [stone, dark, moss, carve, basin]) m.userData.seeThrough = 'close'
   const y0 = height(x, z)
   const r = rng(5)
 
   const steps = HEARTH_PLAN.steps
   const worn = lambert({})
-  worn.userData.seeThrough = true
+  worn.userData.seeThrough = 'close'
   const blocks = new Bits(box(1, 1, 1, 0.12, 1), worn)
   const course = (rad: number, y: number, h: number, deep: number, n: number, tilt = 0) => {
     for (let k = 0; k < n; k++) {
@@ -79,7 +80,7 @@ export function makeHearth(x: number, z: number) {
     pillar.rotation.y = HEARTH_PLAN.pillars[i]
     g.add(pillar)
   }
-  const ivy = new Bits(sprigCard(0.3), sprigMaterial('ivy', '', false, true))
+  const ivy = new Bits(sprigCard(0.3), sprigMaterial('ivy', '', false, 'close'))
   for (let i = 0; i < 190; i++) {
     const which = i % 3, a = Math.PI / 4 - (which * Math.PI) / 2, up = Math.pow(r(), 1.5) * (which ? 1.5 : 2.6)
     const rad = 1.92 + Math.sin(up * 0.9) * 0.1 - Math.max(0, up - 1.5) * 0.28, side = (r() - 0.5) * 0.85
@@ -101,7 +102,7 @@ export function makeHearth(x: number, z: number) {
   shard.userData.moves = true
 
   const bowl = new THREE.LatheGeometry([[0, 0], [0.42, 0], [0.34, 0.35], [0.5, 0.62], [1.02, 1.02], [1.06, 1.16], [0.92, 1.12], [0.5, 0.84], [0, 0.8]].map(([a, b]) => new THREE.Vector2(a, b)), 32)
-  g.add(mesh(bowl, lambert({ color: '#ab9f98' }), 0, 0.98 - HEARTH_PLAN.sunk, 0))
+  g.add(mesh(bowl, basin, 0, 0.98 - HEARTH_PLAN.sunk, 0))
   const fire = makeFire(HEARTH_FIRE)
   fire.group.position.y = -HEARTH_PLAN.sunk
   g.add(fire.group)

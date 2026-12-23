@@ -6,5 +6,6 @@
 | Setup one | The same scene with a detailed cottage, yard, animals and night lights. The base for the graphics rework | `docs/screenshots/v2` |
 | v3 | Graphics rework: soft broken sunlight, forest wall, combed grass, painted plaster, real vines, stone-built Hearth | `docs/screenshots/v3` |
 | v4 | Trees rebuilt as big soft billows, a new character with proper walking, running and chopping, a camera that stays clear of the cottage, and eight bug fixes | `docs/screenshots/v4` |
+| v5 | A garden with six crops, mix and match clothes, a new lake, saved progress, natural movement, far less drawing, and a Hearth fire you can walk right up to | `docs/screenshots/v5` |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).

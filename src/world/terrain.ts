@@ -81,10 +81,10 @@ export function height(x: number, z: number) {
 const HEARTH_FLOOR = height(HEARTH.x, HEARTH.z)
 export function ground(x: number, z: number) {
   const land = height(x, z), d = Math.hypot(x - HEARTH.x, z - HEARTH.z)
-  if (d > HEARTH_PLAN.steps[0].r) return land
+  if (d > HEARTH_PLAN.steps[0].r + HEARTH_PLAN.edge) return land
   let top = land
   for (const s of HEARTH_PLAN.steps) {
-    const up = 1 - smooth(s.r - HEARTH_PLAN.edge, s.r, d)
+    const up = 1 - smooth(s.r, s.r + HEARTH_PLAN.edge, d)
     top += (Math.max(top, HEARTH_FLOOR + s.y + s.h - 0.05) - top) * up
   }
   return top

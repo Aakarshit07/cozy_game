@@ -77,7 +77,7 @@ function sprig(kind: Kind) {
 const cache = new Map<Kind, THREE.Texture>()
 const texture = (k: Kind) => cache.get(k) ?? cache.set(k, sprig(k)).get(k)!
 
-export function sprigMaterial(kind: Kind, vertex = '', vertexColors = false, seeThrough = kind === 'tree') {
+export function sprigMaterial(kind: Kind, vertex = '', vertexColors = false, seeThrough: boolean | 'close' = kind === 'tree') {
   const m = new THREE.MeshLambertMaterial({ map: texture(kind), alphaTest: 0.42, side: THREE.DoubleSide, vertexColors })
   m.alphaToCoverage = true
   m.userData.seeThrough = seeThrough

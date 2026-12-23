@@ -4,6 +4,12 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-23
 
+- **Version 5 released:** garden, clothes, lake, movement, saved progress and speed work, with everything below.
+- Hearth: a new fire with sparks and smoke, charred logs on hot coals, steps you can climb, and wood laid and lit at the bowl. The stroll home works from every side.
+- Drawing is limited to 60 frames a second, and a speed display shows and copies the numbers.
+- Bags sit properly with the cloak and mantle. The cottage roof and its plants no longer hide the garden. Cabbages are darker at night.
+- All comments removed from the code. Their explanations are in `CODE_NOTES.md`.
+- Third review: feet sank into the Hearth steps. Fixed, with no foot in the stone in 90 random stops.
 - Agreed how ideas are refined and confirmed before they are written down.
 - Wrote down the order of the opening story.
 - Wrote the brief for the two characters, and added the `character-builder` agent.

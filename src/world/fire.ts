@@ -14,7 +14,7 @@ export const HEARTH_FIRE = {
     { reach: 0.5, wide: 0.5, tall: 0.8 },
     { reach: 0.52, wide: 0.45, tall: 0.65 },
   ],
-  logs: { thick: 0.125, long: 1.2, lean: 0.78, y: 2.3, out: 0.3 },
+  logs: { thick: 0.125, long: 1.2, laid: [{ turn: 0.4, lean: 1.5, y: 2.04, out: 0 }, { turn: 1.95, lean: 1.46, y: 2.26, out: 0 }, { turn: 1.15, lean: 0.86, y: 2.42, out: 0.3 }, { turn: 4.3, lean: 0.8, y: 2.45, out: 0.3 }] },
   coals: { count: 150, spread: 0.74, y: 1.86 },
 }
 type FireSettings = typeof HEARTH_FIRE
@@ -87,7 +87,7 @@ function burning(color: string, burn: THREE.IUniform<number>, cracks: number) {
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uBurn;')
       .replace('#include <emissivemap_fragment>', `
-        float seam = 1.-abs(pn(vWp*vec3(8.,6.,8.))*2.-1.), breath = .6+.4*sin(uTime*1.4+pn(vWp*2.6)*11.);
+        float seam = 1.-abs(pn(vWp*vec3(13.,8.,13.)+pn(vWp*5.)*1.6)*2.-1.), breath = .6+.4*sin(uTime*1.4+pn(vWp*2.6)*11.);
         float hot = smoothstep(${cracks.toFixed(2)},1.,seam)*breath*uBurn;
         totalEmissiveRadiance = mix(vec3(.75,.09,.01), vec3(1.5,.6,.14), hot)*hot;`)
   }
@@ -99,10 +99,10 @@ export function makeFire(s: FireSettings) {
   const group = new THREE.Group(), burn = { value: 0 }, r = rng(23)
   const flames = makeFlames(s)
   flames.mesh.renderOrder = 2
-  const bark = burning('#7a5638', burn, 0.8), coal = burning('#4a3a30', burn, 0.45)
+  const bark = burning('#7a5638', burn, 0.86), coal = burning('#4a3a30', burn, 0.45)
 
   const logs = new THREE.Group()
-  for (let i = 0; i < 4; i++) {
+  s.logs.laid.forEach((lie, i) => {
     const g = new THREE.CylinderGeometry(s.logs.thick * 0.9, s.logs.thick, s.logs.long, 10, 5)
     const p = g.attributes.position
     for (let k = 0; k < p.count; k++) {
@@ -111,13 +111,13 @@ export function makeFire(s: FireSettings) {
       p.setXYZ(k, x * swell + Math.sin(y * 3 + i) * 0.02, y, z * swell)
     }
     g.computeVertexNormals()
-    const l = new THREE.Mesh(g, bark), a = (i * Math.PI) / 2 + 0.4 + (r() - 0.5) * 0.3
-    l.rotation.set(s.logs.lean + (r() - 0.5) * 0.16, a, 0, 'YXZ')
-    l.position.set(-Math.sin(a) * s.logs.out, s.logs.y + i * 0.03, -Math.cos(a) * s.logs.out)
+    const l = new THREE.Mesh(g, bark)
+    l.rotation.set(lie.lean, lie.turn, 0, 'YXZ')
+    l.position.set(-Math.sin(lie.turn) * lie.out, lie.y, -Math.cos(lie.turn) * lie.out)
     l.castShadow = l.receiveShadow = true
     l.visible = false
     logs.add(l)
-  }
+  })
 
   const coals = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), coal, s.coals.count)
   const o = new THREE.Object3D()

@@ -62,8 +62,8 @@ export const AWAKE = `
   vec2 ip = (modelMatrix * instanceMatrix * vec4(0.,0.,0.,1.)).xz;
   float awake = 1.-smoothstep(uR-9., uR-1., distance(ip,uC));`
 
-const seeThrough = (eaves: boolean) => `
-  float hide = ${eaves ? 'step(vWp.y, uEaves+1.1) * ' : ''}max(smoothstep(4.,2.6,vViewPosition.z), ${eaves ? 'step(vWp.y, uEaves) * ' : ''}smoothstep(uSee-1.,uSee-2.,vViewPosition.z)*smoothstep(.25,.15,length(vViewPosition.xy)/vViewPosition.z));
+const seeThrough = (eaves: boolean, gap = 1) => `
+  float hide = ${eaves ? 'step(vWp.y, uEaves+1.1) * ' : ''}max(smoothstep(4.,2.6,vViewPosition.z), ${eaves ? 'step(vWp.y, uEaves) * ' : ''}smoothstep(uSee-${gap.toFixed(1)},uSee-${(gap * 2).toFixed(1)},vViewPosition.z)*smoothstep(.25,.15,length(vViewPosition.xy)/vViewPosition.z));
   if (uSee > 0. && hide > fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;`
 
 const PAINT = `
@@ -92,7 +92,7 @@ export function misty<T extends THREE.Material>(m: T, vertex = '', header = ''):
         vWp = (modelMatrix * mw).xyz;`)
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${mistGLSL}\n${m.userData.plain ? '' : PAINT}`)
-      .replace('#include <color_fragment>', `${m.userData.seeThrough ? seeThrough(m.userData.seeThrough === 'eaves') : ''}\n#include <color_fragment>\n${m.userData.plain ? '' : `diffuseColor.rgb = painted(diffuseColor.rgb, vWp);\n${m.userData.paint ?? ''}`}`)
+      .replace('#include <color_fragment>', `${m.userData.seeThrough ? seeThrough(m.userData.seeThrough === 'eaves', m.userData.seeThrough === 'close' ? 0.4 : 1) : ''}\n#include <color_fragment>\n${m.userData.plain ? '' : `diffuseColor.rgb = painted(diffuseColor.rgb, vWp);\n${m.userData.paint ?? ''}`}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.rgb = applyMist(gl_FragColor.rgb, vWp);`)
   }
   m.customProgramCacheKey = () => vertex + header + !!m.userData.plain + (m.userData.seeThrough || false) + (m.userData.paint ?? '')
