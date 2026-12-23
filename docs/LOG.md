@@ -4,6 +4,8 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-23
 
+- **Speed measured on the owner's Windows laptop (Intel Iris Xe, version 5.4, six tests).** Low detail: 60 frames a second, 14 to 19 ms a picture. High detail: 33 to 36 frames a second, 30 to 34 ms. Trees cost about 11 ms on low before version 5.3 and 4 to 6 ms now.
+- On high detail, smooth edges cost about 10 ms, trees 6 to 8, soft effects about 6 and grass about 4 to 5. The lake, its reflection and moving shadows cost about 1 ms or less each.
 - **Version 5.4 released:** the slow-part test shows its results on screen, with the version and time, because copied text from the owner's Windows laptop kept coming back old. Whether 5.3 made that laptop faster is not known yet.
 - **Version 5.3 released:** lighter trees. On the owner's Windows laptop (Intel Iris Xe) trees took 11 of 21 ms a picture; on the owner's Mac (M1) about 1 of 12.
 - Solid crowns are now painted before their leaves, so leaves hidden behind them are skipped. Leaves use simpler shadows and no brush texture. Old and new measured in turns here: 33 to 40% less drawing time, with no difference seen in three views.
