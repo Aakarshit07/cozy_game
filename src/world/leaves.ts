@@ -80,6 +80,7 @@ const texture = (k: Kind) => cache.get(k) ?? cache.set(k, sprig(k)).get(k)!
 export function sprigMaterial(kind: Kind, vertex = '', vertexColors = false, seeThrough: boolean | 'close' = kind === 'tree') {
   const m = new THREE.MeshLambertMaterial({ map: texture(kind), alphaTest: 0.42, side: THREE.DoubleSide, vertexColors })
   m.alphaToCoverage = true
+  m.defines = { ...m.defines, LEAFY: '' }
   m.userData.seeThrough = seeThrough
   return softLeaf(misty(m, vertex), 'sprig' + seeThrough + vertex.length + vertexColors)
 }

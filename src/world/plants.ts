@@ -369,6 +369,7 @@ export function makeChoppable(x: number, z: number, seed: number) {
   const geo = crown(seed, KINDS[1].puffs, 1000, 0.32), tint = '#d8d68a'
   const top = new THREE.Mesh(geo.leaves[0], leafMat()), core = new THREE.Mesh(geo.core, billowMat())
   for (const m of [top, core]) m.material.color.set(tint)
+  top.renderOrder = 1
   const stem = new THREE.Mesh(trunk(KINDS[1], seed), lambert({ color: '#ded5c4' }))
   const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.4, 10).translate(0, 0.15, 0), lambert({ color: '#ded5c4' }))
   stem.material.userData.seeThrough = true

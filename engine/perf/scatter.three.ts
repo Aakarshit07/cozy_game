@@ -68,6 +68,7 @@ class Drawn {
     m.instanceMatrix = this.matrices
     if (tint) m.instanceColor = this.colors
     m.frustumCulled = false
+    if (material.alphaTest > 0) m.renderOrder = 1
     this.meshes.push(m)
     return m
   }

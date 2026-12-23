@@ -17,7 +17,12 @@ chunk.lights_fragment_begin = chunk.lights_fragment_begin.replaceAll('getDirecti
 chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace(
   /shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5, phi \)[\s\S]*?\) \* 0\.2;/, `shadow = 0.;
     for ( int i = 9; i < 14; i ++ ) shadow += textureLod( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 14, phi ) * radius, shadowCoord.z ), 0. );
-    if ( shadow > .01 && shadow < 4.99 ) {
+    #ifdef LEAFY
+      bool edge = false;
+    #else
+      bool edge = shadow > .01 && shadow < 4.99;
+    #endif
+    if ( edge ) {
       for ( int i = 0; i < 9; i ++ ) shadow += textureLod( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 14, phi ) * radius, shadowCoord.z ), 0. );
       shadow /= 14.;
     } else shadow /= 5.;`)
@@ -108,10 +113,10 @@ export function misty<T extends THREE.Material>(m: T, vertex = '', header = ''):
         vWp = (modelMatrix * mw).xyz;`)
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${mistGLSL}\n${m.userData.plain ? '' : PAINT}`)
-      .replace('#include <color_fragment>', `${m.userData.seeThrough ? seeThrough(m.userData.seeThrough === 'eaves', m.userData.seeThrough === 'close' ? 0.4 : 1) : ''}\n#include <color_fragment>\n${m.userData.plain ? '' : `diffuseColor.rgb = painted(diffuseColor.rgb, vWp);\n${m.userData.paint ?? ''}`}`)
+      .replace('#include <color_fragment>', `${m.alphaTest ? 'if (diffuseColor.a <= alphaTest) discard;' : ''}\n${m.userData.seeThrough ? seeThrough(m.userData.seeThrough === 'eaves', m.userData.seeThrough === 'close' ? 0.4 : 1) : ''}\n#include <color_fragment>\n${m.userData.plain ? '' : `${m.defines && 'LEAFY' in m.defines ? '' : 'diffuseColor.rgb = painted(diffuseColor.rgb, vWp);'}\n${m.userData.paint ?? ''}`}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.rgb = applyMist(gl_FragColor.rgb, vWp);`)
   }
-  m.customProgramCacheKey = () => vertex + header + !!m.userData.plain + (m.userData.seeThrough || false) + (m.userData.paint ?? '')
+  m.customProgramCacheKey = () => vertex + header + !!m.userData.plain + (m.userData.seeThrough || false) + (m.userData.paint ?? '') + m.alphaTest
   return m
 }
 

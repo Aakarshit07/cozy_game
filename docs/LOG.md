@@ -4,6 +4,9 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-23
 
+- **Version 5.3 released:** lighter trees. On the owner's Windows laptop (Intel Iris Xe) trees took 11 of 21 ms a picture; on the owner's Mac (M1) about 1 of 12.
+- Solid crowns are now painted before their leaves, so leaves hidden behind them are skipped. Leaves use simpler shadows and no brush texture. Old and new measured in turns here: 33 to 40% less drawing time, with no difference seen in three views.
+- The Mac is held at exactly 30 frames a second, most likely by the browser or a power saving setting.
 - **Version 5.2 released:** the stump was always there inside a living tree and showed through its trunk. It now appears only when the tree is cut, in the colour of the trunk.
 - **Version 5.1 released:** fixes from the owner's first play of version 5.
 - Turning: the head and shoulders lead, the feet step round and the character slows a little. Feet and knees no longer cross in rapid turns.
