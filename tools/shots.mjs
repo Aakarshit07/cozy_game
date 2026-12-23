@@ -21,7 +21,7 @@ export const VIEWS = {
   pour: [0.42, [-7.6, 1.5, 10.2], [-9.2, 0.7, 11.6], null, 'pour'], planting: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'plant'], watered: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'water'], pick: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'pick'],
   // strips of moments, from the side above and from behind below: STRIP=walk,run,chop,... picks some; any move in moves.ts works, and idle0 to idle4
   strip: [0.42, [0, 0, 0], [0, 0, 0], null, 'strip'],
-  pondlow: [0.4, [-9.5, 0.6, -14], [-21, -0.3, -26]], pondhigh: [0.5, [-8, 15, -8], [-20.5, -1, -24.5]], pondsunset: [0.725, [-31, 2.4, -32], [-18, -0.4, -23]], pondnight: [0.93, [-31, 2.6, -17.5], [-16, -0.2, -25.5]],
+  crystal: [0.45, [16.5, 7.5, -27], [20, 7, -36]], pondlow: [0.4, [-9.5, 0.6, -14], [-21, -0.3, -26]], pondhigh: [0.5, [-8, 15, -8], [-20.5, -1, -24.5]], pondsunset: [0.725, [-31, 2.4, -32], [-18, -0.4, -23]], pondnight: [0.93, [-31, 2.6, -17.5], [-16, -0.2, -25.5]],
   pondasleep: [0.4, [-6, 4, -9], [-20, -0.6, -24], null, 'asleep'], shore: [0.44, [-11.6, 0.9, -16.6], [-15.2, -0.7, -20.4]], pondfar: [0.4, [2, 9, 2], [-14, 0, -20]], toes: [0.42, [0, 0, 0], [0, 0, 0], 0, 'toes'], mirror: [0.44, [-19.5, 1.7, -25.5], [-13.6, -0.3, -18.6], 0, 'mirror'],
 }
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })

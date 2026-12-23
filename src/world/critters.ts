@@ -137,10 +137,39 @@ function duck(coat: string, cheek: string) {
   return mergeGeometries(parts)
 }
 
+/** The mother: a long low body, a folded wing in three layers, a curved neck and an upturned tail. */
+function motherDuck() {
+  const parts: THREE.BufferGeometry[] = [], c = new THREE.Color(), low = new THREE.Color()
+  const add = (g: THREE.BufferGeometry, top: string, under = top) => {
+    g.deleteAttribute('uv')
+    c.set(top); low.set(under)
+    const n = g.attributes.normal, out: number[] = []
+    for (let i = 0; i < n.count; i++) new THREE.Color().copy(low).lerp(c, THREE.MathUtils.smoothstep(n.getY(i), -0.5, 0.6)).toArray(out, i * 3)
+    g.setAttribute('color', new THREE.Float32BufferAttribute(out, 3))
+    parts.push(g)
+  }
+  const body = ball(1), p = body.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), back = Math.max(0, -z)
+    p.setXYZ(i, x * 0.155 * (1 - back * back * 0.6), y * 0.115 * (1 - back * back * 0.55) + back * back * 0.1 + 0.055, z * 0.31)
+  }
+  body.computeVertexNormals()
+  add(body, '#f4e8d4', '#cdb795')
+  const neck = new THREE.CatmullRomCurve3([[0, 0.06, 0.17], [0, 0.17, 0.235], [0, 0.27, 0.215], [0, 0.345, 0.225]].map((v) => new THREE.Vector3(...v)))
+  add(new THREE.TubeGeometry(neck, 8, 0.056, 10), '#f8efe0', '#e2d2b6')
+  add(ball(0.078, 0.88, 0.92, 1.12).translate(0, 0.36, 0.245), '#fbf4e8', '#e8dac2')
+  add(ball(0.05, 0.72, 0.3, 1.35).rotateX(0.16).translate(0, 0.342, 0.35), '#e59236', '#c97527')
+  for (const s of [-1, 1]) {
+    add(ball(0.012).translate(s * 0.06, 0.378, 0.285), '#33241d')
+    for (let k = 0; k < 3; k++) add(ball(1, 0.03, 0.062 - k * 0.012, 0.15 - k * 0.012).rotateX(0.16 + k * 0.05).rotateY(s * 0.13).translate(s * (0.133 - k * 0.008), 0.105 + k * 0.012, -0.03 - k * 0.075), ['#ead9bd', '#d6bf9b', '#b99c76'][k], '#b89d79')
+  }
+  return mergeGeometries(parts)
+}
+
 /** A mother and her ducklings, who swim round the pond in a line. `ring` marks the water where they pass. */
 export function makeDucks(ring: (x: number, z: number, strength: number) => void) {
   const group = new THREE.Group(), coat = plain({ vertexColors: true })
-  const big = duck('#fff6e6', '#f0e2cc'), small = duck('#ffd976', '#f5c75c')
+  const big = motherDuck(), small = duck('#ffd976', '#f5c75c')
   const ducks = [0, 1, 2, 3].map((i) => {
     const m = new THREE.Mesh(i ? small : big, coat)
     m.scale.setScalar(i ? 0.7 : 1.35)

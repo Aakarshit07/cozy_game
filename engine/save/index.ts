@@ -14,15 +14,20 @@ export type SaveOptions = {
 
 export function createSave({ key, version, migrate, store = browserStore() }: SaveOptions) {
   const writers = new Map<string, () => unknown>()
-  let sections = read(), over = false
+  let over = false, locked = false
+  let sections = read()
 
   function read(): Record<string, unknown> {
     try {
       const raw = JSON.parse(store.getItem(key) ?? 'null')
       if (!raw || typeof raw.version !== 'number' || typeof raw.sections !== 'object' || !raw.sections) return {}
       if (raw.version === version) return raw.sections
-      // A save from a newer game is left alone rather than misread.
-      return raw.version < version && migrate ? migrate(raw.sections, raw.version) : {}
+      // A save this game cannot read is locked, so it is still there for the game that can.
+      locked = true
+      if (raw.version > version || !migrate) return {}
+      const moved = migrate(raw.sections, raw.version)
+      locked = false
+      return moved
     } catch { return {} }
   }
 
@@ -32,9 +37,10 @@ export function createSave({ key, version, migrate, store = browserStore() }: Sa
       writers.set(name, write)
       return sections[name]
     },
-    /** Writes every section. Returns false if the browser refused, for example because storage is full or blocked. */
+    /** Writes every section. Returns false if nothing was saved: storage is full or blocked, or it holds a save this version cannot read. */
     flush(): boolean {
       if (over) return true
+      if (locked) return false
       const next = { ...sections }
       for (const [name, write] of writers) next[name] = write()
       try { store.setItem(key, JSON.stringify({ version, sections: next })) } catch { return false }
@@ -43,6 +49,8 @@ export function createSave({ key, version, migrate, store = browserStore() }: Sa
     },
     /** Whether anything was saved before. */
     get found() { return Object.keys(sections).length > 0 },
+    /** True when an unreadable save, usually from a newer version, is being protected. Only `startOver` replaces it. */
+    get locked() { return locked },
     /** Forgets everything except the named sections, and saves nothing more. Reload the game afterwards. */
     startOver(keep: string[] = []): boolean {
       sections = Object.fromEntries(Object.entries(sections).filter(([name]) => keep.includes(name)))

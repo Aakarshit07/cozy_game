@@ -87,7 +87,7 @@ export class Player {
     const nz = this.pos.z + Math.cos(way) * went
     this.pos.x = nx
     this.pos.z = nz
-    for (const c of solids) this.pushOut(c.x, c.z, c.r + 0.3)
+    for (const c of solids) this.pushOut(c.x, c.z, c.r + 0.3, c.slip)
     stayAshore(this.pos)
     this.cottage()
     const ex = this.pos.x - PLAY.x, ez = this.pos.z - PLAY.z, e = Math.hypot(ex, ez)
@@ -103,11 +103,16 @@ export class Player {
     return this.animator.update(dt, time, { x: this.pos.x, y: this.pos.y, z: this.pos.z, yaw: this.group.rotation.y }, !!this.move)
   }
 
-  private pushOut(x: number, z: number, r: number) {
+  private pushOut(x: number, z: number, r: number, slip = false) {
     const dx = this.pos.x - x, dz = this.pos.z - z, d = Math.hypot(dx, dz)
     if (d < r && d > 0.0001) {
       this.pos.x = x + (dx / d) * r
       this.pos.z = z + (dz / d) * r
+      if (slip) { // walk round it, even when met exactly head-on
+        const side = Math.sin(this.heading) * dz - Math.cos(this.heading) * dx < 0 ? -1 : 1
+        this.pos.x += (dz / d) * (r - d) * side
+        this.pos.z -= (dx / d) * (r - d) * side
+      }
     }
   }
   private cottage() {

@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { stripTypeScriptTypes } from 'node:module'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createGarden } from './index.ts'
@@ -138,7 +139,7 @@ test('a thousand plots cost little', () => {
   assert.ok(each < 2, `${each} ms a step`)
 })
 test('the README example works as written', async () => {
-  const code = readFileSync(new URL('./README.md', import.meta.url), 'utf8').match(/```js\n([\s\S]*?)```/)![1]
+  const code = stripTypeScriptTypes(readFileSync(new URL('./README.md', import.meta.url), 'utf8').match(/```ts\n([\s\S]*?)```/)![1])
     .replace("'./engine/crops/index.ts'", `'${new URL('./index.ts', import.meta.url)}'`)
   const page = 'data:text/javascript,' + encodeURIComponent(code + '\nexport { garden, got, later }')
   const { garden, got, later } = await import(page)

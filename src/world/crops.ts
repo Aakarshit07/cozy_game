@@ -141,11 +141,11 @@ function carrot(s: Sculpt, stage: number) {
 function cabbage(s: Sculpt, stage: number) {
   if (stage === 1) return sprout(s, '#9fc0a0', 0.11, 0.06, 0.55)
   const n = [0, 0, 6, 9, 10][stage], k = [0, 0, 0.6, 0.88, 1.08][stage]
-  for (let i = 0; i < n; i++) s.leaf({ from: [0, 0.02 + i * 0.004, 0], yaw: i * GOLDEN, lift: 0.35 + (i / n) * 0.75, bend: stage === 2 ? 0.5 : 0.15, len: (0.33 - i * 0.008) * k, wide: 0.155 * k, full: 1.35, cup: 0.5, wave: 0.02 * k, color: '#7fa67c', tip: '#a7c596', rib: 1.4, seg: 7 })
+  for (let i = 0; i < n; i++) s.leaf({ from: [0, 0.02 + i * 0.004, 0], yaw: i * GOLDEN, lift: 0.35 + (i / n) * 0.75, bend: stage === 2 ? 0.5 : 0.15, len: (0.33 - i * 0.008) * k, wide: 0.155 * k, full: 1.35, cup: 0.5, wave: 0.02 * k, color: '#6b9468', tip: '#8fb27e', rib: 1.4, seg: 7 })
   if (stage < 3) return
   const w = stage === 4 ? 1 : 0.55 // the heart: leaves that wrap over one another
-  s.ball([0, 0.15 * w + 0.02, 0], [0.175 * w, 0.165 * w, 0.175 * w], '#a9c78c', '#d3e2ae', 16)
-  for (let i = 0; i < 8; i++) s.leaf({ from: [Math.sin(i * GOLDEN) * 0.05 * w, 0.015, Math.cos(i * GOLDEN) * 0.05 * w], yaw: i * GOLDEN, lift: 0.1 + (i % 2) * 0.08, bend: -3.1, len: 0.56 * w, wide: 0.17 * w, full: 1.05, cup: 0.3, wave: 0.01 * w, color: '#86ab70', tip: '#d3e2ae', rib: 1.34, seg: 9 })
+  s.ball([0, 0.15 * w + 0.02, 0], [0.175 * w, 0.165 * w, 0.175 * w], '#8fb173', '#b3c98c', 16)
+  for (let i = 0; i < 8; i++) s.leaf({ from: [Math.sin(i * GOLDEN) * 0.05 * w, 0.015, Math.cos(i * GOLDEN) * 0.05 * w], yaw: i * GOLDEN, lift: 0.1 + (i % 2) * 0.08, bend: -3.1, len: 0.56 * w, wide: 0.17 * w, full: 1.05, cup: 0.3, wave: 0.01 * w, color: '#6f9a5c', tip: '#b3c98c', rib: 1.34, seg: 9 })
 }
 function strawberry(s: Sculpt, stage: number) {
   const n = [0, 3, 6, 10, 12][stage], k = [0, 0.55, 0.8, 1, 1][stage]
@@ -231,6 +231,32 @@ export const STAGES = 5
 /** What to draw in a plot. */
 export type Shown = { crop: string; stage: number; progress: number } | null
 
+/** The floor of the bed: trodden earth between the ridges, with old straw scattered over it. */
+function makeFurrows(ground: (x: number, z: number) => number) {
+  const r = rng(91), at: number[] = [], col: number[] = [], idx: number[] = [], c = new THREE.Color(), nx = 18, nz = 16
+  const put = (x: number, y: number, z: number) => { at.push(x, ground(x, z) + y, z); col.push(c.r, c.g, c.b) }
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
+    c.set('#7b6249').multiplyScalar(0.86 + r() * 0.26)
+    put(BED.x + (i / nx - 0.5) * 3.66, 0.035 + r() * 0.02, BED.z + (j / nz - 0.5) * 3.26)
+    if (i < nx && j < nz) { const k = i * (nz + 1) + j; idx.push(k, k + 1, k + nz + 1, k + 1, k + nz + 2, k + nz + 1) }
+  }
+  for (let i = 0; i < 260; i++) {
+    const row = Math.floor(r() * 4), z = BED.z + [-1.55, -0.54, 0.48, 1.5][row] + (r() - 0.5) * 0.24, x = BED.x + (r() - 0.5) * 3.4
+    const a = r() * 3.14, l = 0.05 + r() * 0.08, dx = Math.cos(a) * l, dz = Math.sin(a) * l, w = 0.007, k = at.length / 3
+    c.set(['#c9ad72', '#b89a62', '#d6bf8a'][i % 3])
+    for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put(x + dx * s - Math.sin(a) * w * t, 0.062 + r() * 0.012, z + dz * s + Math.cos(a) * w * t)
+    idx.push(k, k + 2, k + 1, k, k + 3, k + 2)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(at.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3))
+  g.setIndex(idx)
+  const m = new THREE.Mesh(g, lambert({ vertexColors: true }))
+  m.receiveShadow = true
+  return m
+}
+
 export function makeCropBeds() {
   const group = new THREE.Group()
   group.position.set(COTTAGE.x, 0, COTTAGE.z)
@@ -258,6 +284,7 @@ export function makeCropBeds() {
   const beds = new THREE.Mesh(earth, lambert({ vertexColors: true }))
   beds.castShadow = beds.receiveShadow = true
   group.add(beds)
+  group.add(makeFurrows(ground))
   const DRY = new THREE.Color('#93775d'), WET = new THREE.Color('#523c30'), damp = PLOTS.map(() => 0), wanted = PLOTS.map(() => 0), tint = new THREE.Color()
   function paintSoil() {
     const col = earth.attributes.color as THREE.BufferAttribute, per = (long + 1) * (round + 1)

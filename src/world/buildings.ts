@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { lambert, misty } from './mist'
 import { BLOCK, Bits, box, mesh, pick } from './bits'
 import { sprigCard, sprigMaterial } from './leaves'
@@ -122,7 +123,11 @@ export function makeHearth(x: number, z: number) {
   course(1.02, 5.36, 0.28, 0.6, 8, 0.4)
   course(0.64, 5.64, 0.28, 0.5, 6, 0.4)
   g.add(mesh(box(0.5, 0.4, 0.5, 0.12, 2), stone, 0, 6.02, 0), blocks.build(BLOCK))
-  const shard = mesh(new THREE.OctahedronGeometry(0.19, 1).scale(0.8, 1.5, 0.8), carve, 0, 6.75, 0)
+  // a cut crystal resting in the crown, which lifts and turns once the Hearth is awake
+  const facets = mergeGeometries([new THREE.CylinderGeometry(0.03, 0.2, 0.34, 6).translate(0, 0.27, 0), new THREE.CylinderGeometry(0.2, 0.23, 0.2, 6), new THREE.CylinderGeometry(0.23, 0.05, 0.3, 6).translate(0, -0.25, 0)]).toNonIndexed()
+  facets.computeVertexNormals()
+  const crystal = lambert({ color: '#ffb066', emissive: '#ff7a1e', emissiveIntensity: 0.05 })
+  const shard = mesh(facets.scale(1.25, 1.25, 1.25), crystal, 0, 6.56, 0)
   g.add(shard)
   shard.userData.moves = true
 
@@ -176,7 +181,8 @@ export function makeHearth(x: number, z: number) {
       const flick = 1 + Math.sin(time * 9) * 0.05 + Math.sin(time * 14.3) * 0.04
       light.intensity = Math.min(1, a * 4) * (11 + night * 24) * flick
       ;(halo.material as THREE.SpriteMaterial).opacity = Math.min(1, a * 4) * (0.16 + night * 0.26) * flick
-      shard.position.y = 6.75 + a * 0.35 + Math.sin(time * 1.2) * 0.09 * a
+      crystal.emissiveIntensity = 0.05 + a * (0.14 + night * 0.7 + Math.sin(time * 1.4) * 0.06)
+      shard.position.y = 6.56 + a * 0.22 + Math.sin(time * 1.2) * 0.05 * a
       shard.rotation.y = time * 0.5 * a
     },
   }

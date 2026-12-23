@@ -34,3 +34,16 @@ test('starting over keeps only what is named, and later flushes cannot bring the
   const b = createSave({ key: 'g', version: 1, store })
   assert.deepEqual([b.section('farm', () => 0), b.section('clothes', () => 0)], [undefined, 2])
 })
+test('a save this version cannot read is never overwritten', () => {
+  const store = memoryStore(), newer = JSON.stringify({ version: 2, sections: { farm: 9 } })
+  store.setItem('g', newer)
+  const a = createSave({ key: 'g', version: 1, store })
+  a.section('farm', () => 1)
+  assert.deepEqual([a.locked, a.flush(), store.getItem('g')], [true, false, newer])
+  for (const migrate of [undefined, () => { throw new Error('bug') }]) {
+    const b = createSave({ key: 'g', version: 3, store, migrate })
+    assert.deepEqual([b.locked, b.flush(), store.getItem('g')], [true, false, newer])
+  }
+  assert.equal(a.startOver(), true)
+  assert.equal(createSave({ key: 'g', version: 1, store }).locked, false)
+})

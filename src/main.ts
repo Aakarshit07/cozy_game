@@ -77,7 +77,7 @@ function slideRails() {
   }
 }
 const dressing = makeDressing(player, $('clothes'), $<HTMLButtonElement>('dress'))
-const chopSolids = chops.map((c) => ({ x: c.x, z: c.z, r: 0.35 }))
+const chopSolids = chops.map((c) => ({ x: c.x, z: c.z, r: 0.35, slip: false }))
 obstacles.push(...chopSolids)
 
 type Log = { mesh: THREE.Mesh; age: number }
@@ -100,6 +100,7 @@ function setGoal(text: string) {
   goal.classList.toggle('on', !!text)
 }
 let bannerOff = 0
+function faceTowards(p: { x: number; z: number }) { yaw = Math.atan2(player.pos.x - p.x, player.pos.z - p.z) }
 function say(title: string, line: string, ms = 5500) {
   banner.querySelector('h2')!.textContent = title
   banner.querySelector('p')!.textContent = line
@@ -108,7 +109,7 @@ function say(title: string, line: string, ms = 5500) {
   bannerOff = window.setTimeout(() => banner.classList.remove('on'), ms)
 }
 function currentGoal() {
-  if (lit) return farm.started() ? '' : 'The garden by the cottage is awake again.'
+  if (lit) return farm.started() ? '' : 'Go back to the cottage and tend the garden.'
   if (laid >= WOOD_NEEDED) return 'Light the Hearth.'
   if (wood + laid >= WOOD_NEEDED) return 'Carry the wood up the path to the old Hearth.'
   return `Gather wood from the pale trees by the path. ${wood + laid} of ${WOOD_NEEDED}`
@@ -146,9 +147,12 @@ function hit(c: (typeof chops)[number]) {
   if (c.hits < HITS) return
   c.down = true
   c.away = Math.atan2(c.x - player.pos.x, c.z - player.pos.z)
-  chopSolids[chops.indexOf(c)].r = 0
+  felled(chops.indexOf(c))
   sound.treeFall()
 }
+
+/** What is left is a low stump, which you walk round. */
+function felled(i: number) { chopSolids[i].r = 0; chopSolids[i].slip = true }
 
 function dropLogs(c: (typeof chops)[number]) {
   for (let i = 0; i < WOOD_NEEDED / chops.length; i++) {
@@ -170,6 +174,7 @@ function lay() {
   player.carry(wood)
   hearth.logs.children[laid - 1].visible = true
   sound.place()
+  save.flush()
 }
 
 function light() {
@@ -185,6 +190,10 @@ function light() {
 // ── start, sound, time ──────────────────────────────────────────
 $('play').onclick = () => {
   stage = 'play'
+  const tree = chops.find((c) => !c.down)
+  if (!lit && wood + laid < WOOD_NEEDED && tree) faceTowards(tree)
+  else if (!lit) faceTowards(HEARTH)
+  if (!lit) pitch = 0.3
   $('title').classList.add('gone')
   $('tools').hidden = false
   sound.start()
@@ -394,25 +403,33 @@ function step(dt: number, time: number) {
     wake = k
     mist.uR.value = -8 + (REGION_RADIUS + 8) * (k * k * (3 - 2 * k))
     mist.uWave.value = Math.sin(Math.min(1, k * 1.02) * Math.PI) * 0.7
-    if (wakeTime > 5.5 && !banner.classList.contains('on')) say('The meadow wakes', 'Beyond the hills, another Hearth is still cold.', 6500)
+    if (wakeTime > 5.5 && !banner.classList.contains('on')) say('The meadow wakes', 'Your garden by the cottage is waking too.', 6500)
     if (wakeTime > WAKE_SECONDS + 3) {
       stage = 'play'
       mist.uWave.value = 0
-      // turn towards the next cold Hearth on the horizon
-      yaw = Math.atan2(player.pos.x - FAR_HEARTH.x, player.pos.z - FAR_HEARTH.z)
-      pitch = 0.16
+      // turn towards home, where there is something to do
+      faceTowards(COTTAGE)
+      pitch = 0.3
+      dist = zoomTo = 8
     }
   }
 
   dressing.allow(stage === 'play' && !player.busy)
   const m = stage === 'play' && !dressing.open && !player.busy ? input.move() : { x: 0, y: 0, amount: 0 }
   dir.set(m.x * Math.cos(yaw) + m.y * Math.sin(yaw), 0, m.y * Math.cos(yaw) - m.x * Math.sin(yaw))
+  // While the valley wakes, stroll out to the path to look at it. It also leaves a clear view home afterwards.
+  let going = m.amount
+  const ox = 13.4 - player.pos.x, oz = -23 - player.pos.z, out = Math.hypot(ox, oz)
+  if (stage === 'waking' && wakeTime > 2.6 && !player.busy && out > 0.6) {
+    dir.set(ox / out, 0, oz / out)
+    going = Math.min(1, out)
+  }
   // Short strides, so a slow frame cannot carry you past the middle of a fence.
   const strides = Math.max(1, Math.ceil(dt / 0.02 - 0.01))
   let footfall = false
   for (let i = 0; i < strides; i++) {
     slideRails()
-    footfall = player.update(dt / strides, time, dir, m.amount, input.run, obstacles) || footfall
+    footfall = player.update(dt / strides, time, dir, going, input.run && stage === 'play', obstacles) || footfall
   }
   if (footfall) sound.footstep(pathDistance(player.pos.x, player.pos.z) < 1.3)
   if (player.atEdge && m.amount > 0.3 && time > edgeTold) {
@@ -444,6 +461,7 @@ function step(dt: number, time: number) {
       player.carry(wood)
       player.act('pickup')
       sound.pickup()
+      save.flush()
     }
   }
 
@@ -464,6 +482,7 @@ function step(dt: number, time: number) {
   }
   setGoal(stage === 'play' && !dressing.open ? currentGoal() : '')
 
+  chops.forEach((c) => c.pale(1 - wake))
   hearth.setAwake(lit ? Math.min(1, (stage === 'waking' ? wakeTime / 3 : 1)) : 0, time, sky.night)
   farHearth.setAwake(0, time)
   hearth.beam.uniforms.uA.value = stage === 'waking' ? THREE.MathUtils.smoothstep(wakeTime, 0.6, 1.6) * (1 - THREE.MathUtils.smoothstep(wakeTime, 5, 9)) * 0.45 : 0
@@ -493,24 +512,40 @@ if (debug.has('lit')) {
   mist.uR.value = REGION_RADIUS
 }
 // ── what is remembered between visits ───────────────────────────
-const story = save.section('story', () => ({ lit, clock })) as { lit?: unknown; clock?: unknown } | undefined
+const story = save.section('story', () => ({ lit, clock, laid, down: chops.map((c) => c.down) })) as { lit?: unknown; clock?: unknown; laid?: unknown; down?: unknown } | undefined
+function fellBefore(i: number) {
+  const c = chops[i]
+  c.down = true
+  c.fall = 2
+  c.falling.visible = false
+  felled(i)
+}
 if (story?.lit === true && !lit) {
   lit = true
   wake = 1
   mist.uR.value = REGION_RADIUS
   laid = WOOD_NEEDED
   for (const l of hearth.logs.children) l.visible = true
-  chops.forEach((c, i) => { c.down = true; c.fall = 2; c.falling.visible = false; chopSolids[i].r = 0 })
+  chops.forEach((_, i) => fellBefore(i))
   if (typeof story.clock === 'number' && story.clock >= 0 && story.clock < 1) clock = story.clock
   $('title').querySelector('p')!.textContent = 'The valley is awake, and your garden has been growing.'
 }
-if (lit && !debug.has('lit')) {
+else if (story && !lit && Array.isArray(story.down)) {
+  // every tree felled so far gave its wood, so whatever is not in the Hearth is on your back
+  chops.forEach((_, i) => { if ((story.down as unknown[])[i] === true) fellBefore(i) })
+  const cut = chops.filter((c) => c.down).length * (WOOD_NEEDED / chops.length)
+  laid = Math.min(cut, Math.max(0, Math.floor(Number(story.laid) || 0)))
+  wood = cut - laid
+  player.carry(wood)
+  hearth.logs.children.forEach((l, i) => { l.visible = i < laid })
+}
+if ((lit || wood + laid > 0) && !debug.has('lit')) {
   const again = $<HTMLButtonElement>('again')
   let sure = false
   again.hidden = false
   again.onclick = () => {
     if (sure && save.startOver(['wardrobe'])) return location.reload()
-    again.textContent = sure ? 'This browser would not let go of the old story' : 'Forget the garden and begin again?'
+    again.textContent = sure ? 'This browser would not let go of the old story' : 'Forget everything but your clothes?'
     sure = true
   }
   again.onblur = () => { sure = false; again.textContent = 'Start over' }

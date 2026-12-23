@@ -5,7 +5,8 @@ import { AWAKE, misty, lambert, softLeaf } from './mist'
 import { sprigMaterial } from './leaves'
 import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, fromYard, height, inYard, isShore, noise, pathDistance, rng } from './terrain'
 
-export type Circle = { x: number; z: number; r: number }
+/** `slip`: something small, which you walk round even when you meet it head-on. */
+export type Circle = { x: number; z: number; r: number; slip?: boolean }
 
 const dummy = new THREE.Object3D()
 const near = (x: number, z: number, c: { x: number; z: number }, r: number) => Math.hypot(x - c.x, z - c.z) < r
@@ -401,12 +402,16 @@ export function makeChoppable(x: number, z: number, seed: number) {
   const stem = new THREE.Mesh(trunk(KINDS[1], seed), lambert({ color: '#ded5c4' }))
   const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.4, 10).translate(0, 0.15, 0), lambert({ color: '#c9b48f' }))
   stem.material.userData.seeThrough = true
+  for (const m of [top, core, stem]) m.material.emissive.set('#d9c98e').multiplyScalar(0.62)
   falling.add(top, core, stem)
   falling.position.y = 0.12
   falling.scale.setScalar(0.8)
   group.add(falling, stump)
   group.traverse((o) => { o.receiveShadow = true; o.castShadow = o !== top })
   group.position.set(x, height(x, z), z)
-  return { group, falling, x, z, hits: 0, down: false, fall: 0, shake: 0, away: 0 }
+  return { group, falling, x, z, hits: 0, down: false, fall: 0, shake: 0, away: 0,
+    /** In the mist these two stand out, pale and a little warm. */
+    pale(k: number) { for (const m of [top, core, stem]) m.material.emissiveIntensity = k },
+  }
 }
 export type Choppable = ReturnType<typeof makeChoppable>

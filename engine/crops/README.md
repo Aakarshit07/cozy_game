@@ -2,11 +2,11 @@
 
 Plots, planting, watering, growth and harvest. It only does the sums, so you can draw it any way you like. No dependencies.
 
-```js
-import { createGarden } from './engine/crops/index.ts'
+```ts
+import { createGarden, type Crop } from './engine/crops/index.ts'
 
 // Time here is in minutes. Any unit works, as long as you use one throughout.
-const crops = [
+const crops: Crop[] = [
   { id: 'basil', name: 'Basil', stages: 4, time: 10, yields: [2, 3], seeds: [1, 2] },
   { id: 'chilli', name: 'Chilli', stages: 5, time: 30, yields: [1, 4], seeds: [1, 1], again: { times: 3, time: 12 }, seasons: ['summer'] },
 ]
