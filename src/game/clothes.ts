@@ -5,21 +5,16 @@ import * as body from './pieces/body'
 import * as head from './pieces/head'
 import * as legs from './pieces/legs'
 
-/** The parts of the body a piece can be sewn onto. Pairs are [left, right]. */
 export type Bolts = {
   body: Bolt; head: Bolt; scarf: Bolt; legs: Bolt[]; shins: Bolt[]; arms: Bolt[]
-  /** Shapes for these are described from the shin and from the shoulder, so a sleeve or boot reads as one piece. */
   feet: Bolt[]; elbows: Bolt[]
 }
 export type Fit = {
   dyes: string[]; skin: string; hair: string
-  /** Whether another piece covers this area. */
   covered: (area: string) => boolean
-  /** Half the width and depth of whatever is worn on the body at this height, for pieces that lie on top. */
   girth: (y: number) => [number, number]
   bagOn: () => BufferGeometry[]; pins: boolean
 }
-/** Sews one piece onto the body. */
 export type Make = (bolts: Bolts, fit: Fit) => void
 
 const CLOTH: Dye[] = [
@@ -37,7 +32,6 @@ const SKIN: Dye[] = [
   { id: 'hazel', name: 'Hazel', color: '#ab754d' }, { id: 'umber', name: 'Umber', color: '#815237' }, { id: 'cocoa', name: 'Cocoa', color: '#5c3b2a' },
 ]
 
-/** Every piece: what it is, how it behaves with others, and what sews it. To add one, write its maker and add a line. */
 const PIECES: (Piece & { make: Make; bag?: 'under' | 'pinned' })[] = [
   { id: 'wool-hat', slot: 'hat', name: 'Wool hat', dyes: ['ochre'], covers: ['crown'], make: head.woolHat },
   { id: 'straw-hat', slot: 'hat', name: 'Straw hat', dyes: ['ochre', 'rust'], parts: ['Straw', 'Ribbon'], covers: ['crown'], make: head.strawHat },
@@ -78,7 +72,6 @@ const catalog: Catalog = {
 export const wardrobe = createWardrobe(catalog)
 
 const pieces = new Map(PIECES.map((p) => [p.id, p]))
-/** Sews everything in sight. */
 export function sewOutfit(bolts: Bolts, look: Shown[]) {
   const skin = look.find((l) => l.slot === 'skin')!.colors[0], hair = look.find((l) => l.slot === 'hair')!.colors[0]
   const outlines = look.flatMap((l) => (body.OUTLINE[l.piece] ? [body.OUTLINE[l.piece]] : []))

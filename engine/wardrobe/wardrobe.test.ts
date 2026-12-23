@@ -35,7 +35,6 @@ const catalog = (): Catalog => ({
 })
 const make = () => createWardrobe(catalog())
 const shown = (w: ReturnType<typeof make>) => w.look().map((l) => l.piece)
-/** Everything that must hold for any outfit, however it came about. */
 function sound(o: Outfit, c = catalog()) {
   for (const s of c.slots) {
     const p = c.pieces.find((p) => p.id === o[s.id]?.piece)

@@ -14,13 +14,10 @@ export const HEARTH_PLAN = {
   edge: 0.2,
 }
 export const FAR_HEARTH = { x: -52, z: -122 }
-/** Its middle, and a radius that nothing in the water reaches past. The true outline is `shoreDistance`. */
 export const POND = { x: -20, z: -24, r: 10 }
-/** The area you can walk in this first scene. */
 export const PLAY = { x: 7, z: -15, r: 50 }
 export const WATER_Y = -0.75
 
-/** Yard coordinates (x along the cottage front, z out from the door) to world. */
 export function fromYard(x: number, z: number) {
   const c = Math.cos(COTTAGE.turn), s = Math.sin(COTTAGE.turn)
   return { x: COTTAGE.x + x * c + z * s, z: COTTAGE.z - x * s + z * c }
@@ -59,14 +56,10 @@ export function noise(x: number, z: number) {
   return (Math.sin(x * 0.13 + 1.3) * Math.cos(z * 0.11) + Math.sin(x * 0.053 - z * 0.071 + 2) * 1.3 + Math.sin(x * 0.29 + z * 0.23) * 0.25) / 2.55
 }
 
-// Pools melted together, which leaves a cove on either side.
 const pools = blobShore([[-4.4, 1.6, 5.4], [4.9, -2.6, 5], [0.2, 0.4, 5.1], [2, 5.4, 3.1]].map(([x, z, r]) => ({ x: POND.x + x, z: POND.z + z, r })), 2.4)
-/** Metres to the water's edge: positive on land, negative in the pond. Everything about the pond's outline comes from here. */
 export const shoreDistance = (x: number, z: number) =>
   pools(x, z) + Math.sin(x * 1.15 + z * 0.5) * 0.2 + Math.sin(z * 1.45 - x * 0.7 + 1) * 0.17
-/** The bare muddy rim and the pond itself, where no grass or flowers grow. */
 export const isShore = (x: number, z: number) => shoreDistance(x, z) < 0.75
-/** Keeps someone on foot out of the pond; they may get their toes wet. */
 export const stayAshore = (p: { x: number; z: number }) => keepAshore(p, shoreDistance, -0.12)
 
 export function height(x: number, z: number) {
@@ -74,7 +67,7 @@ export function height(x: number, z: number) {
   h *= smooth(6, 15, Math.hypot(x - COTTAGE.x, z - COTTAGE.z))
   h += 3.6 * (1 - smooth(5.5, 20, Math.hypot(x - HEARTH.x, z - HEARTH.z)))
   const s = shoreDistance(x, z)
-  if (s < 9) { // the bank runs gently into the water here, steeply there
+  if (s < 9) {
     const slope = 0.34 + 0.14 * Math.sin(x * 0.31 + 0.8) * Math.cos(z * 0.27)
     const low = basin(s, { level: WATER_Y, deep: 1.5, bank: 0.85, slope })
     h = s < 0 ? low : low + (Math.max(h, WATER_Y + 0.3) - low) * smooth(1, 9, s)
@@ -130,14 +123,12 @@ export function groundColor(x: number, z: number, out = new THREE.Color()) {
   }
   const ragged = Math.sin(x * 2.1) * 0.13 + Math.sin(z * 2.7 + x) * 0.13
   const y = toYard(x, z)
-  // worn earth and soft shade where the walls meet the ground
   const wall = Math.hypot(Math.max(Math.abs(y.x) - 3.2, 0), Math.max(Math.abs(y.z) - 2.3, 0))
   if (wall < 1.6) out.lerp(SOIL, (1 - smooth(0.1, 1.5, wall)) * 0.65)
   return out.lerp(PATH_COLOR, 1 - smooth(0.75, 1.5, pathDistance(x, z) + ragged))
 }
 
 export function makeTerrain() {
-  // Fine polar grid near the play area, coarse in the far hills.
   const rings = 170, sides = 260
   const pos: number[] = [], col: number[] = [], idx: number[] = []
   const c = new THREE.Color()
@@ -162,12 +153,10 @@ export function makeTerrain() {
   g.setIndex(idx)
   g.computeVertexNormals()
   const turf = new THREE.MeshLambertMaterial({ vertexColors: true })
-  // tufts of light and shade, so the lawn still reads as grass where the blades thin out
-  turf.userData.paint = /* glsl */ `
+  turf.userData.paint = `
     float green = smoothstep(.0,.12,diffuseColor.g-diffuseColor.r*.92);
     float tuft = pn(vec3(vWp.x*2.6+vWp.z*.9,2.,vWp.z*4.6-vWp.x*.6))*.6+pn(vec3(vWp.x*8.+vWp.z*2.,5.,vWp.z*13.))*.4-.5;
     diffuseColor.rgb *= 1.+tuft*.85*green;
-    // the ground darkens where the pond keeps it wet, and small pebbles lie along the edge
     float shore = distance(vWp.xz,vec2(${POND.x.toFixed(1)},${POND.z.toFixed(1)}));
     if (shore < ${(POND.r + 5).toFixed(1)}) {
       float up = vWp.y-(${WATER_Y})+tuft*.05;

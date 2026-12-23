@@ -10,7 +10,6 @@ const turn = (q: Q, v: V3): V3 => {
   const [x, y, z, w] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0])
   return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx]
 }
-/** Where a point fixed to the shin ends up, seen from the hip. */
 const shinPoint = (hip: Q, knee: number, y: number, z: number): V3 => {
   const c = Math.cos(knee), s = Math.sin(knee)
   return turn(hip, [0, -leg.thigh + y * c - z * s, y * s + z * c])
@@ -36,7 +35,6 @@ test('a leg puts its sole on the ground, on slopes and turned aside', () => {
     const along: V3 = [Math.sin(yaw) * Math.cos(slope), Math.sin(slope), Math.cos(yaw) * Math.cos(slope)]
     const at: V3 = [x, -0.52, fwd], r = solveLeg({ at, along }, leg)
     if (r.miss > 0) continue
-    // some point of the sole must lie exactly on its own mark
     let best = 9
     for (let p = -leg.heel; p <= leg.toe; p += 0.001) { const s = shinPoint(r.hip, r.knee, -leg.shin, p); best = Math.min(best, Math.hypot(...s.map((v, i) => v - at[i] - along[i] * p))) }
     assert.ok(best < 0.002, `missed by ${best} at ${[fwd, slope, yaw]}`)
@@ -58,7 +56,6 @@ test('the gait repeats, and nothing jumps', () => {
   assert.ok(stride(6, leg).ground < 0.5 && stride(2.4, leg).ground > 0.5, 'running flies, walking does not')
 })
 
-/** Walks a course with a start, a bend, a run, a sharp turn and a stop. */
 function course(rate: number, each?: (w: Walker, b: { x: number; z: number; yaw: number }, t: number) => void) {
   const ground = (x: number, z: number) => Math.sin(x * 0.4) * 0.3 + z * 0.08, w = new Walker(leg, 0.085, ground), b = { x: 0, z: 0, yaw: 0 }
   let v = 0, steps = 0

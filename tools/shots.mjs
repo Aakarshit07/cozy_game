@@ -1,5 +1,3 @@
-// Captures fixed viewpoints and can play the scene through. Needs `npm run dev -- --port 5199`; PORT=5201 uses another port.
-// node tools/shots.mjs <outDir> <view,view|play>   (LOW=1 for low detail)
 import { createRequire } from 'node:module'
 import { writeFileSync, mkdirSync } from 'node:fs'
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -10,16 +8,13 @@ export const VIEWS = {
   veg: [0.44, [-10, 3.4, 18.5], [-9.4, 0.5, 11]], side: [0.6, [9, 3, 7], [-3, 1.8, 3.6]], sunset: [0.725, [7.5, 9.5, 23], [-3.6, 1.6, 5]],
   night: [0.93, [5, 7, 21], [-4, 1.5, 6]], pond: [0.4, [-6, 4, -9], [-20, -0.6, -24]], tree: [0.42, [20, 9, 8], [4, 1, -14]],
   hero: [0.42, [1.5, 1.3, -2.8], [0, 0.95, 0], 0], back: [0.42, [-1.6, 1.3, 3], [0, 0.95, 0], 0],
-  // the rest are measured from the player; the last number is seconds spent walking first
   portrait: [0.42, [0.75, 1.6, -1.15], [0, 1.4, 0], 0], walk: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.37], run: [0.42, [3.4, 1.3, 0.6], [0, 0.9, 0], 1.5, 'run'],
   chop: [0.42, [2.6, 1.5, 1.6], [0, 1, 0.4], 0, 'chop'], carry: [0.42, [-2, 1.6, 2.6], [0, 0.95, 0], 0.9, 'carry'], wall: [0.42, [0, 0, 0], [0, 0, 0], 0, 'wall'], eaves: [0.42, [0, 0, 0], [0, 0, 0], 0, 'eaves'],
   grass: [0.42, [8, 1.1, 14], [2, 0.2, 9]], hearth: [0.44, [10, 6, -20], [20, 6, -36]], face: [0.45, [4.4, 1.6, 14.6], [1.5, 0.95, 12]],
   clothes: [0.42, [0, 0, 0], [0, 0, 0], 0, 'clothes'], outfits: [0.42, [0, 0, 0], [0, 0, 0], 0, 'outfits'],
-  // the garden: every crop at one stage (two of each, in tray order), then a player tending it
   'crops-0': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow0'], 'crops-1': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow1'], 'crops-2': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow2'],
   'crops-3': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow3'], 'crops-4': [0.42, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow4'], 'crops-night': [0.93, [-6.8, 3, 14.6], [-9.4, 0.3, 11.6], null, 'grow4'],
   pour: [0.42, [-7.6, 1.5, 10.2], [-9.2, 0.7, 11.6], null, 'pour'], planting: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'plant'], watered: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'water'], pick: [0.42, [-6.8, 2.6, 14.2], [-9.2, 0.6, 11.6], null, 'pick'],
-  // strips of moments, from the side above and from behind below: STRIP=walk,run,chop,... picks some; any move in moves.ts works, and idle0 to idle4
   strip: [0.42, [0, 0, 0], [0, 0, 0], null, 'strip'],
   fire: [0.44, [16.6, 6.4, -30.4], [20, 5.9, -36]], fireclose: [0.44, [18.4, 6.9, -33.2], [20, 6.1, -36]], firenight: [0.93, [16.6, 6.4, -30.4], [20, 5.9, -36]], warm: [0.44, [0, 0, 0], [0, 0, 0], 0, 'warm'], warmnight: [0.93, [0, 0, 0], [0, 0, 0], 0, 'warm'],
   crystal: [0.45, [16.5, 7.5, -27], [20, 7, -36]], pondlow: [0.4, [-9.5, 0.6, -14], [-21, -0.3, -26]], pondhigh: [0.5, [-8, 15, -8], [-20.5, -1, -24.5]], pondsunset: [0.725, [-31, 2.4, -32], [-18, -0.4, -23]], pondnight: [0.93, [-31, 2.6, -17.5], [-16, -0.2, -25.5]],
@@ -31,7 +26,7 @@ p.setDefaultTimeout(90000)
 let errors = 0
 p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ReadPixels/.test(m.text())) { errors++; console.log(m.type(), m.text().slice(0, 1200)) } })
 p.on('pageerror', (e) => { errors++; console.log('PAGE ERROR', e.message) })
-await p.addInitScript(() => { try { localStorage.clear() } catch {} }) // every picture starts from a fresh game
+await p.addInitScript(() => { try { localStorage.clear() } catch {} })
 const open = async (q) => {
   await p.goto(`http://localhost:${process.env.PORT ?? 5199}/` + q)
   await p.waitForFunction(() => window.game)
@@ -45,7 +40,6 @@ const open = async (q) => {
   })
 }
 const snap = async (n) => {
-  // Flatten onto black, exactly as the page shows it.
   const d = await p.evaluate((low) => {
     const g = window.game, c = document.createElement('canvas'), v = g.renderer.domElement
     if (low) document.getElementById('detail').click()
@@ -58,14 +52,12 @@ const snap = async (n) => {
   }, process.env.LOW === '1')
   writeFileSync(`${out}/${n}.png`, Buffer.from(d.split(',')[1], 'base64'))
 }
-/** Ten moments of one movement, seen from two sides. Only the ground and the player are drawn, so the feet are clear. */
 const strips = async () => {
   await p.evaluate(() => {
     const g = window.game
     document.getElementById('play').click()
     g.run(0.5)
     g.ink = document.createElement('canvas').getContext('2d')
-    // keep the ground, the lights and the player
     g.bare = () => {
       for (const o of g.scene.children) {
         let keep = o === g.player.group || o === g.sky.group || o.isLight
@@ -153,7 +145,7 @@ if (which === 'play') {
     if (pose === 'chop') { g.player.act('chop'); for (let i = 0; i < 12; i++) { g.t += 1 / 30; g.step(1 / 30, g.t) } }
     if (pose === 'wall' || pose === 'eaves') { document.getElementById('play').click(); pose === 'wall' ? q.set(-4.6, 0, 8.6) : q.set(-4.25, 0, 6.9); g.cam(Math.PI + 0.5, 0.4, 9); g.run(2); g.draw(); return 'game camera, ' + g.camera.position.distanceTo(q).toFixed(1) + ' m away' }
     if (pose === 'clothes') { document.getElementById('play').click(); g.run(0.2); document.getElementById('dress').click(); document.querySelector('#clothes .surprise').click(); g.run(2); return 'game camera' }
-    if (pose === 'outfits') { // forty random outfits on one sheet, from the front and the back in turn
+    if (pose === 'outfits') {
       const { dressing: { wardrobe }, renderer: r, player, sky: { sun } } = g, W = 160, H = 240, sheet = document.createElement('canvas'), x = sheet.getContext('2d'), cam = g.camera.clone()
       for (const c of g.scene.children) if (c !== player.group && c !== g.sky.group) c.visible = false
       sheet.width = W * 10; sheet.height = H * 4
@@ -170,7 +162,7 @@ if (which === 'play') {
       g.sheet = sheet.toDataURL('image/png')
       return 'forty outfits'
     }
-    if (pose?.startsWith('grow')) { // clear the beds, then plant slow crops first so that all arrive at this stage together
+    if (pose?.startsWith('grow')) {
       const f = g.farm.garden, ids = ['radish', 'carrot', 'strawberry', 'cabbage', 'sunflower', 'pumpkin'], part = [0, 0.3, 0.55, 0.85, 1.001][+pose[4]]
       for (let k = 0; k < 9; k++) { f.advance(9); for (let i = 0; i < 12; i++) f.harvest(i) }
       const plan = Array.from({ length: 12 }, (_, i) => ({ i, id: ids[i % 6], t: (f.crop(ids[i % 6]).time * part) / 0.5 })).sort((a, b) => b.t - a.t)

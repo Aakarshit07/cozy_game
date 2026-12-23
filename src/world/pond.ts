@@ -10,7 +10,6 @@ import { HEARTH, POND, WATER_Y, groundColor, height, rng, shoreDistance } from '
 
 const dummy = new THREE.Object3D()
 
-/** Where a line from the middle of the pond reaches this shore distance. */
 export function pondEdge(angle: number, gap: number) {
   let d = 1
   while (d < 16 && shoreDistance(POND.x + Math.cos(angle) * d, POND.z + Math.sin(angle) * d) < gap) d += 0.05
@@ -26,7 +25,6 @@ const tinted = (g: THREE.BufferGeometry, color: (x: number, y: number, z: number
 }
 const blend = (a: string, b: string) => { const from = new THREE.Color(a), to = new THREE.Color(b), c = new THREE.Color(); return (t: number) => c.lerpColors(from, to, THREE.MathUtils.clamp(t, 0, 1)) }
 
-/** One tapering leaf or petal that starts upright and arches over by `lean` radians. */
 function ribbon(len: number, wide: number, lean0: number, lean: number, turn: number, low: string, tip: string, fat = 0.35) {
   const steps = 5, pos: number[] = [], shade = blend(low, tip), idx: number[] = [], col: number[] = []
   let y = 0, z = 0
@@ -60,7 +58,6 @@ function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, at: { x: numb
 }
 const leafy = (vertex: string, key: string, header = '') => softLeaf(misty(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), vertex, header), key)
 
-/** Lifts and rocks a thing on the water; it lies still until the pond wakes. */
 const AFLOAT = `${AWAKE}
   vec3 fl = floatAt(ip, uTime)*awake;
   transformed.y += fl.x*.009 + (transformed.x*fl.z-transformed.z*fl.y)*.03;`
@@ -77,7 +74,6 @@ function makeReeds(r: () => number) {
     parts.push(tinted(new THREE.CylinderGeometry(0.006, 0.011, h, 4, 1, true).translate(x, h / 2, z), (_, y) => stem(y / h)))
     if (i < 2) parts.push(tinted(new THREE.CapsuleGeometry(0.027, 0.15, 2, 6).translate(x, h - 0.1, z), (_, y) => head((y - h + 0.2) * 4)))
   }
-  // thick stands with open shore between them, and a wide gap where the path side meets the water
   const stands: [number, number, number][] = [[1.62, 0.26, 24], [2.5, 0.2, 17], [3.25, 0.3, 26], [4.2, 0.2, 18], [4.78, 0.16, 12], [5.65, 0.24, 24], [6.2, 0.06, 5], [0.98, 0.05, 4]]
   const at = stands.flatMap(([a, wide, n]) => Array.from({ length: n }, () => {
     const off = (r() + r() + r()) / 1.5 - 1, e = pondEdge(a + off * wide, -0.75 + r() * 1.05 + Math.abs(off) * 0.3)
@@ -87,7 +83,6 @@ function makeReeds(r: () => number) {
 }
 
 function makeLilies(r: () => number) {
-  // a notched leaf with a turned-up rim and pale veins
   const pos: number[] = [0, 0, 0], col: number[] = [], idx: number[] = [], n = 22, c = new THREE.Color()
   c.set('#a7bd6c').toArray(col, 0)
   for (const [ring, tone] of [[0.24, '#7fa455'], [0.39, '#6c9850'], [0.43, '#8f9a58']] as const) for (let i = 0; i <= n; i++) {
@@ -109,7 +104,6 @@ function makeLilies(r: () => number) {
     ...[0, 1, 2].flatMap((k) => Array.from({ length: 8 - k }, (_, i) => ribbon(0.13 - k * 0.018, 0.026, 1.25 - k * 0.42, -0.35, i * (6.283 / (8 - k)) + k * 0.4, '#fff1ec', k ? '#f7b9c6' : '#ee9fb4', 0.2))),
     tinted(new THREE.SphereGeometry(0.026, 7, 5).translate(0, 0.045, 0), () => new THREE.Color('#ffcf57')),
   ])
-  // lit from above like the meadow's flowers, so they stay bright on dark water
   const up = bloom.attributes.normal
   for (let i = 0; i < up.count; i++) up.setXYZ(i, up.getX(i) * 0.3, 1, up.getZ(i) * 0.3)
   type Spot = { x: number; y: number; z: number; s: number; color?: string }
@@ -126,7 +120,6 @@ function makeLilies(r: () => number) {
   }
   return {
     pads: instanced(pad, leafy(AFLOAT, 'pad', FLOAT_GLSL), pads, r),
-    // flowers stay closed until the pond wakes
     blooms: instanced(bloom, leafy(`${AFLOAT}\n transformed *= mix(.35,1.,awake); transformed.xz *= mix(.4,1.,awake);`, 'lotus', FLOAT_GLSL), blooms, r),
     spots: pads,
   }
@@ -134,12 +127,11 @@ function makeLilies(r: () => number) {
 
 function makeStones(r: () => number) {
   const m = new THREE.MeshLambertMaterial({ color: '#a8a097', flatShading: true })
-  m.userData.paint = /* glsl */ `
+  m.userData.paint = `
     float dry = vWp.y-(${WATER_Y});
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24,.31,.12)*(.7+.6*pn(vWp*9.)), smoothstep(.45,.62,pn(vWp*2.7+4.))*smoothstep(.12,.3,dry)*.75);
     diffuseColor.rgb *= mix(vec3(.5,.52,.47),vec3(1.),smoothstep(.015,.075,dry+(pn(vWp*6.)-.5)*.05));`
   const at: { x: number; y: number; z: number; s: number; tilt: number; color: string }[] = []
-  // each family: a big one in the shallows, smaller ones gathered round it
   for (const [a, big, n] of [[0.72, 0.62, 5], [1.18, 1.15, 7], [2.12, 0.95, 6], [2.95, 0.7, 4], [3.85, 1.25, 7], [5.12, 1.05, 6], [6.02, 0.75, 5]]) {
     const mid = pondEdge(a, -0.32)
     for (let i = 0; i < n; i++) {
@@ -149,13 +141,12 @@ function makeStones(r: () => number) {
   }
   const mesh = instanced(rockGeometry(17), misty(m), at, r)
   mesh.castShadow = true
-  const plain = new THREE.InstancedMesh(rockGeometry(17, 1), mesh.material, mesh.count) // for the mirror
+  const plain = new THREE.InstancedMesh(rockGeometry(17, 1), mesh.material, mesh.count)
   plain.instanceMatrix = mesh.instanceMatrix
   plain.instanceColor = mesh.instanceColor
   return { mesh, plain }
 }
 
-/** Dragonflies hover, dart, and now and then touch the water. Petals settle on it and drift. */
 function makeSmallLife(r: () => number, ring: (x: number, z: number, s: number) => void) {
   const body = blend('#2f8f9c', '#7fd6c8')
   const wing = (s: number, z: number) => tinted(new THREE.CircleGeometry(0.075, 8).scale(1, 0.17, 1).rotateX(-Math.PI / 2).rotateY(s * z * 5).translate(s * 0.08, 0.012, z), () => new THREE.Color('#bcd9d6'))
@@ -218,7 +209,6 @@ function makeSmallLife(r: () => number, ring: (x: number, z: number, s: number) 
       })
       petals.instanceMatrix.needsUpdate = true
 
-      // a fish, only ever seen as the ring it leaves
       if (time > nextFish) {
         if (nextFish > 6) { fish = inside(-1.5); ring(fish.x, fish.z, 1); echo = 0.4 }
         nextFish = time + 9 + r() * 14
@@ -228,7 +218,6 @@ function makeSmallLife(r: () => number, ring: (x: number, z: number, s: number) 
   }
 }
 
-/** The land around the pond, coarse, for the reflection alone. */
 function bankForMirror() {
   const g = new THREE.RingGeometry(6, 62, 44, 11).rotateX(-Math.PI / 2).translate(POND.x, 0, POND.z), p = g.attributes.position
   for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
@@ -260,11 +249,9 @@ export function makePond() {
 
   return {
     group, water,
-    /** Call once when the world is built: gives the pond something to mirror. */
     mirrors(scene: THREE.Scene, sky: Sky, trees: Trees) {
       group.add(...[bankForMirror(), ...trees.reflection(POND.x, POND.z)].map((o) => reflects(o, true, true)))
       reflects(sky.group)
-      // every lamp must be there too, or materials would be rebuilt between the two views
       scene.traverse((o) => { if ((o as THREE.Light).isLight) reflects(o) })
     },
     update(dt: number, time: number, player: { group: THREE.Group; pos: THREE.Vector3; speed: number }, wake: number, sky: Sky) {
@@ -283,16 +270,14 @@ export function makePond() {
       const close = shore < 5 ? player.group : null
       if (close !== lent) { reflects(player.group, !!close); lent = close }
       toes -= dt
-      if (shore < 0.2 && toes < 0) { // toes in the water
+      if (shore < 0.2 && toes < 0) {
         const a = player.group.rotation.y, walking = Math.min(1, player.speed / 3)
         ring(player.pos.x + Math.sin(a) * 0.12, player.pos.z + Math.cos(a) * 0.12, 0.2 + walking * 0.5)
         toes = walking > 0.2 ? 0.36 : 2.6
       }
     },
-    /** 1 at the water's edge, 0 from about nine metres away. */
     nearness: (p: THREE.Vector3) => Math.max(0, 1 - Math.max(0, shoreDistance(p.x, p.z)) / 9),
     reflect(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
-      // from across the valley the mirror is a sliver: draw it again only now and then, or when the view changes
       const moved = eye.distanceTo(camera.position) > 0.6 || turn.angleTo(camera.quaternion) > 0.03
       if (!moved && Math.hypot(camera.position.x - POND.x, camera.position.z - POND.z) > 38 && ++rest % 6) return
       eye.copy(camera.position)

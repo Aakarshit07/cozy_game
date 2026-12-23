@@ -1,15 +1,6 @@
 import * as THREE from 'three'
 import type { Viewed } from './scatter.three.ts'
 
-/**
- * Keeps the shadows of still things from one frame to the next. They are drawn again only when
- * the light has moved or `refresh()` is called; each frame then starts from a copy and adds
- * just the things that move. Anything not named with `still()` counts as moving, so new things
- * are always right, and naming them makes them cheap.
- *
- * Move the light in small steps rather than a little every frame, or nothing is saved.
- * An object may bring simpler shapes for its shadow in `userData.shade`.
- */
 export function cacheShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene, light: THREE.DirectionalLight | THREE.SpotLight) {
   const map = renderer.shadowMap, draw = map.render.bind(map), shadow = light.shadow
   const root = () => Object.assign(new THREE.Group(), { matrixWorldAutoUpdate: false })
@@ -50,20 +41,15 @@ export function cacheShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
     movingRoot.children = moving
     moving.length = 0
     for (const x of scene.children) if (!known.has(x)) moving.push(x)
-    // draw on top of the copy instead of wiping it
     const clear = renderer.clear
     renderer.clear = () => {}
     try { pass(lights, movingRoot, camera) } finally { renderer.clear = clear }
   }
   const moving: THREE.Object3D[] = []
   return {
-    /** How often the still shadows have been drawn, for tests. */
     get redraws() { return redraws },
-    /** Call once a frame, just before the main picture. Reflections drawn earlier use the shadows of the frame before. */
     frame() { due = true },
-    /** The still things have changed: one was added, removed, or grew. */
     refresh() { stale = true },
-    /** Top-level objects whose shadows can be kept. */
     still(...objects: THREE.Object3D[]) {
       for (const x of objects) {
         x.updateWorldMatrix(true, true)

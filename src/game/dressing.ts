@@ -7,20 +7,16 @@ import type { Player } from './player'
 import { save } from './save'
 
 type Flat = { x: number; z: number }
-/** What the camera needs to know about the world to find a clear view. */
 type Sight = {
   spin: number; move: number; yaw: number; sun: THREE.DirectionalLight; solids: Circle[]; fences: { from: Flat; to: Flat }[]
   clearView: (from: THREE.Vector3, out: THREE.Vector3, far: number) => number
 }
-/** Slots that are best seen from close by. */
 const CLOSE = new Set(['hat', 'hair', 'skin', 'neck'])
 
-/** The clothes screen: remembers the outfit, shows the choices, and frames the character while they are made. */
 export function makeDressing(player: Player, panel: HTMLElement, button: HTMLButtonElement) {
   wardrobe.restore(save.section('wardrobe', () => wardrobe.toJSON()))
   player.rig.dress(wardrobe.look())
 
-  // ── the panel ─────────────────────────────────────────────────
   let slot = 'hat', part = 0, open = false, whole = false, before: Element | null = null
   panel.innerHTML = `<div class="choices"><div class="slots" role="radiogroup" aria-label="What to change"></div>
     <div class="pieces" role="radiogroup"></div>
@@ -30,7 +26,6 @@ export function makeDressing(player: Player, panel: HTMLElement, button: HTMLBut
   const find = <T extends HTMLElement>(q: string) => panel.querySelector<T>(q)!
   const slots = find('.slots'), pieces = find('.pieces'), parts = find('.parts'), dyes = find('.dyes'), dye = find('.dye'), note = find('.note')
   type Choice = { value: string; name: string; color?: string }
-  /** Fills a group with radio buttons, but only when the choices differ, so focus stays where it is. */
   function fill(group: HTMLElement, choices: Choice[], chosen: string, pick: (v: string) => void) {
     const key = JSON.stringify(choices)
     if (group.dataset.key !== key) {
@@ -62,7 +57,6 @@ export function makeDressing(player: Player, panel: HTMLElement, button: HTMLBut
       slots.querySelector('input:checked')!.parentElement!.scrollIntoView({ block: 'nearest', inline: 'center' })
     })
     pieces.setAttribute('aria-label', def.name)
-    // a piece that is out of sight is not marked as chosen, so choosing it again brings it out
     fill(pieces, [...(def.optional ? [{ value: '', name: 'None' }] : []), ...wardrobe.choices(slot).map((p) => ({ value: p.id, name: p.name }))], hider ? '-' : worn?.piece ?? '', (v) => {
       part = 0
       say('')
@@ -87,17 +81,14 @@ export function makeDressing(player: Player, panel: HTMLElement, button: HTMLBut
   })
   find('.surprise').onclick = () => {
     part = 0
-    whole = true // step back to see all of it
+    whole = true
     wardrobe.wearAll(wardrobe.random((Math.random() * 2 ** 31) | 0, { keep: ['hair', 'skin'] }))
     say('')
     render()
   }
-  // the game listens for these keys too; inside the panel they belong to the panel
   panel.addEventListener('keydown', (e) => { if (/^(Arrow|Space|Enter|KeyE)/.test(e.code)) e.stopPropagation() })
 
-  // ── opening, closing and the view ─────────────────────────────
   let turn = 0, view: number | null = null, area = { x: 0, y: 0, w: 1, h: 1 }
-  /** The part of the window the panel leaves free. */
   function measure() {
     const r = panel.getBoundingClientRect(), top = 56
     const below = r.width > innerWidth * 0.8
@@ -129,7 +120,6 @@ export function makeDressing(player: Player, panel: HTMLElement, button: HTMLBut
 
   const out = new THREE.Vector3(), right = new THREE.Vector3(), centre = new THREE.Vector3()
   const facing = (yaw: number, pitch: number) => out.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
-  /** The direction nearest to where the camera already is that is open, and better still, with the sun on the face. */
   function findView(s: Sight, far: number) {
     const sun = Math.atan2(s.sun.position.x - s.sun.target.position.x, s.sun.position.z - s.sun.target.position.z)
     let best = s.yaw, most = -Infinity
@@ -154,14 +144,12 @@ export function makeDressing(player: Player, panel: HTMLElement, button: HTMLBut
     get open() { return open },
     toggle: () => toggle(),
     close: () => toggle(false),
-    /** Every frame: whether the screen may be open right now. Its light on the character comes and goes gently. */
     allow(ok: boolean, dt: number) {
       if (button.disabled === ok) button.disabled = !ok
       if (!ok && open) toggle(false)
       const { show } = player.rig, to = Number(open)
       show.value = Math.abs(to - show.value) < 0.004 ? to : show.value + (to - show.value) * (1 - Math.exp(-dt * 4))
     },
-    /** Places the camera so the character stands in the space beside the panel, and turns them to face it. */
     frame(dt: number, camera: THREE.PerspectiveCamera, eye: THREE.Vector3, aim: THREE.Vector3, s: Sight) {
       const close = !whole && CLOSE.has(slot), tall = close ? 1.0 : 2.05, broad = close ? 0.85 : 1.35
       const tan = Math.tan((camera.fov * Math.PI) / 360), share = area.h / innerHeight
@@ -171,7 +159,6 @@ export function makeDressing(player: Player, panel: HTMLElement, button: HTMLBut
       turn += s.spin + s.move * dt * 2.6
       player.face(player.pos.x + Math.sin(view + turn), player.pos.z + Math.cos(view + turn))
       facing(view, area.w < innerWidth ? 0.1 : 0.24)
-      // move sideways and down, so the middle of the free space is where the character stands
       const seen = 2 * far * tan, x = ((area.x + area.w / 2) / innerWidth - 0.5) * seen * camera.aspect, y = (0.5 - (area.y + area.h / 2) / innerHeight) * seen
       aim.copy(centre).addScaledVector(right.set(Math.cos(view), 0, -Math.sin(view)), -x)
       aim.y -= y

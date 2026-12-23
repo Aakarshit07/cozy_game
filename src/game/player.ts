@@ -14,16 +14,13 @@ export class Player {
   group = new THREE.Group()
   pos = this.group.position
   speed = 0
-  /** true while the player is pushing against the edge of the mist */
   atEdge = false
   readonly rig = makeRig()
   private animator: Animator
   private heading = 2.6
-  /** Stepping up to something before acting on it */
   private approach: { x: number; z: number; reach: number; left: number; start: () => void } | null = null
   private move: MoveName | null = null
 
-  /** `calm` leaves out the livelier idle moments, for people who ask for less motion. */
   constructor(calm = false) {
     this.animator = new Animator(this.rig, calm)
     this.group.add(this.rig.body)
@@ -38,15 +35,10 @@ export class Player {
   face(x: number, z: number) {
     this.heading = Math.atan2(x - this.pos.x, z - this.pos.z)
   }
-  /** Something nearby worth a glance, or null */
   set interest(at: Spot | null) { this.animator.interest = at }
 
-  /**
-   * Plays a move from moves.ts, such as 'plant'. With `at` the player turns to that place and steps closer if the move needs it.
-   * `on` hears each of the move's events at its exact moment, exactly once, even if the move is cut short.
-   */
   act(name: MoveName, at?: Spot, on?: (event: string) => void) {
-    this.approach?.start() // nothing asked for earlier may be lost
+    this.approach?.start()
     const move = MOVES[name]
     this.move = name
     const start = () => { this.approach = null; this.animator.actions.play(name, move, on) }
@@ -54,16 +46,13 @@ export class Player {
     if (at && move.reach && Math.hypot(at.x - this.pos.x, at.z - this.pos.z) > move.reach + 0.1) this.approach = { x: at.x, z: at.z, reach: move.reach, left: 0.7, start }
     else start()
   }
-  /** The move being played, if any */
   get doing() { return this.move }
-  /** True while a move holds the player in place */
   get busy() {
     if (!this.move) return false
     const lock = MOVES[this.move].lock ?? 0
     return lock > 0 && (!!this.approach || (this.animator.actions.current === this.move && this.animator.actions.time < lock))
   }
 
-  /** dir is in world space, already turned to match the camera. Returns true on a footfall. */
   update(dt: number, time: number, dir: THREE.Vector3, amount: number, run: boolean, solids: Circle[]) {
     let want = amount * (run ? RUN : WALK), quick = want > this.speed ? 7 : 9
     if (amount > 0.05) {
@@ -74,7 +63,6 @@ export class Player {
       this.face(a.x, a.z)
       want = Math.min(3, Math.max(0, far) * 8)
       quick = 12
-      // start as the last step lands, or when something is in the way
       if (far < 0.12 || (a.left -= dt) < 0) a.start()
     }
     const went = travel(this.speed, want, quick, dt)
@@ -108,7 +96,7 @@ export class Player {
     if (d < r && d > 0.0001) {
       this.pos.x = x + (dx / d) * r
       this.pos.z = z + (dz / d) * r
-      if (slip) { // walk round it, even when met exactly head-on
+      if (slip) {
         const side = Math.sin(this.heading) * dz - Math.cos(this.heading) * dx < 0 ? -1 : 1
         this.pos.x += (dz / d) * (r - d) * side
         this.pos.z -= (dx / d) * (r - d) * side

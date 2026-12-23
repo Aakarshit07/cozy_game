@@ -1,10 +1,6 @@
 import * as THREE from 'three'
 
 export type Tally = { calls: number; triangles: number }
-/**
- * Counts draw calls and triangles by pass: 'shadow', 'world' (this scene), 'other' (this scene seen by any
- * camera but `main`, such as a reflection) and 'screen' (effects over the whole picture).
- */
 export function countPasses(renderer: THREE.WebGLRenderer, scene: THREE.Scene, main?: THREE.Camera) {
   const draw = renderer.renderBufferDirect, info = renderer.info
   let on: Record<string, Tally> | null = null
@@ -17,7 +13,6 @@ export function countPasses(renderer: THREE.WebGLRenderer, scene: THREE.Scene, m
     t.triangles += info.render.triangles - triangles
   }
   return {
-    /** Counts everything drawn while `frame` runs. */
     during(frame: () => void) {
       const result: Record<string, Tally> = { shadow: { calls: 0, triangles: 0 }, world: { calls: 0, triangles: 0 }, other: { calls: 0, triangles: 0 }, screen: { calls: 0, triangles: 0 } }
       on = result

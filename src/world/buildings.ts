@@ -25,10 +25,6 @@ export const glow = (color: string, size: number, opacity = 1) => {
   return s
 }
 
-/**
- * The Hearth: a giant stone lantern. Four leaning pillars hold a cap over a
- * bowl of fire, and the carvings light from the ground up when it wakes.
- */
 export function makeHearth(x: number, z: number) {
   const g = new THREE.Group()
   const stone = lambert({ color: '#cdbb93' }), dark = lambert({ color: '#ab9f98' }), moss = lambert({ color: '#8a9c4e' })
@@ -48,7 +44,6 @@ export function makeHearth(x: number, z: number) {
   const r = rng(5)
 
   const steps = HEARTH_PLAN.steps
-  // Every course is laid from separate worn blocks around a solid middle.
   const worn = lambert({})
   worn.userData.seeThrough = true
   const blocks = new Bits(box(1, 1, 1, 0.12, 1), worn)
@@ -73,7 +68,6 @@ export function makeHearth(x: number, z: number) {
       s.rotation.z = Math.atan2(t.y, t.x) - Math.PI / 2
       s.rotation.y = (r() - 0.5) * 0.08
       pillar.add(s)
-      // a carved flame-mark on the outer face of each block
       if (k > 0 && k < 6) {
         const m = mesh(box(0.03, k % 2 ? 0.3 : 0.2, k % 2 ? 0.045 : 0.13, 0.01), carve, p.x + (w / 2) * Math.cos(s.rotation.z) + 0.01, p.y + (w / 2) * Math.sin(s.rotation.z), 0)
         m.rotation.z = s.rotation.z
@@ -85,7 +79,6 @@ export function makeHearth(x: number, z: number) {
     pillar.rotation.y = HEARTH_PLAN.pillars[i]
     g.add(pillar)
   }
-  // ivy has had a hundred quiet years with it
   const ivy = new Bits(sprigCard(0.3), sprigMaterial('ivy', '', false, true))
   for (let i = 0; i < 190; i++) {
     const which = i % 3, a = Math.PI / 4 - (which * Math.PI) / 2, up = Math.pow(r(), 1.5) * (which ? 1.5 : 2.6)
@@ -94,14 +87,12 @@ export function makeHearth(x: number, z: number) {
     ivy.stick(new THREE.Vector3(Math.cos(a) * (rad + 0.4 - Math.abs(side) * 0.35) - Math.sin(a) * side, 0.95 + up, Math.sin(a) * (rad + 0.4 - Math.abs(side) * 0.35) + Math.cos(a) * side), n, r() * 6.28, 1 + r() * 0.8, pick(r, ['#6d9a4e', '#7fa850', '#5c8a4c', '#94b554']), 0.85 + r() * 0.35)
   }
   g.add(ivy.build())
-  // layered cap, like the roof of a lantern
   g.add(mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.3, 24), dark, 0, 4.93, 0), mesh(new THREE.CylinderGeometry(0.25, 1.2, 0.95, 16), dark, 0, 5.5, 0))
   course(1.72, 4.78, 0.32, 0.6, 13)
   course(1.42, 5.08, 0.28, 0.66, 11, 0.3)
   course(1.02, 5.36, 0.28, 0.6, 8, 0.4)
   course(0.64, 5.64, 0.28, 0.5, 6, 0.4)
   g.add(mesh(box(0.5, 0.4, 0.5, 0.12, 2), stone, 0, 6.02, 0), blocks.build(BLOCK))
-  // a cut crystal resting in the crown, which lifts and turns once the Hearth is awake
   const facets = mergeGeometries([new THREE.CylinderGeometry(0.03, 0.2, 0.34, 6).translate(0, 0.27, 0), new THREE.CylinderGeometry(0.2, 0.23, 0.2, 6), new THREE.CylinderGeometry(0.23, 0.05, 0.3, 6).translate(0, -0.25, 0)]).toNonIndexed()
   facets.computeVertexNormals()
   const crystal = lambert({ color: '#ffb066', emissive: '#ff7a1e', emissiveIntensity: 0.05 })
@@ -109,7 +100,6 @@ export function makeHearth(x: number, z: number) {
   g.add(shard)
   shard.userData.moves = true
 
-  // fire bowl
   const bowl = new THREE.LatheGeometry([[0, 0], [0.42, 0], [0.34, 0.35], [0.5, 0.62], [1.02, 1.02], [1.06, 1.16], [0.92, 1.12], [0.5, 0.84], [0, 0.8]].map(([a, b]) => new THREE.Vector2(a, b)), 32)
   g.add(mesh(bowl, lambert({ color: '#ab9f98' }), 0, 0.98 - HEARTH_PLAN.sunk, 0))
   const fire = makeFire(HEARTH_FIRE)
@@ -138,7 +128,6 @@ export function makeHearth(x: number, z: number) {
 
   return {
     group: g, x, z, y0, logs: fire.logs, light, halo, shard, beam: beam.material as THREE.ShaderMaterial,
-    /** 0 cold, 1 fully awake */
     setAwake(a: number, time: number, night = 0) {
       fire.set(Math.min(1, a * 5), time)
       carve.emissiveIntensity = 0.75 + night * 0.7 + Math.sin(time * 1.4) * 0.12

@@ -1,15 +1,8 @@
-/**
- * The shape and movement of still water, with nothing about how it is drawn.
- * Distances are in world units. A shore distance is positive on land and negative in the water.
- */
 export type Field = (x: number, z: number) => number
 export type Point = { x: number; z: number }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 
-// ── shapes ──────────────────────────────────────────────────────
-
-/** A lake made of round pools melted together: coves and points come free. `blend` is how softly they join. */
 export function blobShore(pools: { x: number; z: number; r: number }[], blend = 2): Field {
   return (x, z) => {
     let d = 1e9
@@ -21,7 +14,6 @@ export function blobShore(pools: { x: number; z: number; r: number }[], blend = 
   }
 }
 
-/** A lake with any closed outline. */
 export function outlineShore(points: Point[]): Field {
   return (x, z) => {
     let best = Infinity, inside = false
@@ -34,7 +26,6 @@ export function outlineShore(points: Point[]): Field {
   }
 }
 
-/** Ground height beside and under the water: a rounded bed `deep` below it, and a bank that climbs `bank` above it. `slope` is the slope at the water's edge. */
 export function basin(shore: number, o: { level: number; deep: number; bank: number; slope: number }) {
   const side = shore < 0 ? o.deep : o.bank
   return o.level + Math.sign(shore) * side * (1 - Math.exp((-Math.abs(shore) * o.slope) / side))
@@ -45,21 +36,13 @@ function toSegment(x: number, z: number, ax: number, az: number, bx: number, bz:
   return (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2
 }
 
-// ── the baked lake ──────────────────────────────────────────────
-
 export type Lake = {
-  /** Middle of the baked square, half its width, and texels along a side. */
   x: number; z: number; half: number; size: number; level: number
-  /** Two numbers per texel: shore distance, and depth (negative over land). Rows run along +z. */
   data: Float32Array
   shoreDistance: Field
   depth: Field
 }
 
-/**
- * Finds the water in a square of ground and stores how far each point is from the shore, and how deep.
- * Works from ground heights alone, so it fits any terrain. Distances stop at `reach`.
- */
 export function bakeLake(o: { ground: Field; level: number; x: number; z: number; half: number; size?: number; reach?: number }): Lake {
   const size = o.size ?? 128, reach = o.reach ?? 6, step = (o.half * 2) / size
   const at = (i: number) => (i + 0.5) * step - o.half
@@ -67,7 +50,6 @@ export function bakeLake(o: { ground: Field; level: number; x: number; z: number
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) data[(j * size + i) * 2 + 1] = o.level - o.ground(o.x + at(i), o.z + at(j))
   const deep = (i: number, j: number) => data[(j * size + i) * 2 + 1]
 
-  // the shoreline as short straight pieces, one or two in every cell it passes through
   const line: number[][] = []
   for (let j = 0; j < size - 1; j++) for (let i = 0; i < size - 1; i++) {
     const hits: number[] = []
@@ -98,27 +80,21 @@ export function bakeLake(o: { ground: Field; level: number; x: number; z: number
   return { x: o.x, z: o.z, half: o.half, size, level: o.level, data, shoreDistance: read(0), depth: read(1) }
 }
 
-/** Moves a point straight away from the water until its shore distance is at least `gap`. */
 export function keepAshore(p: Point, shore: Field, gap = 0) {
   for (let i = 0; i < 16; i++) {
     const d = shore(p.x, p.z)
     if (d >= gap - 1e-4) return p
     const e = 0.05, gx = shore(p.x + e, p.z) - shore(p.x - e, p.z), gz = shore(p.x, p.z + e) - shore(p.x, p.z - e), n = Math.hypot(gx, gz)
-    if (n < 1e-6) { p.x += gap - d; continue } // exactly in the middle: any way out will do
+    if (n < 1e-6) { p.x += gap - d; continue }
     p.x += (gx / n) * (gap - d)
     p.z += (gz / n) * (gap - d)
   }
   return p
 }
 
-// ── rings on the water ──────────────────────────────────────────
-
-/** Seconds a ring lives. */
 export const RING_LIFE = 4
 
-/** A fixed number of spreading rings. When all are in use, the one closest to fading gives way. */
 export class Ripples {
-  /** x, z, age in seconds, strength: four numbers per ring, ready for a shader. Unused rings have strength 0. */
   readonly data: Float32Array
   constructor(max = 12) { this.data = new Float32Array(max * 4) }
   get active() { let n = 0; for (let k = 3; k < this.data.length; k += 4) if (this.data[k] > 0) n++; return n }
@@ -139,15 +115,11 @@ export class Ripples {
   }
 }
 
-// ── floating ────────────────────────────────────────────────────
-
-/** How something resting on the water rises (y) and leans (x and z) at a moment. Multiply by its size. */
 export function float(x: number, z: number, time: number) {
   const a = x * 0.7 + time * 0.9, b = z * 0.8 - time * 0.7
   return { y: (Math.sin(a) + Math.sin(b)) * 0.5, leanX: Math.cos(b + 0.6) * 0.5, leanZ: -Math.cos(a + 0.4) * 0.5 }
 }
-/** The same motion for a vertex shader: `vec3 floatAt(vec2 xz, float time)` gives y, leanX, leanZ. */
-export const FLOAT_GLSL = /* glsl */ `
+export const FLOAT_GLSL = `
 vec3 floatAt(vec2 p, float time){
   float a = p.x*.7+time*.9, b = p.y*.8-time*.7;
   return vec3(sin(a)+sin(b), cos(b+.6), -cos(a+.4))*.5;

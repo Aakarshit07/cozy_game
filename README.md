@@ -34,5 +34,6 @@ The cottage and its yard set the look for everything that follows. Gather wood, 
 | `docs/LOG.md` | What has been done |
 | `docs/ENGINES.md` | How systems are built |
 | `docs/STORY.md` | The story, as decided so far |
+| `docs/CODE_NOTES.md` | What the parts of the code do, since the code has no comments |
 | `docs/CHARACTERS.md` | How the two characters should look |
 | `docs/AGENTS.md` | What each agent does, and who is needed now |

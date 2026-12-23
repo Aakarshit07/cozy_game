@@ -52,7 +52,7 @@ test('keepAshore moves you out the short way, even from the very middle', () => 
 test('rings fade, are reused, and a faint one never displaces a strong one', () => {
   const r = new Ripples(2)
   r.add(1, 1, 1); r.update(2); r.add(2, 2, 1)
-  r.add(3, 3, 0.8) // replaces the older, half-faded ring
+  r.add(3, 3, 0.8)
   assert.deepEqual([r.data[0], r.data[4]], [3, 2])
   r.add(4, 4, 0.1)
   assert.deepEqual([r.data[0], r.data[4]], [3, 2])

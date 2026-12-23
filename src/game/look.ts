@@ -6,13 +6,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 const VERT = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }'
 const quad = (uniforms: Record<string, THREE.IUniform>, fragmentShader: string) =>
   new FullScreenQuad(new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false }))
-const DEPTH = /* glsl */ `
+const DEPTH = `
   uniform sampler2D tDepth; uniform mat4 uInv; uniform vec2 uNF;
-  float farAt(vec2 uv){ return -1./(uInv[2][3]*(texture2D(tDepth,uv).r*2.-1.)+uInv[3][3]); } // the z of viewAt, for a tenth of the work
+  float farAt(vec2 uv){ return -1./(uInv[2][3]*(texture2D(tDepth,uv).r*2.-1.)+uInv[3][3]); }
   vec3 viewAt(vec2 uv){ vec4 p=uInv*vec4(vec3(uv,texture2D(tDepth,uv).r)*2.-1.,1.); return p.xyz/p.w; }
   float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }`
 
-/** Draws the world, then adds soft shade where things meet: under eaves, between tiles, at the foot of walls and trees. */
 class Contact extends Pass {
   depth: { value: THREE.Texture | null } = { value: null }
   private a = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false })
@@ -26,13 +25,12 @@ class Contact extends Pass {
   private dir = { value: new THREE.Vector2() }
   private src: { value: THREE.Texture | null } = { value: null }
   private col: { value: THREE.Texture | null } = { value: null }
-  // Only the world itself needs smoothed edges, so only this target pays for them.
   readonly world = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) })
   constructor(private scene: THREE.Scene, private camera: THREE.PerspectiveCamera) {
     super()
     this.depth.value = this.world.depthTexture
     const d = { tDepth: this.depth, uInv: this.inv, uNF: { value: new THREE.Vector2() } }
-    this.shade = quad({ ...d, uProj: this.proj, uPx: this.px }, /* glsl */ `
+    this.shade = quad({ ...d, uProj: this.proj, uPx: this.px }, `
       varying vec2 vUv; uniform vec2 uProj,uPx; ${DEPTH}
       void main(){
         vec3 p=viewAt(vUv);
@@ -49,12 +47,12 @@ class Contact extends Pass {
         }
         gl_FragColor=vec4(vec3(clamp(1.-occ/14.*2.1,0.,1.)),1.);
       }`)
-    this.blur = quad({ ...d, tA: this.src, uDir: this.dir }, /* glsl */ `
+    this.blur = quad({ ...d, tA: this.src, uDir: this.dir }, `
       varying vec2 vUv; uniform sampler2D tA; uniform vec2 uDir; ${DEPTH}
       void main(){ float z=farAt(vUv), s=0., w=0.;
         for(int i=-3;i<=3;i++){ vec2 u=vUv+uDir*float(i); float k=exp(-abs(farAt(u)-z)/(.02*-z+.05))*(1.-abs(float(i))*.18); s+=texture2D(tA,u).r*k; w+=k; }
         gl_FragColor=vec4(vec3(s/w),1.); }`)
-    this.mix = quad({ tC: this.col, tA: { value: this.a.texture } }, /* glsl */ `
+    this.mix = quad({ tC: this.col, tA: { value: this.a.texture } }, `
       varying vec2 vUv; uniform sampler2D tC,tA;
       void main(){ vec4 c=clamp(texture2D(tC,vUv),0.,50.); float a=texture2D(tA,vUv).r;
         gl_FragColor=vec4(c.rgb*mix(vec3(.32,.26,.36),vec3(1.),a),1.); }`)
@@ -66,7 +64,6 @@ class Contact extends Pass {
     this.b.setSize(x, y)
     this.px.value.set(1 / x, 1 / y)
   }
-  /** Just the world, without the shade. */
   bare(r: THREE.WebGLRenderer) {
     r.setRenderTarget(this.world)
     r.render(this.scene, this.camera)
@@ -90,10 +87,8 @@ class Contact extends Pass {
   }
 }
 
-/** The lens and the print: miniature focus, soft highlights, sun-faded colour. */
 class Finish extends Pass {
   focus = { value: 9 }
-  /** How many samples make up the soft distance; 0 keeps everything sharp. */
   taps = { value: 18 }
   private col: { value: THREE.Texture | null } = { value: null }
   private inv = { value: new THREE.Matrix4() }
@@ -101,10 +96,10 @@ class Finish extends Pass {
   private q: FullScreenQuad
   constructor(private camera: THREE.PerspectiveCamera, depth: { value: THREE.Texture | null }) {
     super()
-    this.q = quad({ tC: this.col, tDepth: depth, uInv: this.inv, uNF: { value: new THREE.Vector2() }, uFocus: this.focus, uTaps: this.taps, uAspect: this.aspect }, /* glsl */ `
+    this.q = quad({ tC: this.col, tDepth: depth, uInv: this.inv, uNF: { value: new THREE.Vector2() }, uFocus: this.focus, uTaps: this.taps, uAspect: this.aspect }, `
       varying vec2 vUv; uniform sampler2D tC; uniform float uFocus,uAspect; uniform int uTaps; ${DEPTH}
       float coc(vec2 u){ float d=-farAt(u); float far=smoothstep(uFocus*1.25,uFocus*4.2,d), near=smoothstep(uFocus*.5,uFocus*.16,d); return max(far*.9,near); }
-      vec3 tone(vec3 c){ // gentle shoulder that keeps hue
+      vec3 tone(vec3 c){
         float x=min(c.r,min(c.g,c.b)); float o=x<.08?x-6.25*x*x:.04; c-=o;
         float p=max(c.r,max(c.g,c.b)); if(p<.72) return c;
         float d=.28; float np=1.-d*d/(p+d-.72); c*=np/p; float g=1.-1./(.15*(p-np)+1.); return mix(c,vec3(np),g); }
@@ -117,8 +112,8 @@ class Finish extends Pass {
         c=pow(max(c,0.),vec3(1./2.2));
         float l=dot(c,vec3(.3,.59,.11));
         c=mix(vec3(l),c,.93);
-        c=c*.95+vec3(.04,.036,.046);                       // no pure black anywhere
-        c*=mix(vec3(.985,.995,1.03),vec3(1.025,1.005,.965),smoothstep(.2,.8,l)); // cool shade, warm light
+        c=c*.95+vec3(.04,.036,.046);
+        c*=mix(vec3(.985,.995,1.03),vec3(1.025,1.005,.965),smoothstep(.2,.8,l));
         vec2 v=vUv-.5; c*=1.-dot(v,v)*.26;
         gl_FragColor=vec4(c,1.);
       }`)
@@ -144,7 +139,6 @@ export function makeLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, came
   composer.addPass(finish)
   return {
     composer, focus: finish.focus, target: contact.world,
-    /** 2: every effect. 1: the same with fewer samples. 0: only the colours, which match the other two. Call before a resize. */
     lens(n: 0 | 1 | 2) {
       lens = n
       finish.taps.value = [0, 10, 18][n]

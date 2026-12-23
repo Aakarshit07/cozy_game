@@ -1,4 +1,3 @@
-/** Keyboard, mouse and touch, reduced to: a move vector, a look drag, zoom and "use". */
 export class Input {
   x = 0
   y = 0
@@ -14,7 +13,6 @@ export class Input {
 
   constructor(el: HTMLElement) {
     addEventListener('keydown', (e) => {
-      // Space and Enter press a button reached with the keyboard, rather than reaching past it into the world
       if (['Space', 'Enter'].includes(e.code) && document.activeElement?.matches('button:focus-visible')) return
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
       if (e.repeat) return
@@ -34,7 +32,7 @@ export class Input {
       const p = { id: e.pointerId, x: e.clientX, y: e.clientY }
       if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.45 && !this.stick) this.stick = p
       else if (!this.look) this.look = p
-      try { el.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ }
+      try { el.setPointerCapture(e.pointerId) } catch { }
     })
     el.addEventListener('pointermove', (e) => {
       if (this.look?.id === e.pointerId) {

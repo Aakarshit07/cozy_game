@@ -4,7 +4,6 @@ import { GLOW } from '../world/buildings'
 
 type P = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; size: number; grow: number; g: number; c: THREE.Color; a: number }
 
-/** One pooled point cloud. Additive for sparks, normal blending for smoke and chips. */
 export class Particles {
   points: THREE.Points
   private pool: ReturnType<typeof createPool<P>>

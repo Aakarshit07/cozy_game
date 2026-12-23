@@ -7,7 +7,6 @@ import { sprigCard, sprigMaterial } from './leaves'
 import type { Circle } from './plants'
 
 const LEAVES = ['#6d9a4e', '#7fa850', '#5c8a4c', '#94b554']
-/** All positions here are measured from the cottage: x along its front, z out from the door. */
 export const GATE = { x: 2.45, z: 7.5, w: 2.3 }
 
 type Rail = { from: { x: number; z: number }; to: { x: number; z: number } }
@@ -22,7 +21,6 @@ export function makeYard(lampGlass: THREE.Material) {
   const roses = new Bits(roseGeometry(), bloomMat())
   const rock = (x: number, z: number, s: [number, number, number], dy = 0) => stones.add([x, y(x, z) + dy, z], [0, r() * 6.28, 0], s, pick(r, ['#c9b592', '#b9a9a4', '#c4ae82', '#aba0aa']), 0.92 + r() * 0.16)
 
-  // ── a crooked picket fence; the storm pushed one stretch over
   const TIMBER = ['#8d7050', '#9a7a56', '#80664a', '#a38660']
   const rails: Rail[] = []
   const fence = (x0: number, z0: number, x1: number, z1: number) => {
@@ -31,7 +29,6 @@ export function makeYard(lampGlass: THREE.Material) {
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, gy = y(x, z)
       const blown = z0 === z1 && x < -4.1 && x > -5.9
-      // split logs on stout posts, no two alike
       if (i % posts === 0 || i === n) planks.add([x, gy + 0.42, z + (blown ? 0.15 : 0)], [blown ? 0.5 : (r() - 0.5) * 0.14, a + (r() - 0.5) * 0.4, (r() - 0.5) * 0.14], [0.17, 1.05 + r() * 0.16, 0.16], pick(r, TIMBER), 0.95 + r() * 0.1)
       if (i % posts === 0 && i < n) {
         const m = Math.min(posts, n - i), cx = x + (((x1 - x0) / n) * m) / 2, cz = z + (((z1 - z0) / n) * m) / 2
@@ -45,7 +42,6 @@ export function makeYard(lampGlass: THREE.Material) {
   fence(L, F, L, -1.5)
   fence(R, F, R, -0.5)
 
-  // ── the garden gate: a wooden arch lost under roses
   const archY = y(GATE.x, F)
   for (const s of [-1, 1]) for (const d of [-0.28, 0.28]) planks.add([GATE.x + s * (GATE.w / 2 - 0.05), archY + 1.05, F + d], [0, 0, (r() - 0.5) * 0.03], [0.13, 2.2, 0.13], '#8f7150')
   const bow = (a: number, rad: number): [number, number] => [GATE.x + Math.cos(a) * (GATE.w / 2 - 0.05) * rad, archY + 2.05 + Math.sin(a) * 0.78 * rad]
@@ -75,17 +71,14 @@ export function makeYard(lampGlass: THREE.Material) {
   solid(gl, F, 0.35)
   solid(gr, F, 0.35)
 
-  // ── stepping stones from the gate to the door
   for (let i = 0; i < 10; i++) {
     const t = i / 9, x = 0.6 + (GATE.x - 0.6) * t * t + Math.sin(i * 2.3) * 0.13, z = 3.5 + (F + 0.6 - 3.5) * t
     rock(x, z, [0.62 + r() * 0.16, 0.1, 0.5 + r() * 0.12], 0.0)
   }
 
-  // ── a frame around the vegetable patch; what grows in it lives in crops.ts
   const bx = -4.9, bz = 5.2
   for (const [x, z, w, d] of [[bx, bz - 1.65, 3.7, 0.1], [bx, bz + 1.65, 3.7, 0.1], [bx - 1.85, bz, 0.1, 3.3], [bx + 1.85, bz, 0.1, 3.3]]) planks.add([x, y(x, z) + 0.05, z], [0, 0, 0], [w, 0.2, d], '#b98f62')
 
-  // ── woodpile under the left wall
   const logs = new Bits(new THREE.CylinderGeometry(0.13, 0.13, 0.75, 9).rotateZ(Math.PI / 2), lambert({ color: '#937a62' })), ends = new Bits(new THREE.CircleGeometry(0.115, 10), lambert({ color: '#e3c597' }))
   for (let row = 0; row < 5; row++) for (let i = 0; i < 9 - row; i++) {
     const z = -1.85 + i * 0.27 + row * 0.135, ly = 0.15 + row * 0.235, s = 0.9 + r() * 0.18, x = -3.85 + (r() - 0.5) * 0.1
@@ -93,11 +86,9 @@ export function makeYard(lampGlass: THREE.Material) {
     ends.add([x - 0.38, ly, z], [0, -Math.PI / 2, 0], s, pick(r, ['#ffffff', '#f3dfc4', '#ead2ae']))
   }
   solid(-4, -0.8, 0.9)
-  // chopping block
   g.add(mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.45, 14), dark, -5.4, y(-5.4, 1.4) + 0.2, 1.4), mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 14), lambert({ color: '#e3c597' }), -5.4, y(-5.4, 1.4) + 0.435, 1.4))
   solid(-5.4, 1.4, 0.35)
 
-  // ── bench, pots, barrel, watering can, basket
   for (const dy of [0, 1]) planks.add([-2.1, 0.44, 2.92 + dy * 0.2], [0, 0, 0], [1.6, 0.06, 0.18], '#9c7c58')
   for (const s of [-1, 1]) planks.add([-2.1 + s * 0.62, 0.22, 3.02], [0, 0, 0], [0.09, 0.42, 0.34], '#b0916c')
   solid(-2.1, 3.05, 0.55)
@@ -131,7 +122,6 @@ export function makeYard(lampGlass: THREE.Material) {
   can.rotation.y = 0.8
   g.add(can)
 
-  // ── washing line; the cloth moves in the wind
   const lineA = [4.6, 3.6], lineB = [7.1, 2.4], ly = 1.85
   for (const [x, z] of [lineA, lineB]) {
     planks.add([x, y(x, z) + 0.98, z], [0, 0.45, 0], [0.1, 2, 0.1], '#b0916c')
@@ -148,7 +138,6 @@ export function makeYard(lampGlass: THREE.Material) {
     g.add(c)
   })
 
-  // ── lantern posts at the gate and a string of lights to the house
   const bulb = new THREE.SphereGeometry(0.05, 8, 6), cord = lambert({ color: '#5b4a3e' })
   const string = (a: THREE.Vector3, b: THREE.Vector3, drop: number) => {
     const mid = a.clone().lerp(b, 0.5)
@@ -173,10 +162,8 @@ export function makeYard(lampGlass: THREE.Material) {
   gateLight.position.set(GATE.x, archY + 1.6, F + 0.7)
   g.add(gateLight)
 
-  // ── what the storm left behind
   for (const [x, z, a] of [[3.7, 4.4, 0.7], [4.3, 5, 1.4], [3.1, 5.3, -0.4]]) planks.add([x, y(x, z) + 0.07, z], [0.03, a, 0.05], [1.3, 0.07, 0.2], '#b0916c')
   for (let i = 0; i < 16; i++) planks.add([2.2 + r() * 2.2, y(3, 4) + 0.06, 3.5 + r() * 1.9], [r() * 0.5, r() * 6, r() * 0.4], [0.26, 0.05, 0.3], pick(r, ['#c4704f', '#b5614a', '#cf8259']))
-  // stones and mushrooms gather along the walls and fence
   for (let i = 0; i < 46; i++) {
     const s = 0.12 + r() * 0.26, edge = i % 2
     const x = edge ? L + r() * (R - L) : -3.4 + r() * 6.8, z = edge ? F + (r() - 0.5) * 0.7 : 2.55 + r() * 0.2
@@ -188,7 +175,6 @@ export function makeYard(lampGlass: THREE.Material) {
     const x = mx + (r() - 0.5) * 0.5, z = mz + (r() - 0.5) * 0.5, s = 0.6 + r() * 0.8, gy = y(x, z)
     g.add(mesh(new THREE.CylinderGeometry(0.025 * s, 0.035 * s, 0.13 * s, 7), stem, x, gy + 0.06 * s, z), mesh(new THREE.SphereGeometry(0.085 * s, 12, 6, 0, 6.3, 0, 1.6), cap, x, gy + 0.11 * s, z))
   }
-  // a bird house on a pole
   planks.add([6.6, y(6.6, 6.3) + 0.95, 6.3], [0, 0, 0.03], [0.09, 2, 0.09], '#b0916c')
   g.add(mesh(box(0.3, 0.34, 0.3, 0.03, 1), lambert({ color: '#9fb4b8' }), 6.6, y(6.6, 6.3) + 2.05, 6.3), mesh(new THREE.ConeGeometry(0.32, 0.26, 4).rotateY(Math.PI / 4), lambert({ color: '#b07d66' }), 6.6, y(6.6, 6.3) + 2.34, 6.3), mesh(new THREE.CircleGeometry(0.06, 14), dark, 6.6, y(6.6, 6.3) + 2.06, 6.455))
   solid(6.6, 6.3, 0.15)

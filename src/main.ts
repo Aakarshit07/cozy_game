@@ -37,7 +37,7 @@ const debug = new URLSearchParams(import.meta.env.DEV ? location.search : '')
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
 renderer.shadowMap.enabled = true
-renderer.debug.checkShaderErrors = import.meta.env.DEV // asking for errors makes the browser wait for each shader
+renderer.debug.checkShaderErrors = import.meta.env.DEV
 renderer.toneMapping = THREE.NeutralToneMapping
 renderer.toneMappingExposure = 1.05
 const scene = new THREE.Scene()
@@ -48,7 +48,7 @@ const cottage = makeCottage()
 const yard = makeYard(cottage.lampGlass), cat = makeCat(), birds = makeBirds(), pond = makePond()
 const hearth = makeHearth(HEARTH.x, HEARTH.z)
 const farHearth = makeHearth(FAR_HEARTH.x, FAR_HEARTH.z)
-farHearth.group.scale.setScalar(2.4) // a landmark you can read from across the valley
+farHearth.group.scale.setScalar(2.4)
 const trees = makeTrees(), grass = makeGrass()
 const chops = [makeChoppable(10.4, 1.5, 61), makeChoppable(4.2, -8.5, 62)]
 const scenery = makeStage(renderer, scene, sky.sun)
@@ -67,7 +67,6 @@ const sound = new Sound(), farm = makeFarm(sound, dust, DAY_SECONDS, yard.can)
 scene.add(farm.group)
 pond.mirrors(scene, sky, trees)
 const solids = [...trees.solids, ...yard.solids, ...HEARTH_SOLIDS]
-/** Each stretch of fence, as one circle that slides along it to stay beside the player. No gaps to slip through. */
 const rails = [...yard.rails, ...farm.rails].map((l) => ({ r: 0.2, ...l, x: 0, z: 0 }))
 const obstacles = [...solids, ...rails]
 function slideRails() {
@@ -90,12 +89,11 @@ const logMat = lambert({ color: '#c9b48f' })
 const input = new Input(canvas)
 let stage: 'title' | 'play' | 'waking' = 'title'
 let lit = false, wood = 0, laid = 0
-let clock = 0.4 // mid-morning
+let clock = 0.4
 let skip = 0
 let wake = 0, wakeTime = 0, told = false
 let yaw = 0.3, pitch = 0.46, dist = 12, zoomTo = 12
 
-// ── words on screen ─────────────────────────────────────────────
 const goal = $('goal'), prompt = $<HTMLButtonElement>('prompt'), banner = $('banner')
 function setGoal(text: string) {
   if (goal.textContent !== text) goal.textContent = text
@@ -117,7 +115,6 @@ function currentGoal() {
   return `Gather wood from the pale trees by the path. ${wood + laid} of ${WOOD_NEEDED}`
 }
 
-// ── things you can do ───────────────────────────────────────────
 type Action = { label: string; run: () => void; plot?: number }
 function nearestAction(): Action | null {
   if (stage !== 'play' || dressing.open || player.busy) return null
@@ -134,7 +131,7 @@ function nearestAction(): Action | null {
 let action: Action | null = null
 const use = () => {
   const a = action
-  action = null // one press, one action: a second press before the next frame must not repeat it
+  action = null
   a?.run()
 }
 input.onUse = use
@@ -153,7 +150,6 @@ function hit(c: (typeof chops)[number]) {
   sound.treeFall()
 }
 
-/** What is left is a low stump, which you walk round. */
 function felled(i: number) { chopSolids[i].r = 0; chopSolids[i].slip = true }
 
 function dropLogs(c: (typeof chops)[number]) {
@@ -190,7 +186,6 @@ function wakeValley() {
   for (let i = 0; i < 90; i++) sparks.add(HEARTH.x, hearth.y0 + 2.1, HEARTH.z, { v: [0, 3.4, 0], spread: 2, life: 2.4, size: 0.12, g: 0.6, color: '#ffae4a' })
 }
 
-// ── start, sound, time ──────────────────────────────────────────
 $('play').onclick = () => {
   stage = 'play'
   const tree = chops.find((c) => !c.down)
@@ -215,7 +210,6 @@ input.onKey = (k) => {
   if (!dressing.open) farm.key(k)
 }
 
-// ── ambient life: fireflies, butterflies, smoke ─────────────────
 const flies = Array.from({ length: 90 }, () => {
   const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * PLAY.r
   return { x: PLAY.x + Math.cos(a) * d, z: PLAY.z + Math.sin(a) * d, p: Math.random() * 6.28 }
@@ -257,7 +251,7 @@ function ambient(time: number) {
     b.r.rotation.z = 0.3 + Math.abs(Math.sin(time * 11 + b.p)) * 1.1
     b.l.rotation.z = Math.PI - b.r.rotation.z
   }
-  if (wake > 0.8 && sky.night < 0.6 && time > nextPetal) { // petals drift from the rose arch, leaves from the trees
+  if (wake > 0.8 && sky.night < 0.6 && time > nextPetal) {
     const p = fromYard(GATE.x + (Math.random() - 0.5) * 2, GATE.z)
     dust.add(p.x, 2.7, p.z, { v: [0.5, -0.42, 0.25], spread: 0.25, life: 6, size: 0.13, color: Math.random() < 0.5 ? '#f9b9c4' : '#fff0e6' })
     const a = Math.random() * 6.28, d = 4 + Math.random() * 11
@@ -281,16 +275,13 @@ function ambient(time: number) {
   }
 }
 
-// ── camera ──────────────────────────────────────────────────────
 const look = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), tmp = new THREE.Vector3()
-/** Is this point inside the cottage: its walls, or its steep roof and overhanging eaves? */
 function inCottage(x: number, y: number, z: number, eaves = true) {
   const c = Math.cos(COTTAGE.turn), sn = Math.sin(COTTAGE.turn), dx = x - COTTAGE.x, dz = z - COTTAGE.z
   const lx = Math.abs(dx * c - dz * sn), lz = Math.abs(dx * sn + dz * c), roof = 6.2 - lz * 1.1
   if (lx < 3.5 && lz < 2.55) return y < roof
   return eaves && lx < 4.1 && lz < 3 && y < roof && y > roof - 0.75
 }
-/** How far the camera can back away before it would enter the cottage. Eaves right overhead do not count, or there would be no room at all beneath them. */
 function clearView(from: THREE.Vector3, out: THREE.Vector3, far: number) {
   for (let s = 0.2; s <= far; s += 0.2) {
     if (inCottage(from.x + out.x * s, from.y + out.y * s, from.z + out.z * s, s > 2)) return Math.max(0.6, s - 0.4)
@@ -304,7 +295,6 @@ function moveCamera(dt: number, time: number, snap = false) {
     eye.set(narrow ? 9 : 9.5 + Math.sin(time * 0.1) * 0.6, narrow ? 13 : 10.5, narrow ? 34 : 26)
     aim.set(narrow ? -3.5 : -3, narrow ? 4 : 3.4, narrow ? 3 : 3)
   } else if (stage === 'waking') {
-    // Rise behind the Hearth and look back over the valley as it wakes.
     const k = Math.min(1, wakeTime / WAKE_SECONDS)
     if (wakeTime < 1.6) {
       eye.set(HEARTH.x - 6.5, hearth.y0 + 2.6, HEARTH.z + 10)
@@ -324,7 +314,6 @@ function moveCamera(dt: number, time: number, snap = false) {
     zoomTo = THREE.MathUtils.clamp(zoomTo + input.zoom, 3.5, 22)
     dist += (zoomTo - dist) * (1 - Math.exp(-dt * 8))
     aim.copy(player.pos).add(tmp.set(0, 1.5, 0))
-    // By the cottage wall there is no room behind the player, so look down from above instead.
     const want = Math.min(dist, 5), out = tmp
     const tilt = (p: number) => out.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p))
     let best = pitch, room = clearView(aim, tilt(pitch), want)
@@ -340,7 +329,7 @@ function moveCamera(dt: number, time: number, snap = false) {
   if (snap) ease = 1
   camera.position.lerp(eye, ease)
   look.lerp(aim, ease)
-  if (stage === 'play') { // easing cuts corners, so check where the camera really is as well
+  if (stage === 'play') {
     const out = tmp.copy(camera.position).sub(aim), far = out.length()
     camera.position.copy(aim).addScaledVector(out.divideScalar(far), clearView(aim, out, far))
     camera.position.y = Math.max(camera.position.y, ground(camera.position.x, camera.position.z) + 0.3)
@@ -348,8 +337,6 @@ function moveCamera(dt: number, time: number, snap = false) {
   camera.lookAt(look)
 }
 
-// ── size and quality ────────────────────────────────────────────
-/** From best looking to fastest. The first two differ only on close inspection. */
 const LEVELS = [
   { ratio: 1.75, lens: 2, shadow: 2048, grass: 1 },
   { ratio: 1.25, lens: 1, shadow: 2048, grass: 0.85 },
@@ -358,7 +345,6 @@ const LEVELS = [
   { ratio: 0.62, lens: 0, shadow: 1024, grass: 0.3 },
 ] as const
 const LOW = 2
-// If a computer struggles, soften the picture instead of dropping frames, and bring it back when there is room.
 const governor = createGovernor({ levels: LEVELS.length })
 const lookAt = makeLook(renderer, scene, camera), { composer, focus } = lookAt
 const draw = () => {
@@ -395,13 +381,12 @@ function resize() {
 }
 addEventListener('resize', resize)
 
-// ── the loop ────────────────────────────────────────────────────
 const dir = new THREE.Vector3()
 let edgeTold = 0
 function step(dt: number, time: number) {
   mist.uTime.value = time
   const dayPart = clock > 0.23 && clock < 0.77
-  let passed = (dt / DAY_SECONDS) * (dayPart ? 0.54 / 0.65 : 0.46 / 0.35) // in days
+  let passed = (dt / DAY_SECONDS) * (dayPart ? 0.54 / 0.65 : 0.46 / 0.35)
   if (skip > 0) {
     const s = Math.min(skip, dt * 0.05)
     passed += s
@@ -422,7 +407,6 @@ function step(dt: number, time: number) {
     if (wakeTime > WAKE_SECONDS + (Math.hypot(VIEW_HOME.x - player.pos.x, VIEW_HOME.z - player.pos.z) < 3 ? 3 : 9)) {
       stage = 'play'
       mist.uWave.value = 0
-      // turn towards home, where there is something to do
       faceTowards(COTTAGE)
       pitch = 0.3
       dist = zoomTo = 8
@@ -432,14 +416,12 @@ function step(dt: number, time: number) {
   dressing.allow(stage === 'play' && !player.busy, dt)
   const m = stage === 'play' && !dressing.open && !player.busy ? input.move() : { x: 0, y: 0, amount: 0 }
   dir.set(m.x * Math.cos(yaw) + m.y * Math.sin(yaw), 0, m.y * Math.cos(yaw) - m.x * Math.sin(yaw))
-  // While the valley wakes, stroll out to the path to look at it. It also leaves a clear view home afterwards.
   let going = m.amount
   if (stage === 'waking' && wakeTime > 2.6 && !player.busy) {
     const left = Math.hypot(VIEW_HOME.x - player.pos.x, VIEW_HOME.z - player.pos.z), next = wayPast(player.pos, VIEW_HOME)
     dir.set(next.x - player.pos.x, 0, next.z - player.pos.z).normalize()
     going = left > 0.6 ? Math.min(1, left) : 0
   }
-  // Short strides, so a slow frame cannot carry you past the middle of a fence.
   const strides = Math.max(1, Math.ceil(dt / 0.02 - 0.01))
   let footfall = false
   for (let i = 0; i < strides; i++) {
@@ -480,7 +462,6 @@ function step(dt: number, time: number) {
     }
   }
 
-  // the nearest thing worth a glance
   let near = 6
   player.interest = null
   for (const p of [{ x: cat.x, z: cat.z, y: cat.group.position.y + 0.4 }, ...chops.filter((c) => !c.down), ...logs.map((l) => l.mesh.position), ...(lit ? [] : [{ x: HEARTH.x, z: HEARTH.z, y: hearth.y0 + 1 }])]) {
@@ -527,7 +508,6 @@ if (debug.has('lit')) {
   mist.uR.value = REGION_RADIUS
   for (const l of hearth.logs.children) l.visible = true
 }
-// ── what is remembered between visits ───────────────────────────
 const story = save.section('story', () => ({ lit, clock, laid, down: chops.map((c) => c.down) })) as { lit?: unknown; clock?: unknown; laid?: unknown; down?: unknown } | undefined
 function fellBefore(i: number) {
   const c = chops[i]
@@ -547,7 +527,6 @@ if (story?.lit === true && !lit) {
   $('title').querySelector('p')!.textContent = 'The valley is awake, and your garden has been growing.'
 }
 else if (story && !lit && Array.isArray(story.down)) {
-  // every tree felled so far gave its wood, so whatever is not in the Hearth is on your back
   chops.forEach((_, i) => { if ((story.down as unknown[])[i] === true) fellBefore(i) })
   const cut = chops.filter((c) => c.down).length * (WOOD_NEEDED / chops.length)
   laid = Math.min(cut, Math.max(0, Math.floor(Number(story.laid) || 0)))

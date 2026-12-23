@@ -1,4 +1,3 @@
-// Keeps engines reusable: they may import only their own files, plus three in files ending .three.ts.
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { dirname, join, normalize, sep } from 'node:path'
 const bad = []

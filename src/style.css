@@ -37,10 +37,8 @@ h1 { font-size: clamp(50px, 8vw, 92px); line-height: .95; font-weight: 700; lett
 #tools button:hover { text-decoration: underline; text-underline-offset: 4px }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important } }
 @media (max-width: 640px) { #goal { top: 66px; left: 20px; max-width: calc(100vw - 40px) } }
-/* Leaf edges are slightly see-through in low detail; black behind the canvas keeps them true. */
 #view { background: #000 }
 
-/* The clothes screen: a side panel, or a sheet along the bottom of a phone. */
 #tools button:disabled { opacity: .45; cursor: default; text-decoration: none }
 #clothes { position: fixed; right: 20px; top: 50%; transform: translateY(-50%); width: 348px; max-height: calc(100vh - 130px); display: flex; flex-direction: column; padding: 18px 20px 20px; border-radius: 22px; background: rgb(36 49 59 / .84) }
 #clothes .choices { flex: 1 1 auto; min-height: 0; overflow: hidden auto; margin: -5px -16px 0; padding: 5px 16px 0; scrollbar-width: thin }
@@ -83,7 +81,6 @@ h1 { font-size: clamp(50px, 8vw, 92px); line-height: .95; font-weight: 700; lett
 }
 @media (max-height: 520px) and (min-width: 641px) { #clothes { top: 56px; transform: none; max-height: calc(100vh - 66px); padding: 10px 16px 12px } #clothes .colours { min-height: 0; margin-top: 10px } #clothes .note:empty { min-height: 0; margin: 0 0 8px } #clothes .slots, #clothes .pieces { flex-wrap: nowrap; overflow-x: auto; margin: -5px -16px 6px; padding: 5px 8px 6px; scrollbar-width: none } #clothes .pieces { padding: 5px 16px } #clothes .slots label, #clothes .pieces label { flex: none } }
 
-/* The seed tray beside the garden, and what is in the basket */
 #seeds { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translate(-50%, 8px); display: flex; padding: 4px; border-radius: 30px; background: rgb(36 49 59 / .62); opacity: 0; pointer-events: none; transition: opacity .35s, transform .35s }
 .gardening #seeds { opacity: 1; transform: translate(-50%, 0); pointer-events: auto }
 #seeds button { position: relative; width: 52px; height: 52px; padding: 8px 8px 12px; border-radius: 26px; background: none; transition: background .2s }

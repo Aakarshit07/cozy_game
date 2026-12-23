@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import { createGrid } from './index.ts'
 import { cloneMaterial } from './material.three.ts'
 
-/** Something that has to be told what a camera can see, just before that camera draws. */
 export interface Viewed {
   view(camera: THREE.Camera): void
 }
@@ -10,36 +9,24 @@ export interface Viewed {
 export type ScatterPart = {
   geometry: THREE.BufferGeometry
   material: THREE.Material
-  /** Multiply by each place's own colour. */
   tint?: boolean
   receive?: boolean
 }
 export type ScatterLevel = {
-  /** Drawn up to this distance from the camera. Leave out on the last level to draw it at any distance. */
   until?: number
   parts: ScatterPart[]
 }
 export type ScatterOptions = {
   places: THREE.Matrix4[]
   colors?: THREE.Color[]
-  /** From near to far. */
   levels: ScatterLevel[]
-  /** What casts the shadow. Shadows are soft, so this can be far simpler than what is seen. */
   shadow?: { geometry: THREE.BufferGeometry; side?: THREE.Side }[]
-  /** How far, in metres, a shader may push a vertex outside its own shape. */
   reach?: number
-  /** Metres over which one level melts into the next. */
   band?: number
-  /** Size of the squares that are skipped together when out of sight. */
   cell?: number
 }
 
 const IGN = 'fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))'
-/**
- * Makes an instanced material melt in and out by distance. Neighbouring levels use the same
- * grain of dots, one keeping exactly the dots that the other leaves out, so there is never
- * a hole, a double layer or a jump.
- */
 function melt<T extends THREE.Material>(from: T, band: THREE.Vector4): T {
   const m = cloneMaterial(from), base = m.onBeforeCompile, key = m.customProgramCacheKey
   m.onBeforeCompile = (s, r) => {
@@ -62,7 +49,6 @@ function melt<T extends THREE.Material>(from: T, band: THREE.Vector4): T {
 
 const frustum = new THREE.Frustum(), matrix = new THREE.Matrix4(), eye = new THREE.Vector3(), sphere = new THREE.Sphere()
 
-/** One list of places being drawn, shared by every part that is drawn there. */
 class Drawn {
   meshes: THREE.InstancedMesh[] = []
   ids: Uint32Array
@@ -81,11 +67,10 @@ class Drawn {
     const m = new THREE.InstancedMesh(geometry, material, 0)
     m.instanceMatrix = this.matrices
     if (tint) m.instanceColor = this.colors
-    m.frustumCulled = false // already done, one by one
+    m.frustumCulled = false
     this.meshes.push(m)
     return m
   }
-  /** Sends the list to the graphics card, but only if it is not the same as last time. */
   send(matrices: Float32Array, colors: Float32Array | null) {
     let same = this.count === this.before
     for (let i = 0; same && i < this.count; i++) same = this.ids[i] === this.was[i]
@@ -109,14 +94,8 @@ class Drawn {
   }
 }
 
-/**
- * Many copies of a few shapes, spread over a world: trees, stones, flowers. Before each
- * picture it lists only the copies that camera can see, each at the level of detail its
- * distance asks for. Places are in world space, so leave `group` at the origin.
- */
 export class Scatter implements Viewed {
   group = new THREE.Group()
-  /** Simple shapes to draw into the shadow map in place of the real ones. Not part of `group`. */
   shade = new THREE.Group()
   private matrices: Float32Array
   private colors: Float32Array | null = null
@@ -133,7 +112,6 @@ export class Scatter implements Viewed {
       this.colors = new Float32Array(n * 3)
       o.colors.forEach((c, i) => c.toArray(this.colors!, i * 3))
     }
-    // a sphere around each copy that holds every level of it
     const shape = new THREE.Box3()
     for (const l of o.levels) for (const p of l.parts) { p.geometry.computeBoundingBox(); shape.union(p.geometry.boundingBox!) }
     const mid = shape.getCenter(new THREE.Vector3()), around = shape.getSize(new THREE.Vector3()).length() / 2, at = new THREE.Vector3()
@@ -154,7 +132,6 @@ export class Scatter implements Viewed {
     this.levels = o.levels.map((l, i) => {
       const from = i ? o.levels[i - 1].until! : 0, ends = l.until !== undefined, until = l.until ?? Infinity, more = i < o.levels.length - 1
       const drawn = new Drawn(n, l.parts.some((p) => p.tint))
-      // each level starts melting in where the one before starts melting out
       const edge = new THREE.Vector4(i ? from - band : -2, i ? from : -1, more ? until - band : 1e8, more ? until : 1e9)
       for (const p of l.parts) {
         const m = drawn.mesh(p.geometry, i || more ? melt(p.material, edge) : p.material, !!p.tint)
@@ -176,12 +153,10 @@ export class Scatter implements Viewed {
     this.shade.userData.viewed = { view: (c: THREE.Camera) => this.viewShade(c) }
   }
 
-  /** Lists what this camera sees. Cheap: whole squares are skipped at once. */
   view(camera: THREE.Camera) {
     this.look(camera)
     for (const l of this.levels) l.drawn.count = 0
     const s = this.spheres, m = this.matrices
-    // nearest squares first, so that things in front hide things behind before those are painted
     for (const c of this.cells) c.away = (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2
     this.cells.sort((a, b) => a.away - b.away)
     for (const c of this.cells) {
@@ -214,7 +189,6 @@ const sees = (x: number, y: number, z: number, r: number) => {
   return true
 }
 
-/** Turns an ordinary InstancedMesh into a Scatter with one level, so it is culled copy by copy. */
 export function scatterFrom(mesh: THREE.InstancedMesh, o: Partial<ScatterOptions> = {}) {
   mesh.updateWorldMatrix(true, false)
   const places = Array.from({ length: mesh.count }, (_, i) => { const m = new THREE.Matrix4(); mesh.getMatrixAt(i, m); return m.premultiply(mesh.matrixWorld) })

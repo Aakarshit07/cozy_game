@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { mist } from './mist'
 
-/** t: 0 = midnight, 0.25 = sunrise, 0.5 = noon, 0.75 = sunset. */
 type Stop = { t: number; top: string; low: string; air: string; sun: string; power: number; fill: number; ground: string }
 const STOPS: Stop[] = [
   { t: 0.0, top: '#1a35a4', low: '#3c60d0', air: '#2b4abc', sun: '#6484ff', power: 1.7, fill: 2.0, ground: '#2c48a8' },
@@ -18,19 +17,16 @@ const STOPS: Stop[] = [
 const GREY_DAY = new THREE.Color('#aab5bb')
 const GREY_NIGHT = new THREE.Color('#2f3b4b')
 
-// colours ready to mix, so that nothing is read from text while playing
 const HUES = STOPS.map((s) => ({ top: new THREE.Color(s.top), low: new THREE.Color(s.low), air: new THREE.Color(s.air), sun: new THREE.Color(s.sun), ground: new THREE.Color(s.ground) }))
 
 export class Sky {
   group = new THREE.Group()
   sun = new THREE.DirectionalLight('#fff', 3)
   fill = new THREE.HemisphereLight('#fff', '#888', 1.5)
-  /** 0 by day, 1 at night. */
   night = 0
   private top = new THREE.Color()
   private low = new THREE.Color()
   private dir = new THREE.Vector3()
-  /** Where the shadows believe the light is. */
   private lit = new THREE.Vector3(0, 1, 0)
   private u = {
     uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uGrey: { value: new THREE.Color() },
@@ -44,7 +40,7 @@ export class Sky {
       new THREE.ShaderMaterial({
         side: THREE.BackSide, depthWrite: false, uniforms: this.u,
         vertexShader: `varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-        fragmentShader: /* glsl */ `
+        fragmentShader: `
           varying vec3 vD; uniform vec3 uTop,uLow,uGrey,uSunDir,uSunCol; uniform float uClear,uNight,uTime;
           float h(vec3 p){ return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5); }
           float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
@@ -62,7 +58,6 @@ export class Sky {
             vec3 g=floor(d*150.); float st=step(.9975,h(g))*smoothstep(.05,.3,d.y);
             float tw=.6+.4*sin(uTime*2.+h(g+3.)*40.);
             c+=st*tw*uNight*smoothstep(.75,.1,length(fract(d*150.)-.5))*(1.-cl);
-            // the storm's mist still stands around the edge of an awakened region
             float veil=mix(1., smoothstep(.16,-.02,d.y)*.9, uClear);
             c=mix(c,uGrey*(1.+.12*n(d.xz*4.+uTime*.03)*(1.-uClear)),veil);
             gl_FragColor=vec4(c,1.);
@@ -71,7 +66,7 @@ export class Sky {
           }`,
       }),
     )
-    dome.renderOrder = 9 // after everything solid, so only the sky that shows is painted
+    dome.renderOrder = 9
     dome.frustumCulled = false
     this.group.add(dome, this.sun, this.sun.target, this.fill)
     const s = this.sun.shadow
@@ -95,9 +90,8 @@ export class Sky {
 
     const ang = (t - 0.25) * Math.PI * 2
     this.dir.set(Math.cos(ang), Math.sin(ang) * 0.56, 0.6).normalize()
-    // The light swaps between sun and moon on opposite sides, so it must be out at that moment.
     const swap = THREE.MathUtils.smoothstep(Math.abs(this.dir.y + 0.03), 0, 0.07)
-    if (this.dir.y < -0.03) this.dir.multiplyScalar(-1).setZ(0.5).normalize() // the moon
+    if (this.dir.y < -0.03) this.dir.multiplyScalar(-1).setZ(0.5).normalize()
     this.dir.y = Math.max(this.dir.y, 0.13)
     this.dir.normalize()
 
@@ -105,7 +99,6 @@ export class Sky {
     col(this.top, from.top, to.top)
     col(this.low, from.low, to.low)
     const grey = mist.uMist.value.copy(GREY_DAY).lerp(GREY_NIGHT, this.night)
-    // Once the region wakes, the far mist picks up the colour of the hour.
     grey.lerp(this.low, clear * 0.55)
     col(mist.uAir.value, from.air, to.air)
 
@@ -124,8 +117,6 @@ export class Sky {
     this.u.uNight.value = this.night
     mist.uDusk.value = this.night
 
-    // Snap the shadow camera so shadows do not shimmer while walking. The light itself also moves in
-    // small steps, a few centimetres of shadow at a time, so still shadows need not be drawn every frame.
     if (this.lit.angleTo(this.dir) > 0.0065 * this.dir.y * this.dir.y) this.lit.copy(this.dir)
     this.sun.target.position.set(Math.round(focus.x / 2) * 2, Math.round(focus.y / 2) * 2, Math.round(focus.z / 2) * 2)
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.lit, 75)

@@ -5,20 +5,14 @@ import { Bolt, FLAT, KNIT, LEATHER, METAL, clothMaterial, type Paint } from './c
 import { sewOutfit, wardrobe, type Bolts } from './clothes'
 import { eye } from './pieces/head'
 
-/** The parts of the character that move. The rig builds them once, the clothes hang on them, the animation poses them. */
 export type Rig = {
   body: THREE.Group; head: THREE.Group; eyes: THREE.Mesh[]
-  /** Pairs are [left, right] */
   legs: THREE.Group[]; shins: THREE.Group[]; arms: THREE.Group[]
-  /** Turn at the ankle inside the shins, and at the elbow inside the arms. Every shoe has its sole at the same height. */
   feet: THREE.Group[]; elbows: THREE.Group[]
   axe: THREE.Group; scarf: THREE.Mesh
   carried: THREE.Group; logs: THREE.Mesh[]
-  /** How strongly cloth streams behind, 0 to 1 */
   flow: { value: number }
-  /** How far the character is lit for the clothes screen, 0 to 1 */
   show: { value: number }
-  /** Changes clothes: everything in `look` is sewn on, and what was worn before is thrown away. */
   dress: (look: Shown[]) => void
 }
 
@@ -32,11 +26,9 @@ export function makeRig(): Rig {
   const head = group(body, 0, 1.44), axe = group(elbows[1], 0.014, -0.23, 0.152), carried = group(body)
   axe.rotation.x = 1.35
   carried.visible = false
-  // the cloth reads the limbs as it is drawn, so whoever poses them need not know about it
   const down = new THREE.Vector3(), angle = (limb: THREE.Group) => { down.set(0, -1, 0).applyQuaternion(limb.quaternion); return Math.atan2(-down.z, -down.y) }
   const swing = (read: () => [number, number]) => { const v = new THREE.Vector2(); return { get value() { return v.set(...read()) } } }
   const material = clothMaterial({ go: flow, show, legs: swing(() => [angle(legs[0]), angle(legs[1])]), arms: swing(() => [arms[0].rotation.x, arms[1].rotation.x]) })
-  /** One mesh for each part that moves on its own, because each is one draw. */
   const mesh = (parent: THREE.Object3D, g = new THREE.BufferGeometry(), x = 0, y = 0, z = 0) => {
     const o = new THREE.Mesh(g, material)
     o.position.set(x, y, z)
@@ -67,7 +59,7 @@ export function makeRig(): Rig {
     return l
   })
   const ropes = new Bolt()
-  for (const x of [-0.13, 0.13]) { // rope straps that hold the bundle on
+  for (const x of [-0.13, 0.13]) {
     const loop = new THREE.CatmullRomCurve3(Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return new THREE.Vector3(x * (1 - Math.max(0, Math.cos(a)) * 0.25), 1.0 + Math.sin(a) * 0.19, -0.155 + Math.cos(a) * 0.385) }), true)
     ropes.add(new THREE.TubeGeometry(loop, 40, 0.012, 6, true), '#a98c5f', { ...KNIT, fuzz: 0.3 })
   }

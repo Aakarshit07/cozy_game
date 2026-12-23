@@ -13,7 +13,6 @@ const part = (p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x: 
 }
 const ball = (r: number, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 18, 14).scale(x, y, z)
 
-/** A ginger cat who has claimed the doorstep. */
 export function makeCat() {
   const g = new THREE.Group(), fur = plain({ color: '#e59a4f' }), pale = plain({ color: '#fff0dc' }), dark = plain({ color: '#3a2a22' }), pink = plain({ color: '#e88f86' }), stripe = plain({ color: '#c87a38' })
   const body = part(g, ball(0.17, 0.9, 1.1, 1), fur, 0, 0.17, -0.02)
@@ -48,7 +47,6 @@ export function makeCat() {
       tail.rotation.y = Math.sin(time * 1.1) * 0.12
       const blink = happy > 0 || time % 4.3 < 0.13 ? 0.12 : 1
       for (const e of eyes) e.scale.y = blink
-      // watches you while you are close
       let a = 0
       if (Math.hypot(px - w.x, pz - w.z) < 7) {
         a = Math.atan2(px - w.x, pz - w.z) - g.rotation.y
@@ -60,7 +58,6 @@ export function makeCat() {
   }
 }
 
-/** Small birds that peck in the grass and flit away when you come close. */
 export function makeBirds() {
   const group = new THREE.Group()
   const spot = () => {
@@ -116,7 +113,6 @@ export function makeBirds() {
   }
 }
 
-/** One duck as a single painted shape, so a whole family costs four draws. */
 function duck(coat: string, cheek: string) {
   const parts: THREE.BufferGeometry[] = [], c = new THREE.Color()
   const add = (g: THREE.BufferGeometry, color: string, x: number, y: number, z: number) => {
@@ -138,7 +134,6 @@ function duck(coat: string, cheek: string) {
   return mergeGeometries(parts)
 }
 
-/** The mother: a long low body, a folded wing in three layers, a curved neck and an upturned tail. */
 function motherDuck() {
   const parts: THREE.BufferGeometry[] = [], c = new THREE.Color(), low = new THREE.Color()
   const add = (g: THREE.BufferGeometry, top: string, under = top) => {
@@ -168,7 +163,6 @@ function motherDuck() {
   return mergeGeometries(parts)
 }
 
-/** A mother and her ducklings, who swim round the pond in a line. `ring` marks the water where they pass. */
 export function makeDucks(ring: (x: number, z: number, strength: number) => void) {
   const group = new THREE.Group(), coat = plain({ vertexColors: true })
   const big = motherDuck(), small = duck('#ffd976', '#f5c75c')
@@ -179,7 +173,6 @@ export function makeDucks(ring: (x: number, z: number, strength: number) => void
     group.add(m)
     return { m, next: i * 0.7 }
   })
-  // how far out they may swim in each direction: well clear of the reeds, evened out into one smooth loop
   const N = 48, room = Array.from({ length: N }, (_, i) => {
     const a = (i / N) * Math.PI * 2
     let d = 0.5

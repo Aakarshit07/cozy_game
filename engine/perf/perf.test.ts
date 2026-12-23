@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createBudget, createGovernor, createGrid, createPool, eachTile } from './index.ts'
 
-/** Runs a governor on frames of `dt` for `seconds`. Returns how often it changed level. */
 const play = (g: ReturnType<typeof createGovernor>, dt: number, seconds: number) => {
   let changes = 0
   for (let t = 0; t < seconds; t += dt) if (g.tick(dt)) changes++
@@ -26,7 +25,7 @@ test('a screen held at 30 frames a second keeps its looks', () => {
   play(g, 1 / 30, 60)
   assert.equal(g.level, 0)
   assert.equal(play(g, 1 / 30, 600), 0)
-  play(g, 1 / 10, 10) // but real trouble still counts
+  play(g, 1 / 10, 10)
   assert.ok(g.level > 0)
 })
 test('hiccups, hidden tabs and nonsense do not count', () => {

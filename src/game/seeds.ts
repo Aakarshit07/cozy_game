@@ -1,6 +1,5 @@
 import type { CropId } from '../world/crops'
 
-/** Small painted pictures for the seed tray, drawn in a 32 by 32 square. */
 const leaf = (d: string, c = '#8dba57') => `<path d="${d}" fill="${c}"/>`
 const ART: Record<CropId, string> = {
   radish: leaf('M15 13C8 11 7 5 8 2c6 1 8 5 8 11zM17 13c0-7 3-10 8-10 0 6-3 9-8 10z') + '<path d="M16 11c6 0 9 4 9 8 0 5-5 8-9 12-4-4-9-7-9-12 0-4 3-8 9-8z" fill="#dc3f66"/><path d="M11 25c2 2 4 4 5 6 1-2 3-4 5-6-3 1-7 1-10 0z" fill="#f6dcdc"/>',
@@ -12,20 +11,19 @@ const ART: Record<CropId, string> = {
 }
 type Entry = { id: CropId; name: string }
 
-/** The quiet row of seeds beside the garden, and the line that says what is in the basket. */
 export function makeSeedTray(crops: Entry[], choose: (id: CropId) => void) {
   const tray = document.createElement('div'), basket = document.createElement('p')
   tray.id = 'seeds'
   tray.setAttribute('role', 'group')
   tray.setAttribute('aria-label', 'Seeds to plant')
-  tray.innerHTML = '<b aria-hidden="true">Q</b>' // the key that moves to the next seed
+  tray.innerHTML = '<b aria-hidden="true">Q</b>'
   basket.id = 'basket'
   basket.setAttribute('aria-live', 'polite')
   const buttons = crops.map((c, i) => {
     const b = document.createElement('button')
     b.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true">${ART[c.id]}</svg><span></span>`
     b.title = `${c.name} seeds (${i + 1})`
-    b.onclick = (e) => { choose(c.id); if (e.detail) b.blur() } // so the next press of Space uses the garden, not the button
+    b.onclick = (e) => { choose(c.id); if (e.detail) b.blur() }
     tray.append(b)
     return b
   })

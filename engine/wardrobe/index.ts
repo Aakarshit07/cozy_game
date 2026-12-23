@@ -1,49 +1,30 @@
-/**
- * Mix and match outfits: which pieces exist, what is worn, and the rules between them. No dependencies, no drawing.
- * Pieces, colours and rules are data. The game reads `look()` and draws it however it likes.
- */
 export type Dye = {
   id: string; name: string; color: `#${string}`
-  /** Goes with everything, so it does not count when colours are matched. */
   neutral?: boolean
 }
 export type Slot = {
   id: string; name: string
-  /** Which palette its pieces are coloured from. */
   palette: string
-  /** May be empty. Slots without this always hold something. */
   optional?: boolean
-  /** Random outfits pick any colour here instead of matching it to the rest, for hair or skin. */
   free?: boolean
 }
-/** Names other pieces: a slot id, a piece id, or `#tag`. */
 export type Match = string
 export type Piece = {
   id: string; slot: string; name: string
-  /** One starting dye for each part that can be coloured. */
   dyes: string[]
-  /** What those parts are called, for the clothes screen. */
   parts?: string[]
   tags?: string[]
-  /** Cannot be worn together. The newer choice wins. */
   clashes?: Match[]
-  /** Stays on but out of sight, like a hat under a hood. */
   hides?: Match[]
-  /** Named areas this piece covers, so that whatever is beneath can be drawn trimmed. */
   covers?: string[]
-  /** Not available until `unlock`. */
   locked?: boolean
 }
 export type Worn = { piece: string; dyes: string[] }
-/** What each slot holds. Empty slots are left out. */
 export type Outfit = Record<string, Worn>
 export type Catalog = { slots: Slot[]; palettes: Record<string, Dye[]>; pieces: Piece[]; start: Outfit }
-/** One worn piece, ready to draw: `covered` lists the areas that other pieces cover. */
 export type Shown = { slot: string; piece: string; colors: string[]; covered: string[] }
 export type Result = {
-  /** False if nothing could change: an unknown or locked piece, or no way to resolve a clash. */
   ok: boolean
-  /** Pieces that had to come off, or were swapped, to make room. */
   removed: string[]
 }
 
@@ -53,7 +34,6 @@ export function createWardrobe(catalog: Catalog) {
   const palette = (slot: string) => catalog.palettes[slots.get(slot)!.palette]
   const start = copy(catalog.start)
   const listeners = new Set<(changed: string[]) => void>()
-  /** The last colours each piece was given, so taking something off and on again keeps them. */
   const tints = new Map<string, string[]>()
   let unlocked = new Set(catalog.pieces.filter((p) => !p.locked).map((p) => p.id))
   let worn = copy(start)
@@ -64,10 +44,8 @@ export function createWardrobe(catalog: Catalog) {
   const hides = (a: Piece, b: Piece) => a.slot !== b.slot && names(a.hides, b)
   const inside = (o: Outfit) => Object.values(o).map((w) => pieces.get(w.piece)!)
 
-  /** Puts a piece on and settles whatever it clashes with. Returns nothing if that is impossible. */
   function settle(from: Outfit, slot: string, item: Worn): { next: Outfit; removed: string[] } | undefined {
     const p = pieces.get(item.piece)!, next = { ...copy(from), [slot]: item }, removed: string[] = []
-    // Choosing something that would be out of sight takes off whatever hides it.
     const losers = inside(next).filter((o) => clash(o, p) || hides(o, p))
     for (const o of losers) { delete next[o.slot]; removed.push(o.id) }
     for (const o of losers) {
@@ -86,7 +64,6 @@ export function createWardrobe(catalog: Catalog) {
   }
   const goodDye = (slot: string, id: unknown) => palette(slot).some((d) => d.id === id)
 
-  /** Checks an outfit from anywhere, keeping what makes sense and filling required slots. */
   function check(raw: unknown): { outfit: Outfit; dropped: string[] } {
     const dropped: string[] = []
     let outfit: Outfit = {}
@@ -112,11 +89,9 @@ export function createWardrobe(catalog: Catalog) {
 
   return {
     slots: catalog.slots as readonly Slot[],
-    /** The available pieces for a slot. */
     choices: (slot: string) => catalog.pieces.filter((p) => p.slot === slot && unlocked.has(p.id)),
     dyes: (slot: string) => palette(slot) as readonly Dye[],
     piece: (id: string) => pieces.get(id),
-    /** A copy of what is worn. */
     outfit: () => copy(worn),
     wear(id: string, dyes?: string[]): Result {
       const p = pieces.get(id)
@@ -127,7 +102,6 @@ export function createWardrobe(catalog: Catalog) {
       commit(done.next)
       return { ok: true, removed: done.removed }
     },
-    /** Empties an optional slot. */
     remove(slot: string): boolean {
       if (!slots.get(slot)?.optional || !worn[slot]) return false
       const { [slot]: _, ...rest } = worn
@@ -140,14 +114,11 @@ export function createWardrobe(catalog: Catalog) {
       commit({ ...worn, [slot]: { ...w, dyes: w.dyes.map((d, i) => (i === part ? dye : d)) } })
       return true
     },
-    /** Wears a whole outfit, for example one from `random`. Anything that does not fit is left out. */
     wearAll(outfit: Outfit) { commit(check(outfit).outfit) },
-    /** The slot whose piece hides this one, if any. */
     hiddenBy(slot: string): string | undefined {
       const p = worn[slot] && pieces.get(worn[slot].piece)!
       return p && inside(worn).find((o) => hides(o, p))?.slot
     },
-    /** Everything in sight, in slot order, with real colours. */
     look(): Shown[] {
       const on = catalog.slots.flatMap((s) => (worn[s.id] ? [pieces.get(worn[s.id].piece)!] : []))
       const seen = on.filter((p) => !on.some((o) => hides(o, p)))
@@ -157,13 +128,11 @@ export function createWardrobe(catalog: Catalog) {
         covered: [...new Set(seen.flatMap((o) => (o === p ? [] : o.covers ?? [])))],
       }))
     },
-    /** A matching outfit for this seed. The same seed gives the same outfit. Nothing is worn until you pass it to `wearAll`. */
     random(seed: number, { keep = [] as string[] } = {}): Outfit {
       const r = seeded(seed)
       for (let attempt = 0; attempt < 30; attempt++) {
         const next: Outfit = {}
         for (const s of keep) if (worn[s]) next[s] = copy(worn)[s]
-        // Required slots first, so that optional pieces make way for them.
         const open = catalog.slots.filter((s) => !keep.includes(s.id)).sort((a, b) => Number(!!a.optional) - Number(!!b.optional))
         const stuck = open.some((s) => {
           if (s.optional && r() < 0.3) return false
@@ -182,7 +151,7 @@ export function createWardrobe(catalog: Catalog) {
           w.dyes = pieces.get(w.piece)!.dyes.map(() => {
             const all = s.free ? palette(s.id) : schemes.get(s.palette)!, other = all.filter((d) => d.id !== last), from = other.length ? other : all
             const d = from[(r() * from.length) | 0].id
-            if (!s.free) last = d // neighbouring pieces differ, so shapes stay readable
+            if (!s.free) last = d
             return d
           })
         }
@@ -196,13 +165,11 @@ export function createWardrobe(catalog: Catalog) {
       return true
     },
     isUnlocked: (id: string) => unlocked.has(id),
-    /** Calls back with the slots that changed. Returns a function that stops it. */
     onChange(fn: (changed: string[]) => void) {
       listeners.add(fn)
       return () => void listeners.delete(fn)
     },
     toJSON: () => ({ worn: copy(worn), unlocked: catalog.pieces.filter((p) => p.locked && unlocked.has(p.id)).map((p) => p.id) }),
-    /** Takes back what `toJSON` gave. Anything unknown, broken or no longer allowed is dropped and named in the answer. */
     restore(data: unknown): { dropped: string[] } {
       if (!isRecord(data)) return { dropped: [] }
       const list = Array.isArray(data.unlocked) ? data.unlocked : []
@@ -215,7 +182,6 @@ export function createWardrobe(catalog: Catalog) {
 }
 export type Wardrobe = ReturnType<typeof createWardrobe>
 
-/** A small set of dyes that sit well together: one colour, a neighbour or opposite of it, and two quiet ones. */
 export function matching(dyes: Dye[], r: () => number): Dye[] {
   const pick = <T,>(list: T[]) => list[(r() * list.length) | 0]
   const strong = dyes.filter((d) => !d.neutral), quiet = dyes.filter((d) => d.neutral)
@@ -228,7 +194,6 @@ export function matching(dyes: Dye[], r: () => number): Dye[] {
   if (quiet.length) { const a = pick(quiet), rest = quiet.filter((d) => d !== a); out.push(a); if (rest.length) out.push(pick(rest)) }
   return out
 }
-/** Hues sit well together when they are close, or nearly opposite. */
 export function harmonious(a: string, b: string) {
   const d = Math.abs(hue(a) - hue(b)), gap = Math.min(d, 360 - d)
   return gap <= 50 || gap >= 140
@@ -249,7 +214,6 @@ function seeded(seed: number) {
 const copy = (o: Outfit): Outfit => Object.fromEntries(Object.entries(o).map(([k, w]) => [k, { piece: w.piece, dyes: [...w.dyes] }]))
 const isRecord = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
 
-/** Mistakes in the data should stop the game while it is being made, not surprise a player. */
 function checkCatalog(c: Catalog, slots: Map<string, Slot>, pieces: Map<string, Piece>) {
   const fail = (why: string): never => { throw new Error(`wardrobe: ${why}`) }
   if (slots.size < c.slots.length || pieces.size < c.pieces.length || c.pieces.some((p) => slots.has(p.id))) fail('every slot and piece needs its own id')

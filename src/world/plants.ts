@@ -5,7 +5,6 @@ import { AWAKE, misty, lambert, softLeaf } from './mist'
 import { sprigMaterial } from './leaves'
 import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, fromYard, height, inYard, isShore, noise, pathDistance, rng } from './terrain'
 
-/** `slip`: something small, which you walk round even when you meet it head-on. */
 export type Circle = { x: number; z: number; r: number; slip?: boolean }
 
 const dummy = new THREE.Object3D()
@@ -23,12 +22,11 @@ const stalk = (h: number, far = false) => paint(new THREE.CylinderGeometry(0.007
 const blade = (h: number, turn: number) => paint(new THREE.CircleGeometry(h / 2, 5).scale(0.2, 1, 1).translate(0, h / 2, 0).rotateX(0.4).rotateY(turn), '#7fa44c')
 
 const ball = (r: number, w: number, h: number) => new THREE.SphereGeometry(r, w, h)
-/** Four species, so a patch never looks copied and pasted. `far` is the same flower with fewer faces. */
 const SPECIES: ((far: boolean) => THREE.BufferGeometry[])[] = [
-  (far) => [...Array.from({ length: far ? 6 : 8 }, (_, i) => petal(0.05, far ? 0.56 : 0.42, 0.15, i * (far ? 1.047 : 0.785), 0.4, far ? 4 : 7)), paint((far ? new THREE.OctahedronGeometry(0.036) : ball(0.034, 7, 5)).translate(0, 0.42, 0), '#ffc93c'), stalk(0.4, far), blade(0.2, 0), blade(0.22, 2.2)], // daisy
-  (far) => [...Array.from({ length: 4 }, (_, i) => petal(0.075, 0.85, 0.55, i * 1.57, 0.44, far ? 5 : 7)), paint((far ? new THREE.OctahedronGeometry(0.024) : ball(0.022, 6, 5)).translate(0, 0.47, 0), '#4b3b2b'), stalk(0.44, far), blade(0.18, 1)], // poppy
-  (far) => [...Array.from({ length: far ? 11 : 22 }, (_, n) => { const i = far ? n * 2 + 0.5 : n; return paint(new THREE.OctahedronGeometry(far ? 0.031 : 0.024).translate(Math.cos(i * 2.4) * 0.028, 0.27 + i * 0.013, Math.sin(i * 2.4) * 0.028), '#ffffff') }), stalk(0.3, far), blade(0.26, 0.5), blade(0.24, 2.6), blade(0.22, 4.4)], // lavender
-  (far) => [...Array.from({ length: 20 }, (_, i) => paint((far ? new THREE.OctahedronGeometry(0.053 - i * 0.0018) : ball(0.046 - i * 0.0016, 6, 4)).scale(1, 0.75, 1).translate(Math.cos(i * 2.2) * 0.05, 0.42 + i * 0.042, Math.sin(i * 2.2) * 0.045), '#ffffff')), stalk(1.18, far), ...Array.from({ length: 6 }, (_, i) => blade(0.34, i * 1.05))], // hollyhock
+  (far) => [...Array.from({ length: far ? 6 : 8 }, (_, i) => petal(0.05, far ? 0.56 : 0.42, 0.15, i * (far ? 1.047 : 0.785), 0.4, far ? 4 : 7)), paint((far ? new THREE.OctahedronGeometry(0.036) : ball(0.034, 7, 5)).translate(0, 0.42, 0), '#ffc93c'), stalk(0.4, far), blade(0.2, 0), blade(0.22, 2.2)],
+  (far) => [...Array.from({ length: 4 }, (_, i) => petal(0.075, 0.85, 0.55, i * 1.57, 0.44, far ? 5 : 7)), paint((far ? new THREE.OctahedronGeometry(0.024) : ball(0.022, 6, 5)).translate(0, 0.47, 0), '#4b3b2b'), stalk(0.44, far), blade(0.18, 1)],
+  (far) => [...Array.from({ length: far ? 11 : 22 }, (_, n) => { const i = far ? n * 2 + 0.5 : n; return paint(new THREE.OctahedronGeometry(far ? 0.031 : 0.024).translate(Math.cos(i * 2.4) * 0.028, 0.27 + i * 0.013, Math.sin(i * 2.4) * 0.028), '#ffffff') }), stalk(0.3, far), blade(0.26, 0.5), blade(0.24, 2.6), blade(0.22, 4.4)],
+  (far) => [...Array.from({ length: 20 }, (_, i) => paint((far ? new THREE.OctahedronGeometry(0.053 - i * 0.0018) : ball(0.046 - i * 0.0016, 6, 4)).scale(1, 0.75, 1).translate(Math.cos(i * 2.2) * 0.05, 0.42 + i * 0.042, Math.sin(i * 2.2) * 0.045), '#ffffff')), stalk(1.18, far), ...Array.from({ length: 6 }, (_, i) => blade(0.34, i * 1.05))],
 ]
 const TINTS = [['#fff6e4', '#fff6e4', '#f6dc86'], ['#ee7a6a', '#e8697f', '#f0a45c'], ['#9a83dc', '#8674d2', '#b48ee0'], ['#ec8f9c', '#f6c9c4', '#dd6580', '#fbeee0']]
 
@@ -44,7 +42,6 @@ export function makeFlowers() {
       put(r() < 0.8 ? k : 0, x, z, 0.5 + r() * 0.35)
     }
   }
-  // cottage-garden borders: tall at the back, low in front
   const border = (x0: number, z0: number, x1: number, z1: number, n: number, depth: number) => {
     for (let i = 0; i < n; i++) {
       const t = r(), off = r(), x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t
@@ -68,11 +65,11 @@ export function makeFlowers() {
       for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * 0.3, 1, n.getZ(i) * 0.3)
       return mergeVertices(g)
     })
-    const mat = softLeaf(misty(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), /* glsl */ `
+    const mat = softLeaf(misty(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), `
       ${AWAKE}
       transformed *= awake*(1.-smoothstep(42.,56.,distance(ip,cameraPosition.xz)));
       transformed.x += sin(uTime*1.7+ip.x*.35+ip.y*.22)*transformed.y*transformed.y*.2;
-      if (color.b < .9) vColor.rgb = color.rgb; // only the petals take the flower's colour`), 'flower')
+      if (color.b < .9) vColor.rgb = color.rgb; `), 'flower')
     const places = spots[k].map((s) => {
       dummy.position.set(s.x, height(s.x, s.z), s.z)
       dummy.rotation.set((r() - 0.5) * 0.3, r() * 6.28, (r() - 0.5) * 0.3)
@@ -83,14 +80,12 @@ export function makeFlowers() {
     const near = k === 3 ? 18 : 14
     group.add(new Scatter({
       places, colors: spots[k].map((s) => new THREE.Color(s.color)), reach: 0.4, band: 3, cell: 8,
-      // the shader has shrunk them to nothing by 56 m
       levels: [{ until: near, parts: [{ geometry: fine, material: mat, tint: true }] }, { until: 57, parts: [{ geometry: far, material: mat, tint: true }] }],
     }).group)
   })
   return group
 }
 
-/** Ferns for the damp ground under the trees. What grows in the pond is in pond.ts. */
 export function makeWaterside() {
   const r = rng(71)
   const frond = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => {
@@ -125,25 +120,16 @@ export function makeWaterside() {
   return ferns
 }
 
-/** The average brightness of the sprig picture, so bare billow and leaf match. */
 const LEAF_TONE = 0.67
 type Puff = [number, number, number, number]
-/**
- * A leafy mass. Smooth solid billows carry the light and shade, and a coat of sprigs
- * in the same tone gives the leafy outline. Both take their light and colour from where
- * they are in the crown, so a gap between leaves never shows a different tone behind it:
- * that difference is what makes foliage speckle.
- */
 function crown(seed: number, puffs: Puff[], cards: number, size: number, detail = 2, fewer: number[] = []) {
   const r = rng(seed), top = Math.max(...puffs.map((p) => p[1] + p[3])), low = Math.min(...puffs.map((p) => p[1] - p[3]))
   const mid = new THREE.Vector3(0, (top + low) / 2, 0), n = new THREE.Vector3(), d = new THREE.Vector3()
   type Build = { pos: number[]; nor: number[]; uv: number[]; col: number[]; idx: number[] }
   const build = (): Build => ({ pos: [], nor: [], uv: [], col: [], idx: [] })
-  /** How far out of each billow a point is: 0 at its middle, 1 on its skin. */
   const reach = (p: THREE.Vector3, o: Puff) => Math.hypot(p.x - o[0], p.y - o[1], p.z - o[2]) / o[3]
   const buried = (p: THREE.Vector3, own: Puff, deep: number) => puffs.some((o) => o !== own && reach(p, o) < deep)
   const vertex = (out: Build, p: THREE.Vector3, u: number, v: number, gain = 1) => {
-    // light the billows as they are, but let neighbours melt together and the whole crown read as one form
     n.set(0, 0, 0)
     let one = 9, two = 9
     for (const o of puffs) {
@@ -170,7 +156,6 @@ function crown(seed: number, puffs: Puff[], cards: number, size: number, detail 
   }
 
   const corner = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], v = new THREE.Vector3()
-  /** The billows, at any fineness. Neighbouring faces share their corners. */
   const billows = (detail: number) => {
     const solid = build()
     for (const o of puffs) {
@@ -178,7 +163,6 @@ function crown(seed: number, puffs: Puff[], cards: number, size: number, detail 
       for (let i = 0; i < ball.count; i += 3) {
         corner.forEach((v, j) => {
           v.fromBufferAttribute(ball, i + j)
-          // lumpy, so no billow is a perfect ball
           const swell = 1 + (Math.sin(v.x * 3.1 + v.y * 1.7) * Math.sin(v.z * 2.9 - v.y * 2.3 + 1) * 0.15 + Math.sin(v.x * 6.3 - v.z * 4.1) * Math.sin(v.y * 5.7 + v.z * 3) * 0.07)
           v.set(o[0] + (v.x - o[0]) * swell, o[1] + (v.y - o[1]) * swell, o[2] + (v.z - o[2]) * swell)
         })
@@ -194,18 +178,15 @@ function crown(seed: number, puffs: Puff[], cards: number, size: number, detail 
     return finish(solid)
   }
 
-  // Each entry of `fewer` keeps one sprig in so many, and makes it larger to cover the same crown.
   const coats = [1, ...fewer].map((every) => ({ every, grow: Math.pow(every, 0.42), coat: build() }))
   let made = 0
   const out = new THREE.Vector3(), u = new THREE.Vector3(), q = new THREE.Vector3(), f = new THREE.Vector3()
   const total = puffs.reduce((s, p) => s + p[3] ** 2, 0)
   for (const o of puffs) for (let i = 0, many = (cards * o[3] ** 2) / total, spin = r() * 6.283; i < many; i++) {
-    // an even spiral over each billow, so no bald patches
     const y = 1 - ((i + r()) / many) * 1.9, a = spin + i * 2.39996 + (r() - 0.5) * 0.5, s = Math.sqrt(Math.max(0, 1 - y * y))
     out.set(Math.cos(a) * s, y, Math.sin(a) * s)
     q.set(o[0], o[1], o[2]).addScaledVector(out, o[3] * (0.84 + r() * 0.22 + Math.max(0, Math.sin(a * 3 + o[0] * 5) * Math.sin(y * 4 + o[2] * 5)) * 0.16))
     if (buried(q, o, 0.82)) continue
-    // sprigs face roughly outwards, but loosely, so the outline stays feathery
     f.copy(out).add(new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(1.3)).normalize()
     u.set(r() - 0.5, r() - 0.5, r() - 0.5).cross(f).normalize()
     v.crossVectors(f, u)
@@ -220,7 +201,6 @@ function crown(seed: number, puffs: Puff[], cards: number, size: number, detail 
   return { leaves: coats.map((c) => finish(c.coat)), core: billows(detail), billows }
 }
 
-/** A chiselled boulder: broad flat faces rather than a smooth pebble. */
 const STONE = misty(new THREE.MeshLambertMaterial({ color: '#a69d9c', flatShading: true }))
 export function rockGeometry(seed: number, detail = 3) {
   const r = rng(seed), g = new THREE.IcosahedronGeometry(0.5, detail), p = g.attributes.position, v = new THREE.Vector3()
@@ -234,7 +214,7 @@ export function rockGeometry(seed: number, detail = 3) {
   return g
 }
 
-const SWAY = /* glsl */ `
+const SWAY = `
   #ifdef USE_INSTANCING
     vec2 ip = instanceMatrix[3].xz;
   #else
@@ -243,14 +223,12 @@ const SWAY = /* glsl */ `
   transformed.x += sin(uTime*.9+ip.x+position.y*.7)*.02*position.y + sin(uTime*2.3+position.x*5.+position.z*4.)*.012;
   transformed.z += cos(uTime*.8+ip.y+position.x*1.2)*.018*position.y;`
 const leafMat = (seeThrough = true) => sprigMaterial('tree', SWAY, true, seeThrough)
-/** The solid billows sway and take the light exactly as their leaves do. */
 const billowMat = (seeThrough = true) => {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true })
   m.userData.seeThrough = seeThrough
   return softLeaf(misty(m, SWAY), 'billow' + seeThrough)
 }
 
-/** Lobes gathered around a few limbs, so no crown is a plain ball. */
 function lobes(seed: number, n: number, wide: number, y0: number, y1: number, size: number): Puff[] {
   const r = rng(seed), out: Puff[] = [[0, (y0 + y1) / 2, 0, size * 1.25]]
   for (let i = 0; i < n; i++) {
@@ -261,15 +239,13 @@ function lobes(seed: number, n: number, wide: number, y0: number, y1: number, si
   return out
 }
 const KINDS = [
-  { puffs: lobes(3, 9, 1.65, 2.3, 4.45, 1.16), fork: 1.9, tints: ['#7da25c', '#92b064', '#6f9a62'], share: 0.42 }, // broad oak
-  { puffs: lobes(8, 9, 0.95, 1.85, 5.05, 0.92), fork: 1.7, tints: ['#9cb36a', '#a9b870', '#8aa868'], share: 0.24 }, // tall lime
-  { puffs: lobes(14, 8, 1.3, 1.65, 3.35, 0.98), fork: 1.3, tints: ['#78a070', '#88a96a', '#9caf6a'], share: 0.34 }, // low apple
+  { puffs: lobes(3, 9, 1.65, 2.3, 4.45, 1.16), fork: 1.9, tints: ['#7da25c', '#92b064', '#6f9a62'], share: 0.42 },
+  { puffs: lobes(8, 9, 0.95, 1.85, 5.05, 0.92), fork: 1.7, tints: ['#9cb36a', '#a9b870', '#8aa868'], share: 0.24 },
+  { puffs: lobes(14, 8, 1.3, 1.65, 3.35, 0.98), fork: 1.3, tints: ['#78a070', '#88a96a', '#9caf6a'], share: 0.34 },
 ] as { puffs: Puff[]; fork: number; tints: string[]; share: number }[]
 
-/** The forest wall: broad crowns that billow right down to the ground. */
 const FOREST = [lobes(61, 9, 1.95, 1, 4.8, 1.38), lobes(67, 9, 1.5, 1, 5.7, 1.26), lobes(71, 8, 1.95, 0.8, 3.7, 1.32)]
 
-/** A trunk with flared roots that forks into the crown. */
 function trunk(kind: (typeof KINDS)[number], seed: number, far = false) {
   const r = rng(seed), parts: THREE.BufferGeometry[] = []
   const limb = (pts: [number, number, number][], r0: number, r1: number, sides: number) => {
@@ -297,7 +273,6 @@ function trunk(kind: (typeof KINDS)[number], seed: number, far = false) {
 
 export function makeTrees() {
   const r = rng(21), solids: Circle[] = [], group = new THREE.Group()
-  /** Plain shapes and where they stand, for a mirror: billows and trunks without their leaves. */
   const bare: { geometry: THREE.BufferGeometry; material: THREE.Material; places: THREE.Matrix4[]; tints?: THREE.Color[]; reach: number }[] = []
   const spots: { x: number; z: number; s: number; k: number; far: boolean }[] = []
   let guard = 0
@@ -307,8 +282,8 @@ export function makeTrees() {
     const x = PLAY.x + Math.cos(a) * d, z = PLAY.z + Math.sin(a) * d
     if (near(x, z, COTTAGE, 11.5) || near(x, z, HEARTH, 12) || near(x, z, POND, POND.r + 3.5) || near(x, z, FAR_HEARTH, 12)) continue
     if (pathDistance(x, z) < 4.2 || spots.some((s) => Math.hypot(s.x - x, s.z - z) < (far ? 4 : 3.8))) continue
-    if (!far && noise(x * 1.4 + 20, z * 1.4) < 0.05) continue // groves with clearings between them
-    if (x > -6 && x < 22 && z > 8 && z < 34) continue // keep the opening view open
+    if (!far && noise(x * 1.4 + 20, z * 1.4) < 0.05) continue
+    if (x > -6 && x < 22 && z > 8 && z < 34) continue
     const p = r(), k = p < KINDS[0].share ? 0 : p < KINDS[0].share + KINDS[1].share ? 1 : 2
     spots.push({ x, z, s: far ? 1.55 + r() * 0.8 : 0.95 + r() * 0.55, k, far })
     if (d < 56) solids.push({ x, z, r: far ? 0.7 : 0.45 })
@@ -316,7 +291,6 @@ export function makeTrees() {
   const bark = lambert({ color: '#8d7a66' }), coreMat = billowMat()
   bark.userData.seeThrough = true
   const leaf = leafMat()
-  // Trees on the far slopes use fewer, larger sprigs.
   for (const far of [false, true]) KINDS.forEach((kind, k) => {
     const mine = spots.filter((s) => s.k === k && s.far === far), tints: THREE.Color[] = []
     const geo = crown(30 + k, far ? FOREST[k] : kind.puffs, far ? 720 : 1250, far ? 0.5 : 0.34, far ? 1 : 2, [2, 4])
@@ -328,18 +302,16 @@ export function makeTrees() {
       tints.push(new THREE.Color(kind.tints[(r() * 3) | 0]).multiplyScalar(0.94 + r() * 0.12))
       return dummy.matrix.clone()
     })
-    // the crowns of the far forest reach the ground, so from a distance their trunks are hidden
     const slim = trunk(kind, 50 + k, true), soft = geo.billows(1)
     bare.push({ geometry: soft, material: coreMat, places, tints, reach: 44 }, { geometry: slim, material: bark, places, reach: 24 })
     const level = (i: number, core: THREE.BufferGeometry, stem?: THREE.BufferGeometry) => [{ geometry: geo.leaves[i], material: leaf, tint: true }, { geometry: core, material: coreMat, tint: true }, ...(stem ? [{ geometry: stem, material: bark }] : [])]
     group.add(new Scatter({
       places, colors: tints, reach: 0.5, band: 7, cell: 16,
       levels: [{ until: far ? 48 : 30, parts: level(0, geo.core, trunk(kind, 50 + k)) }, { until: far ? 80 : 56, parts: level(1, soft, slim) }, { parts: level(2, soft, far ? undefined : slim) }],
-      shadow: far ? undefined : [{ geometry: soft }, { geometry: slim }], // the smooth billows cast the shade; leaf cards would pepper it with holes
+      shadow: far ? undefined : [{ geometry: soft }, { geometry: slim }],
     }).group)
   })
 
-  // Bushes and stones soften the edges of the groves.
   const shrub = crown(55, [[0, 0.38, 0, 0.5], [0.45, 0.3, 0.12, 0.38], [-0.42, 0.27, 0.15, 0.36], [0.05, 0.3, -0.35, 0.36]], 300, 0.2, 2, [2])
   const place = (min: number, max: number) => {
     let x = 0, z = 0
@@ -379,7 +351,6 @@ export function makeTrees() {
   }).group)
   return {
     group, solids,
-    /** Simple copies of whatever grows near a point, to be drawn in a mirror and nowhere else. */
     reflection(x: number, z: number) {
       return bare.flatMap((b) => {
         const near = b.places.flatMap((m, i) => (Math.hypot(m.elements[12] - x, m.elements[14] - z) < b.reach ? [i] : []))
@@ -393,7 +364,6 @@ export function makeTrees() {
 }
 export type Trees = ReturnType<typeof makeTrees>
 
-/** The young trees beside the path that you can chop. */
 export function makeChoppable(x: number, z: number, seed: number) {
   const group = new THREE.Group(), falling = new THREE.Group()
   const geo = crown(seed, KINDS[1].puffs, 1000, 0.32), tint = '#d8d68a'
@@ -410,7 +380,6 @@ export function makeChoppable(x: number, z: number, seed: number) {
   group.traverse((o) => { o.receiveShadow = true; o.castShadow = o !== top })
   group.position.set(x, height(x, z), z)
   return { group, falling, x, z, hits: 0, down: false, fall: 0, shake: 0, away: 0,
-    /** In the mist these two stand out, pale and a little warm. */
     pale(k: number) { for (const m of [top, core, stem]) m.material.emissiveIntensity = k },
   }
 }

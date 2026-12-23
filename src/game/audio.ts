@@ -1,4 +1,3 @@
-/** All sound is synthesised, so there are no audio files to load or license. */
 export class Sound {
   private ctx?: AudioContext
   private master!: GainNode
@@ -46,7 +45,6 @@ export class Sound {
     this.lap = loop('bandpass', 520, 0.9).g
     this.music = c.createGain()
     this.music.gain.value = 0
-    // a gentle echo gives the music and birds a sense of open air
     const echo = c.createDelay(1), back = c.createGain(), soft = c.createBiquadFilter()
     echo.delayTime.value = 0.42
     back.gain.value = 0.42
@@ -129,7 +127,6 @@ export class Sound {
     this.tone(180, t + 0.03, 0.12, 0.2, 'triangle', 320)
     ;[587, 740, 880].forEach((f, i) => this.tone(f, t + 0.1 + i * 0.075, 0.4, 0.07, 'triangle'))
   }
-  /** A plant has grown a little, or is ready to pick. */
   sprout(ripe: boolean) {
     if (!this.ctx) return
     const t = this.ctx.currentTime
@@ -159,7 +156,6 @@ export class Sound {
     this.music.gain.setTargetAtTime(0.9, t, 0.2)
   }
 
-  /** Called every frame. `near` is how close the player is to a burning fire, `shore` how close to the pond, both 0..1. */
   update(time: number, awake: number, near: number, night: number, shore = 0) {
     if (!this.ctx) return
     const c = this.ctx, t = c.currentTime
@@ -167,7 +163,6 @@ export class Sound {
     this.windTone.frequency.setTargetAtTime(280 + Math.sin(time * 0.23) * 90 + awake * 160, t, 0.8)
     const beside = Math.max(0, near - 0.72) / 0.28
     this.fire.gain.setTargetAtTime(near * 0.17 + beside * 0.16, t, 0.3)
-    // small waves: two slow swells that never quite repeat, silent while the pond sleeps
     const swell = Math.max(0, Math.sin(time * 1.5)) ** 2 * 0.7 + Math.max(0, Math.sin(time * 1.07 + 2)) ** 3
     this.lap.gain.setTargetAtTime(shore * shore * awake * (0.008 + swell * 0.05), t, 0.12)
     if (near > 0.05 && time > this.nextCrackle) {
@@ -187,7 +182,6 @@ export class Sound {
       }
     }
     if (time > this.nextNote) {
-      // slow pentatonic wander over two soft chords
       const scale = [220, 246.9, 277.2, 329.6, 370, 440, 493.9, 554.4]
       this.step++
       if (this.step % 8 === 1) {

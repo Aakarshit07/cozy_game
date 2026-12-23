@@ -1,7 +1,3 @@
-// Prints what each standard view costs, and fails when it costs more than the budget. Needs `npm run dev -- --port 5199`.
-// node tools/perf.mjs [view,view]   (PORT=5201 uses another port, LOW=1 measures low detail)
-// 'calls' and 'triangles' are those of an ordinary frame. Now and then the pond's mirror or the kept shadows are
-// drawn again; 'most tri' is a frame with both. Counts are exact. Times depend on this computer and on what else it is doing: compare runs, do not quote them.
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const BUDGET = { calls: 200, triangles: 1.2e6, mirror: 1.3e5, most: 1.45e6, script: 12, load: 40, leak: 0 }
@@ -18,14 +14,13 @@ p.on('pageerror', (e) => { console.log('PAGE ERROR', e.message); process.exitCod
 const url = `http://localhost:${process.env.PORT ?? 5199}/?lit&time=0.42`
 await p.goto(url)
 await p.waitForFunction(() => window.game)
-await p.goto(url) // the first visit also waits for the dev server
+await p.goto(url)
 await p.waitForFunction(() => window.game)
 const load = await p.evaluate(() => performance.now() / 1000)
 await p.evaluate(async (low) => {
   const g = window.game, { countPasses } = await import('/engine/perf/counter.three.ts')
   g.renderer.setAnimationLoop(null)
   if (low) document.getElementById('detail').click()
-  // Everything happens except the painting itself, so the times are those of the script alone.
   const gl = g.renderer.getContext()
   for (const f of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) gl[f] = () => {}
   const many = gl.getExtension('WEBGL_multi_draw')
@@ -40,7 +35,7 @@ for (const n of names) {
   const r = await p.evaluate(([e, l]) => {
     const g = window.game
     g.view(e, l); g.scenery?.shadows.refresh(); g.draw()
-    g.view(e, l) // the pond's mirror is drawn now and then: compare a frame without it to one with it
+    g.view(e, l)
     const some = (before) => Array.from({ length: 14 }, () => { before?.(); return g.count.during(g.draw) }).sort((a, b) => a.other.triangles - b.other.triangles)
     const usual = some(), steady = usual[0], mirror = usual.at(-1).other, most = some(() => g.scenery?.shadows.refresh()).at(-1).all.triangles
     const times = []

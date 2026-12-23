@@ -2,12 +2,7 @@ import * as THREE from 'three'
 import { cloneMaterial } from './material.three.ts'
 
 export type MergeOptions = {
-  /**
-   * Materials with the same answer look the same except for `color`, and are drawn as one with
-   * the colour kept in the vertices. Answer null for a material that must stay as it is.
-   */
   alike?: (m: THREE.Material) => string | null
-  /** Things to leave alone, with everything inside them. Marking them `userData.moves = true` does the same. */
   keep?: THREE.Object3D[]
 }
 type Coloured = THREE.Material & { color?: THREE.Color }
@@ -28,9 +23,7 @@ function sort(meshes: THREE.Mesh[], alike?: MergeOptions['alike']) {
   }
   return [...buckets.values()]
 }
-/** Joins shapes into one. `place` says where each goes; `bones` writes down which shape each point came from. */
 function join(b: Bucket, place?: (m: THREE.Mesh) => THREE.Matrix4, bones?: number[]) {
-  // carry along only what the material can use
   const names = new Set(b.meshes.flatMap((m) => Object.keys(m.geometry.attributes)))
   for (const n of [...names]) if (!b.meshes.every((m) => m.geometry.attributes[n])) names.delete(n)
   const uses = b.material as THREE.Material & { map?: unknown; alphaMap?: unknown }
@@ -76,10 +69,9 @@ function join(b: Bucket, place?: (m: THREE.Mesh) => THREE.Matrix4, bones?: numbe
   out.setIndex(new THREE.BufferAttribute(index, 1))
   return out
 }
-/** The bucket's material, taking its colours from the vertices if needed. One is made per look and shared. */
 function dress(b: Bucket, made: Map<string, THREE.Material>, alike: MergeOptions['alike'], moving = '') {
   if (!b.tint) return b.material
-  const key = moving + alike!(b.material)! // a material that serves both kinds would switch shaders twice a frame
+  const key = moving + alike!(b.material)!
   let m = made.get(key) as Coloured | undefined
   if (!m) {
     m = cloneMaterial(b.material)
@@ -95,10 +87,6 @@ const madeFor = (alike?: MergeOptions['alike']) => {
   return shared.get(alike) ?? shared.set(alike, new Map()).get(alike)!
 }
 
-/**
- * Joins everything under `root` that never moves on its own into one mesh per look.
- * The whole of `root` may still be moved, turned and hidden.
- */
 export function mergeStill(root: THREE.Object3D, o: MergeOptions = {}) {
   const found: THREE.Mesh[] = [], keep = new Set(o.keep), made = madeFor(o.alike)
   const walk = (x: THREE.Object3D) => {
@@ -118,19 +106,12 @@ export function mergeStill(root: THREE.Object3D, o: MergeOptions = {}) {
     for (const x of b.meshes) x.removeFromParent()
     root.add(m)
   }
-  // groups that are now empty only cost time
   const empty: THREE.Object3D[] = []
   root.traverse((x) => { if (x !== root && x.type === 'Group' && !x.children.length && !keep.has(x) && !x.userData.moves) empty.push(x) })
   for (const x of empty) x.removeFromParent()
   return root
 }
 
-/**
- * Draws many small moving pieces as one. Each piece keeps its own position, turn and size, and
- * your code goes on moving the pieces exactly as before. Hide a single piece by scaling it to
- * nothing: `visible` only works on `root`. `bounds`, in world space, lets it be skipped when
- * out of sight; without it, it is always drawn.
- */
 export function mergeMoving(root: THREE.Object3D, o: MergeOptions & { bounds?: THREE.Sphere } = {}) {
   const found: THREE.Mesh[] = [], keep = new Set(o.keep), made = madeFor(o.alike)
   const walk = (x: THREE.Object3D) => {
@@ -145,7 +126,6 @@ export function mergeMoving(root: THREE.Object3D, o: MergeOptions & { bounds?: T
     const m = new THREE.SkinnedMesh(join(b, undefined, b.meshes.map((x) => found.indexOf(x))), dress(b, made, o.alike, 'moving '))
     m.bindMode = THREE.DetachedBindMode
     m.bind(skeleton, new THREE.Matrix4())
-    // the pieces already carry their place in the world
     m.matrixWorldAutoUpdate = false
     m.castShadow = b.cast
     m.receiveShadow = b.receive
@@ -154,6 +134,6 @@ export function mergeMoving(root: THREE.Object3D, o: MergeOptions & { bounds?: T
     else m.frustumCulled = false
     root.add(m)
   }
-  for (const x of found) Object.assign(x, { isMesh: false }) // still there to be moved, no longer drawn
+  for (const x of found) Object.assign(x, { isMesh: false })
   return root
 }

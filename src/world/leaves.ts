@@ -4,10 +4,6 @@ import { rng } from './terrain'
 
 type Kind = 'tree' | 'ivy' | 'fern'
 
-/**
- * Draws a sprig of many small leaves. One flat card carrying a sprig gives far
- * finer foliage than modelling every leaf, for a fraction of the cost.
- */
 function sprig(kind: Kind) {
   const S = 256, c = document.createElement('canvas'), r = rng(kind.length * 31)
   c.width = c.height = S
@@ -24,7 +20,7 @@ function sprig(kind: Kind) {
     g.addColorStop(1, t(1.12))
     x.fillStyle = g
     x.beginPath()
-    if (kind === 'ivy') { // three soft points
+    if (kind === 'ivy') {
       x.moveTo(0, 0)
       x.bezierCurveTo(-wide * 1.1, -len * 0.05, -wide * 1.5, -len * 0.4, -wide * 1.15, -len * 0.55)
       x.quadraticCurveTo(-wide * 0.6, -len * 0.55, -wide * 0.5, -len * 0.62)
@@ -40,7 +36,7 @@ function sprig(kind: Kind) {
     x.fill()
     x.restore()
   }
-  if (kind === 'fern') for (let i = 26; i > 0; i--) { // one arching frond, base at the top of the canvas
+  if (kind === 'fern') for (let i = 26; i > 0; i--) {
     const t = i / 27, len = S * 0.44 * Math.sin(Math.PI * (0.16 + t * 0.82)) + 6
     for (const side of [-1, 1]) leaf(S / 2, t * S * 0.93, side * (Math.PI / 2 + 0.5), len, 7.5, 190 + t * 40)
   }
@@ -51,11 +47,8 @@ function sprig(kind: Kind) {
     const px = S / 2 + Math.cos(a) * d, py = S / 2 + Math.sin(a) * d
     leaf(px - Math.sin(a) * len * 0.2, py + len * 0.35, kind === 'ivy' ? Math.PI + (r() - 0.5) * 1.6 : a + Math.PI / 2 + (r() - 0.5) * 1.7, len, len * (kind === 'ivy' ? 0.36 : 0.27), kind === 'tree' ? 204 + k * 20 + (r() - 0.5) * 10 : 188 + k * 50 + (r() - 0.5) * 22)
   }
-  // Give the empty pixels leaf colour too, or far-away leaves pick up dark edges.
   const img = x.getImageData(0, 0, S, S), data = new Uint8Array(img.data)
   for (let i = 0; i < data.length; i += 4) if (data[i + 3] < 200) data[i] = data[i + 1] = data[i + 2] = 196
-  // Smaller copies for far away, each keeping as much leaf cover as the original.
-  // Without this, distant crowns break up into glitter.
   const cover = (d: Uint8Array, k: number) => { let c = 0; for (let i = 3; i < d.length; i += 4) if (d[i] * k > 107) c++; return c / (d.length / 4) }
   const want = cover(data, 1), mips = [{ data, width: S, height: S }]
   for (let w = S / 2; w >= 1; w /= 2) {
@@ -91,7 +84,6 @@ export function sprigMaterial(kind: Kind, vertex = '', vertexColors = false, see
   return softLeaf(misty(m, vertex), 'sprig' + seeThrough + vertex.length + vertexColors)
 }
 
-/** A gently cupped card for ivy and garden greenery. Faces +Z. */
 export function sprigCard(size: number) {
   const g = new THREE.PlaneGeometry(size, size, 2, 2), p = g.attributes.position
   for (let i = 0; i < p.count; i++) p.setZ(i, -(p.getX(i) ** 2 + p.getY(i) ** 2) * (0.9 / size))
