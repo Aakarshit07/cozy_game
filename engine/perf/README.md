@@ -6,7 +6,7 @@ that are drawn again only when they change. `index.ts` is plain TypeScript; the 
 
 ```ts
 import * as THREE from 'three'
-import { createGovernor } from './engine/perf/index.ts'
+import { createGovernor, createPacer } from './engine/perf/index.ts'
 import { Scatter } from './engine/perf/scatter.three.ts'
 import { mergeMoving, mergeStill } from './engine/perf/merge.three.ts'
 import { cacheShadows } from './engine/perf/shadows.three.ts'
@@ -40,9 +40,10 @@ const shadows = cacheShadows(renderer, scene, sun)
 shadows.still(forest.group, house)
 scene.onBeforeRender = (_r, _s, eye) => forest.view(eye) // for every camera, reflections included
 
-const ratios = [2, 1.25, 0.8], governor = createGovernor({ levels: ratios.length })
+const ratios = [2, 1.25, 0.8], governor = createGovernor({ levels: ratios.length }), pacer = createPacer(60)
 let last = performance.now()
 renderer.setAnimationLoop((now) => {
+  if (!pacer.due(now / 1000)) return
   if (governor.tick((now - last) / 1000)) renderer.setPixelRatio(ratios[governor.level])
   last = now
   cat.position.x = Math.sin(now / 1000) * 5
@@ -64,11 +65,14 @@ renderer.setAnimationLoop((now) => {
   a still thing. It takes over `renderer.shadowMap.render`, so check it when three.js is upgraded.
 - **Governor** levels go from best (0) to fastest. It ignores single hiccups, tries a better level after a calm spell,
   waits longer each time that fails, and returns to the best level if none of the lower ones helped.
-  `choose(level)` is for a menu.
+  `choose(level)` is for a menu. Give it the time between drawn frames, never between skipped ones.
+- **Pacer** answers whether to draw this time. It learns how often the screen asks and skips evenly, counting the
+  screen's own beats, so it neither drifts nor trips over a shaky timer. Screens up to 66 Hz always draw. On 75 and
+  90 Hz the average is 60, but some frames stay up twice as long as others.
 
 ## Also here
 
 `createGrid` (what is near a point), `createPool` (a fixed number of reused things), `createBudget` (long work a few
-milliseconds at a time), `eachTile` (ground that repeats round the camera), and
+milliseconds at a time), `createMeter` (average and slowest frame of the last few seconds), `eachTile` (ground that repeats round the camera), and
 `countPasses(renderer, scene, camera).during(draw)`, which counts calls and triangles for shadow, world, other
 cameras and screen effects.

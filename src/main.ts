@@ -8,7 +8,7 @@ import { Sky } from './world/sky'
 import { makeGrass } from './world/grass'
 import { makeLook } from './game/look'
 import { makeStage } from './game/stage'
-import { createGovernor } from '../engine/perf/index.ts'
+import { createGovernor, createPacer } from '../engine/perf/index.ts'
 import { makeChoppable, makeFlowers, makeTrees, makeWaterside } from './world/plants'
 import { GLOW, makeHearth } from './world/buildings'
 import { makeCottage } from './world/cottage'
@@ -22,6 +22,7 @@ import { Particles } from './game/particles'
 import { makeDressing } from './game/dressing'
 import { makeFarm } from './game/farm'
 import { save } from './game/save'
+import { makeSpeed } from './game/speed'
 
 const DAY_SECONDS = 20 * 60
 const WOOD_NEEDED = 4
@@ -210,6 +211,7 @@ input.onKey = (k) => {
   if (k === 'KeyT') skipAhead()
   if (k === 'KeyC') dressing.toggle()
   if (k === 'Escape') dressing.close()
+  if (k === 'KeyP' && !$('tools').hidden) speed.toggle()
   if (!dressing.open) farm.key(k)
 }
 
@@ -376,6 +378,8 @@ function setDetail() {
   resize()
 }
 $('detail').onclick = () => { governor.choose(governor.level >= LOW ? 0 : LOW); setDetail() }
+const speed = makeSpeed(renderer, $('speeds'), () => ({ name: governor.level >= LOW ? 'low' : 'high', step: governor.level + 1, steps: LEVELS.length }))
+$('speeds').onclick = speed.toggle
 function resize() {
   const w = innerWidth, h = innerHeight
   renderer.setPixelRatio(Math.min(devicePixelRatio, LEVELS[governor.level].ratio))
@@ -568,12 +572,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save.
 moveCamera(0, 0, true)
 await scenery.prepare(camera, lookAt.target)
 let last = performance.now(), time = 0
+const pacer = createPacer(60)
 if (import.meta.env.DEV) Object.assign(window, { game: { dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
-  const dt = Math.min(0.05, (now - last) / 1000)
-  if (governor.tick((now - last) / 1000)) setDetail()
+  if (!pacer.due(now / 1000)) return
+  const seconds = (now - last) / 1000, dt = Math.min(0.05, seconds)
+  if (governor.tick(seconds)) setDetail()
   last = now
   time += dt
   step(dt, time)
-  draw()
+  speed.frame(seconds, draw)
 })

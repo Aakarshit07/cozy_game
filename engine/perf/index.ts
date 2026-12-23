@@ -174,3 +174,6 @@ export function eachTile(cx: number, cz: number, radius: number, tile: number, v
     if (away < far) visit(x, z, away)
   }
 }
+
+export { createPacer, type Pacer } from './pace.ts'
+export { createMeter, type Meter, type Reading } from './meter.ts'
