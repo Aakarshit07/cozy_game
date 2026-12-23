@@ -8,7 +8,8 @@ Each agent has one job. Its full instructions are in `.claude/agents/`. They all
 |---|---|---|---|
 | Lead | Plans, combines everyone's work, releases, and talks with the owner | `src/main.ts`, `engine/save`, `engine/inventory`, the Hearth, the cottage, sound, all documents | A playable version, with the plan and log up to date |
 | `crops-engineer` | Planting, growth, watering, harvest | `engine/crops`, the garden | Tested growing rules, and pictures of every stage |
-| `wardrobe-engineer` | Mix and match clothes | `engine/wardrobe`, `src/game/rig.ts`, the clothes screen | Pieces that work together in every movement |
+| `character-builder` | How characters look: faces, hair, expressions, bodies, new clothing pieces | `src/game/pieces`, `src/game/rig.ts`, [CHARACTERS.md](CHARACTERS.md) | Pictures beside the reference and in the game |
+| `wardrobe-engineer` | The mix and match system | `engine/wardrobe`, `src/game/clothes.ts`, the clothes screen | Pieces that work together in every movement |
 | `motion-engineer` | Walking, running, actions | `engine/motion`, `src/game/animate.ts` | Movement shown frame by frame from two sides |
 | `water-engineer` | Lakes, shores, reflections | `engine/water`, the pond | Water checked at every time of day, with its cost |
 | `performance-engineer` | Speed, with no visible loss | `engine/perf`, how the world is drawn | Numbers and pictures from before and after |
@@ -25,7 +26,7 @@ Each agent has one job. Its full instructions are in `.claude/agents/`. They all
 | `reviewer` | Check everything once it is combined | After those three |
 | `debugger` | Only if something is wrong and the cause is unclear | If needed |
 
-`crops-engineer`, `motion-engineer` and `water-engineer` rest until their area has a task.
+`character-builder`, `crops-engineer`, `motion-engineer` and `water-engineer` rest until their area has a task.
 
 ## Who we need later
 
