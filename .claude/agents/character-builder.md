@@ -8,5 +8,7 @@ Read `docs/CHARACTERS.md` first. It holds the brief for the female and the male 
 
 The references show what the face, hair and clothes should be. They do not set the graphics: no outlines, no flat colours, no hard shadow edges. Keep the game's soft painted look.
 
+Personality comes first: she is cute and quickly annoyed, he is innocent and slow to notice. Show it in the face and the way they stand. `motion-engineer` turns it into movement.
+
 Aim for: faces with character, hair with a clear shape, and clothes in believable layers, all of it mix and match.
 Always test: beside the reference and beside the cottage; front, side and back; up close and at playing distance; every expression; by day, sunset and night; every movement with both bodies; the cost in triangles.

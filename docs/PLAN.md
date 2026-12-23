@@ -35,6 +35,7 @@ In the order suggested today. The order can change.
 | Scope | What it gives |
 |---|---|
 | Two characters | A female and a male character with expressive faces, new hair and new outfits. Brief in [CHARACTERS.md](CHARACTERS.md) |
+| Moments engine | Small reactions between characters, as settings: who, where, how often, which expressions and movements. Hearthwood adds the moments themselves |
 | Variants engine | A few small parts mixed by a seed into many trees, rocks and flowers |
 | World as settings | Positions, counts, colours and light move out of the code |
 | Weather engine | Shared wind, rain, wetness, cloud and light, which every system reads and reacts to |

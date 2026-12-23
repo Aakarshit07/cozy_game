@@ -41,18 +41,58 @@ Reference: [picture](https://static.wikia.nocookie.net/frieren/images/4/45/Stark
 | Trousers | Loose, charcoal, gathered into the boots |
 | Boots | Tall, dark brown, laced up the front |
 
+## Personality
+
+The characters should give the same feeling as they do in the anime. A player should know who is who from the way they stand, even from behind.
+
+| | Female | Male |
+|---|---|---|
+| In short | Cute, caring, easily annoyed | Innocent, a bit immature, never sure what he did wrong |
+| Mood | Changes quickly, and shows at once on her face | Changes slowly. He notices late |
+| When annoyed or told off | Puffs her cheeks, slants her brows, looks away, goes quiet | Freezes, eyes wide, shoulders up, then scratches his head |
+| When happy | A small smile she tries to hide | A big open grin |
+| Hints | Drops them, and expects them to be understood | Never gets them |
+| Standing still | Neat, hands together, small movements | Loose, shifts his weight, looks around, fiddles with his strap |
+| Walking | Short, tidy, even steps | Long, relaxed, slightly clumsy steps |
+
+### Expressions
+
+Made from brows, eyelids, eyes, cheeks and mouth, and blended, never switched.
+
+| Shared | Hers | His |
+|---|---|---|
+| Calm, smile, surprised, sleepy | Pout with one puffed cheek, glare, looking away, hidden smile | Confused, nervous, sheepish, proud |
+
+### Together
+
+The character the player does not choose lives in the valley too, so the two can react to each other. Small moments, a few seconds each, mostly without words:
+
+- She looks at the flowers, then at him, then at the flowers. He admires the fence. She pouts.
+- He sits down with muddy boots. She stares. He slowly looks at his boots.
+- He eats the strawberry she was saving. She turns her back. He brings her another, and she hides a smile.
+- She tells him off for swinging the axe near the cat. He nods at everything and has understood nothing.
+- It gets cold by the Hearth. She says she is not cold. He believes her. A moment later he notices, and gives her his jacket.
+
+### Limits
+
+- It is always warm underneath. She is annoyed because she cares, and it passes in seconds.
+- Never cruel, never a punishment, and never something the player must repair. There is no mood meter.
+- Moments are rare enough to stay charming, never repeat back to back, and never interrupt what the player is doing.
+- Write our own moments and words. Do not copy scenes or lines from the anime.
+
 ## What the clothes system needs
 
 - Two body shapes. Every existing piece must fit both.
 - New slots: **waist** and **hands**. The strap goes in **bag**.
 - New hair colours: purple and red. Eye colour becomes a choice.
-- Expressions made from brows, eyelids and mouth: calm, smile, pout, sleepy, surprised.
+- A face that can show every expression listed above.
 - Every new piece is an entry in the settings, takes the usual dyes, and mixes with all the others.
 
 ## Done when
 
 - Beside the reference, the owner recognises the face, hair and outfit, and beside the cottage it still looks like Hearthwood.
 - It reads well at normal playing distance as well as up close.
+- Someone who has not read this brief can describe both personalities after watching them for a minute.
 - Hair, sash and dress move softly, and nothing pokes through while walking, running, chopping, kneeling or carrying.
 - Old saves still load, and `node tools/perf.mjs` stays within budget.
 - The owner has seen pictures of the front, side and back, and approved them.
