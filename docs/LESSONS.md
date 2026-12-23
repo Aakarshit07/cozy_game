@@ -30,6 +30,7 @@ Take this part along when a new game starts.
 | The duck and the first character looked like toys | Separate balls and pills pushed together | Make living things as one smooth surface | Rule |
 | A lighter board shape gave posts dark ends | Neighbouring faces shared their lighting | Flat faces keep their own lighting. Compare old and new close up | Rule: compare pictures |
 | A stump showed through a living tree | Both states of the object existed from the start | Show a later state only when it happens | Rule |
+| Clothes that looked right alone cut through each other in mixes | Each piece had fixed sizes and did not know what was under it | Give every piece an outline, and build the next layer from the outlines below it. Try random mixes, also kneeling | Test: `layers.test.ts` for the rule, pictures for the look |
 
 ### Speed
 
