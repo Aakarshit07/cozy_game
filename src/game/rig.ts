@@ -47,7 +47,7 @@ export function makeRig(): Rig {
   for (const e of eyes) e.castShadow = false
   const features = makeFeatures({ get value() { return eyes[0].scale.y } })
   const scarf = mesh(body, undefined, 0.06, 1.23, -0.12)
-  const cloths = { body: mesh(body), head: mesh(head), face: mesh(head), scarf, legs: legs.map((l) => mesh(l)), shins: shins.map((l) => mesh(l)), arms: arms.map((l) => mesh(l)), feet: feet.map((l) => mesh(l)), elbows: elbows.map((l) => mesh(l)) }
+  const cloths = { body: mesh(body), head: mesh(head), face: mesh(body), scarf, legs: legs.map((l) => mesh(l)), shins: shins.map((l) => mesh(l)), arms: arms.map((l) => mesh(l)), feet: feet.map((l) => mesh(l)), elbows: elbows.map((l) => mesh(l)) }
 
   cloths.face.material = clothMaterial(sway, features.paint)
 

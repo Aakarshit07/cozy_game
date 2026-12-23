@@ -50,7 +50,7 @@ const HEADER = `
   uniform vec4 uEye, uBrow, uMouth; uniform vec3 uCheek, uLid, uFrown, uIrisDark, uIrisLight, uInk, uBrowInk; uniform vec2 uLash; uniform float uIris, uBlink;
   float fill(float d, float soft){ return 1.-smoothstep(-soft, soft, d); }`
 const MAIN = `
-  vec2 at = vec2(atan(vLocal.x, vLocal.z)*.15, vLocal.y);
+  vec2 at = vec2(atan(vLocal.x, vLocal.z)*.15, vLocal.y-1.44);
   float soft = max(length(fwidth(vLocal))*.55, .0005);
   if (vLocal.z > .02 && at.y > -.16) {
     vec3 paint = mix(diffuseColor.rgb, vColor.rgb, .75);

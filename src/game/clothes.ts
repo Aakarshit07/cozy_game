@@ -30,7 +30,7 @@ const CLOTH: Dye[] = [
 const HAIR: Dye[] = [
   { id: 'chestnut', name: 'Chestnut', color: '#6b4630' }, { id: 'raven', name: 'Raven', color: '#332a28' }, { id: 'copper', name: 'Copper', color: '#96502f' },
   { id: 'honey', name: 'Honey', color: '#ad8449' }, { id: 'flax', name: 'Flax', color: '#ccb183' }, { id: 'silver', name: 'Silver', color: '#9c978f' },
-  { id: 'violet', name: 'Violet', color: '#6f3a86' }, { id: 'scarlet', name: 'Scarlet', color: '#a32c28' },
+  { id: 'violet', name: 'Violet', color: '#68346c' }, { id: 'scarlet', name: 'Scarlet', color: '#a23c2b' },
 ]
 const SKIN: Dye[] = [
   { id: 'cream', name: 'Cream', color: '#f3d2b3' }, { id: 'peach', name: 'Peach', color: '#ebbd98' }, { id: 'amber', name: 'Amber', color: '#cf9b70' },

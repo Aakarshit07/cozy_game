@@ -29,21 +29,29 @@ export function clothMaterial(sway: Sway, extra?: Extra) {
       transformed = mix(vec3(0.,1.44,0.)+uHead*(position-vec3(0.,1.44,0.)), hung, amount);
       vNormal = normalMatrix*mix(uHead*normal, normal, amount);
     } else if (aCloth.z > 2.5) {
-      float swing = mix(uLegs.x,uLegs.y,side), reach = -sin(swing)*clamp(.62-position.y,0.,.28), front = smoothstep(-.1,.1,position.z);
+      float swing = mix(uLegs.x,uLegs.y,side), full = step(3.35,aCloth.z), reach = -sin(swing)*clamp(.62-position.y,0.,.28+.06*full), front = smoothstep(-.1,.1,position.z);
       float push = mix(min(reach,0.),max(reach,0.),front)*.85*amount;
       transformed.z += push - amount*(uGo*.03+sin(uTime*2.3+position.x*9.)*.008*(.3+uGo));
       transformed.y += abs(push)*.22;
       transformed.x *= 1.+.13*amount*smoothstep(.15,.9,abs(swing));
-      float sit = smoothstep(.65,1.25,-swing)*smoothstep(-.17,.02,position.z)*smoothstep(.69,.55,position.y);
-      float far = (.62-position.y)*(1.+(.18+.72*smoothstep(.5,.37,position.y))*sit), over = sit*max(0.,far-.35);
-      vec2 thigh = vec2(over-far, position.z*mix(1.,.44,sit)-over);
+      float sit = smoothstep(.65,1.25,-swing)*smoothstep(-.17,.02,position.z)*smoothstep(.69,.55,position.y)*(1.-full);
+      float far = (.62-position.y)*(1.+(.18+.72*smoothstep(.5,.37,position.y))*sit), spare = sit*max(0.,far-.35);
+      vec2 thigh = vec2(spare-far, position.z*mix(1.,.44,sit)-spare);
       transformed.yz = mix(transformed.yz, vec2(.62+thigh.x*cos(swing)-thigh.y*sin(swing), thigh.x*sin(swing)+thigh.y*cos(swing)), sit);
+      for (int i = 0; i < 2; i++) {
+        float bend = clamp(-(i == 0 ? uLegs.x : uLegs.y),0.,1.9), rise = min(bend,1.4), beside = smoothstep(.25,.08,abs(position.x-(i == 0 ? -.085 : .085)));
+        float knee = .3*sin(rise)+.112, slope = (.62-position.y)*tan(rise)+.112/cos(rise), near = max(.09-abs(knee-slope),0.), over = min(knee,slope)-near*near/.36-max(0.,.46-position.y)*.25;
+        transformed.z += full*max(0.,over-transformed.z)*beside*smoothstep(-.03,.09,position.z)*smoothstep(.74,.66,position.y)*smoothstep(.1,.5,bend);
+        float along = clamp((.74-position.y)/.26,0.,1.);
+        vec2 lap = vec2(.738+.055*sqrt(along)-.3*cos(bend)*along-.05*pow(along,5.)-max(0.,.48-position.y)*1.4, mix(position.z,.3*sin(bend)+.13,along)-max(0.,.46-position.y)*.3);
+        transformed.yz = mix(transformed.yz, lap, full*smoothstep(.8,1.3,bend)*beside*smoothstep(-.08,.06,position.z)*step(position.y,.74));
+      }
       for (int i = 0; i < 2; i++) {
         float turn = i == 0 ? uLegs.x : uLegs.y;
         vec3 bone = vec3(0.,-cos(turn),-sin(turn)), from = transformed-vec3(i == 0 ? -.085 : .085,.62,0.);
         vec3 off = from-bone*clamp(dot(from,bone),0.,.3);
         float near = length(off);
-        transformed += off/max(near,.001)*max(0.,.1+(aCloth.z-3.)*.12-near)*smoothstep(.78,.69,position.y);
+        transformed += off/max(near,.001)*max(0.,.1+(aCloth.z-3.-.3*full)*.12-near)*smoothstep(.78,.69,position.y);
       }
     } else if (aCloth.z > 1.5) {
       transformed.z -= amount*amount*(uGo*.13+sin(uTime*3.1-amount*2.)*.02*(.3+uGo));
@@ -155,6 +163,12 @@ export function skinned(cols: number, rows: number, closed: boolean, at: (u: num
   g.setIndex(idx)
   g.computeVertexNormals()
   return g
+}
+export function part(g: THREE.BufferGeometry, cols: number, keep: (k: number, row: number) => boolean) {
+  const from = Array.from(g.index!.array).filter((_, i) => keep(Math.floor(i / 6) % cols, Math.floor(i / 6 / cols))), kept = [...new Set(from)], place = new Map(kept.map((v, i) => [v, i])), out = new THREE.BufferGeometry()
+  for (const [name, { array, itemSize }] of Object.entries(g.attributes)) out.setAttribute(name, new THREE.Float32BufferAttribute(kept.flatMap((v) => Array.from(array.slice(v * itemSize, (v + 1) * itemSize))), itemSize))
+  out.setIndex(from.map((v) => place.get(v)!))
+  return out
 }
 const at = (rings: Ring[], k: number, i: number) => rings[Math.min(rings.length - 1, Math.max(0, i))][k] ?? 0
 export function smooth(rings: Ring[], k: number, i: number, f: number) {

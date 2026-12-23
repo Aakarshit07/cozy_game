@@ -332,6 +332,8 @@ The code has no comments. What they explained is kept here, by file. The name in
 - `hair`: The move for hair longer than the head. It is sewn on the body, not the head: `sway` says how far a point belongs to the body (1) rather than the turning head (0). `layer: 5` marks locks in front, which the wind presses on instead of lifting; `layer: 7` is the same over a mantle, and rises with it when an arm does.
 - `clothMaterial`: `extra` adds paint of its own on top, as the face does.
 - `reach`: hems below the knee follow the thigh no further than the knee does
+- `full`: `layer: 4` marks a long skirt. It is held in front of a raised knee and falls from there in a soft curve; shorter skirts fold over the knee instead, and stretching a long one that way pulled its hem into a point.
+- `part`: Takes some of the faces of a grid but keeps the normals of the whole, so two pieces that move differently still meet without a visible edge.
 - `crowd`: Gathers the columns of a loft towards the front, for detail such as a nose.
 - `profile`: Half the width and depth of a stack of ovals at any height.
 
@@ -440,14 +442,16 @@ The code has no comments. What they explained is kept here, by file. The name in
 ## `src/game/pieces/faces.ts`
 
 - `painted`: Sews the head of one of the `FACES`: one smooth surface from crown to neck, with the nose and cheeks pushed out of it.
+- `NECK`: The face is sewn on the body and turned by the shader like long hair, so the neck stays in its collar while the head nods.
 
 ## `src/game/pieces/hair.ts`
 
-- `longHair`: A mane down the back, a panel in front of each shoulder, and a blunt fringe. Everything but the fringe is sewn on the body, so it hangs still while the head turns.
+- `longHair`: One smooth sheet from temple to temple around the back. It parts in front of and behind the shoulder only where it reaches it (`SPLIT`), so no seam shows beside the head. The blunt fringe is sewn on the head, everything else on the body, so it hangs still while the head turns. A rounded lining behind the mane gives it depth when it lifts in a run.
 - `behind`, `front`: Where the hair lies: outside whatever is worn at that height, and never nearer than it was higher up.
 - `hood`: inside a hood the hair is tucked away
-- `sheen`: Strands a little apart in colour, and a soft band of light round the crown.
-- `tousled`: Rings of pointed locks, from the lowest up, over a dark cap. `root` lets the dark crown fade into the colour.
+- `sheen`: A few soft lines (`LINES`) between broad smooth strands, and a soft band of light round the crown.
+- `CUTS`: The narrow splits in the fringe.
+- `tousled`: Two connected layers, `LOW` and `HIGH`, each one surface with a spiky edge. A `Tip` says where a spike begins, how far down its point and the notch before it reach, how far it leans and how far it turns outward. `ink` darkens the crown and the lock that falls between the eyes.
 
 ## `src/game/pieces/head.ts`
 
@@ -475,6 +479,7 @@ The code has no comments. What they explained is kept here, by file. The name in
 The clothes of the two looks.
 
 - `neckline`: The V of the dress: its height at each angle. The skirt below the chest is a placeholder.
+- `FOLDS`: Where the cloth of the high collar folds, by angle; `fold` is the raised form and `shadow` the soft shade beside it.
 - `opening`: How far the jacket stands open, down its length.
 - `knotted`: Holds the sash, the arm wraps and the one glove, because there are no slots for waist or hands.
 - `chestStrap`: Lives in the bag slot and hangs like the other bags, so it lies over whatever is worn.

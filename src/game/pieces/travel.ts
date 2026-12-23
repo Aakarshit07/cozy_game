@@ -27,14 +27,17 @@ export const SHELL: Record<string, () => THREE.BufferGeometry[]> = {
   jacket: () => [loft(OUTLINE.jacket, jacketCut, 56, 3, opening)],
 }
 
-const PLEATS = 15, pleat = (a: number) => Math.sin(a * PLEATS)
-const seam = (y: (a: number) => number, from: number, to: number, n = 26) => cord(Array.from({ length: n }, (_, i): P3 => { const a = lerp(from, to, i / (n - 1)), h = y(a), [x, z] = gown(h); return [Math.sin(a) * (x * 1.012 + 0.0015), h, Math.cos(a) * (z * 1.012 + 0.0015)] }), 0.0016, false, n + 6, 4)
+const FOLDS = [-0.78, -0.42, -0.2, 0.05, 0.24, 0.5, 0.86]
+const fold = (a: number, thin: number) => FOLDS.reduce((n, at, i) => Math.max(n, (1 - (i % 3) * 0.22) * Math.exp(-(((a - at) / thin) ** 2))), 0)
+const shadow = (a: number, thin: number) => FOLDS.reduce((n, at, i) => Math.max(n, (1 - (i % 3) * 0.25) * Math.exp(-(((a - at + Math.sign(at) * thin * 1.1) / thin) ** 2))), 0)
+const CLOTH: Finish = { weave: 0.012, fuzz: 0.2 }, turnOf = (a: number) => (a > Math.PI ? a - Math.PI * 2 : a)
+const seam = (y: (a: number) => number, from: number, to: number, n = 26) => cord(Array.from({ length: n }, (_, i): P3 => { const a = lerp(from, to, i / (n - 1)), h = y(a), [x, z] = gown(h); return [Math.sin(a) * (x * 1.012 + 0.002), h + 0.004 * smoothstep(h, 1.08, 1.16), Math.cos(a) * (z * 1.012 + 0.002)] }), 0.0016, false, n + 6, 4)
 export const navyDress: Make = (bolts, { dyes: [c, white], skin, covered }) => {
-  const { body, arms, elbows } = bolts, thread = mix(c, white, 0.72), fold = (a: number) => mix(white, '#6d6878', pleat(a) < -0.5 ? 0.42 : 0)
-  for (const g of SHELL['navy-dress']()) body.add(g, c, { ...SKIRT, fuzz: 0.2 })
-  body.add(loft([[1.262, 0.078, 0.077, -0.004], [1.272, 0.085, 0.083, -0.004], [1.266, 0.09, 0.088, -0.003], [1.236, 0.084, 0.08], [1.212, 0.083, 0.079], [1.196, 0.087, 0.083], [1.182, 0.088, 0.083], [1.16, 0.097, 0.086]], (p, a, t) => { const w = 1 + pleat(a) * 0.026 * smoothstep(t, 0, 0.2); p.x *= w; p.z *= w }, 90, 2), fold, LINEN)
-  body.add(loft([[1.205, 0.084, 0.08], [1.2, 0.092, 0.088], [1.19, 0.093, 0.089], [1.184, 0.088, 0.084]], undefined, 40, 2), mix(white, '#6d6878', 0.12), LINEN)
-  body.add(loft([[1.18, 0.09, 0.084], [1.13, 0.147, 0.103], [1.06, 0.161, 0.118], [0.965, 0.163, 0.122]], (p, a) => { const w = 1 + pleat(a) * 0.01; p.x *= w; p.z *= w }, 34, 2, () => -1.05), (a) => fold(((a / (Math.PI * 2)) * 2 - 1) * 1.05), LINEN)
+  const { body, arms, elbows } = bolts, thread = mix(c, white, 0.72), soft = (k: number) => mix(white, '#8d8794', Math.round(k * 64) / 100)
+  for (const g of SHELL['navy-dress']()) body.add(g, c, { ...SKIRT, fuzz: 0.2, layer: 4 })
+  body.add(loft([[1.256, 0.057, 0.057, -0.006], [1.27, 0.062, 0.062, -0.005], [1.268, 0.068, 0.068, -0.005], [1.24, 0.069, 0.069, -0.003], [1.212, 0.074, 0.073], [1.198, 0.08, 0.077]], (p, a, t) => { const w = 1 + (0.03 * Math.sin(a * 3 + 0.7) * (1 - t) + 0.05 * fold(turnOf(a) * 0.8, 0.09) * t) * smoothstep(t, 0.2, 0.4); p.x *= w; p.z *= w; p.y += 0.004 * Math.sin(a * 2 + 1) * (1 - t) }, 64, 2), (a, t) => soft(smoothstep(t, 0.15, 1) * shadow(turnOf(a) * 0.8, 0.055)), CLOTH)
+  body.add(loft([[1.206, 0.078, 0.076], [1.202, 0.086, 0.083], [1.188, 0.088, 0.085], [1.18, 0.081, 0.079]], (p, a) => { const w = 1 + 0.018 * fold(turnOf(a) * 0.8, 0.07); p.x *= w; p.z *= w; p.y -= 0.007 * facing(a) }, 48, 2), soft(0.12), CLOTH)
+  body.add(loft([[1.19, 0.08, 0.077], [1.165, 0.106, 0.087], [1.13, 0.147, 0.103], [1.06, 0.161, 0.118], [0.965, 0.163, 0.122]], (p, a, t) => { const turn = turnOf(a), w = 1 + 0.06 * fold(turn * lerp(1.25, 0.72, t), lerp(0.05, 0.085, t)) * (1 - 0.62 * t) * smoothstep(0.8 - Math.abs(turn), 0, 0.3) - 0.03 * smoothstep(Math.abs(turn), 0.45, 0.75) * (1 - t); p.x *= w; p.z *= w }, 62, 2, (t) => -lerp(0.78, 1.05, smoothstep(t, 0, 0.6))), (a, t) => { const turn = ((a / (Math.PI * 2)) * 2 - 1) * lerp(0.78, 1.05, smoothstep(t, 0, 0.6)) * lerp(1.25, 0.72, t); return soft((0.95 - t * 0.35) * shadow(turn, lerp(0.045, 0.06, t))) }, CLOTH)
   for (const drop of [0.014, 0.024]) body.add(seam((a) => neckline(a) - drop * (1 + facing(a) * 0.35), -1.02, 1.02), thread, LINEN)
   body.add(new THREE.SphereGeometry(0.0085, 10, 6).scale(1, 1, 0.5), mix(c, '#000000', 0.45), SOLE, [0, 0.905, gown(0.905)[1] * 1.012 + 0.002])
   const full: Shape = (p, a, t) => { const w = 1 + Math.sin(a * 5 + t * 13) * 0.035; p.x *= w; p.z *= w }
@@ -64,9 +67,9 @@ export const jacket: Make = (bolts, { dyes: [c, pale] }) => {
   const g0 = 0.42
   body.add(skinned(44, 7, false, (u, t, v) => {
     const a = lerp(g0, Math.PI * 2 - g0, u), front = Math.pow(facing(a), 1.4), point = Math.pow(Math.max(0, 1 - Math.abs(Math.min(u, 1 - u) - 0.045) / 0.13), 1.3)
-    const turn = smoothstep(t, 0, 0.32), y = 1.205 + 0.05 * Math.sin(turn * Math.PI * 0.5) - smoothstep(t, 0.25, 1) * (0.082 + point * 0.06) - front * 0.02, r = 0.088 + 0.012 * turn, [x, z] = wide(y), over = smoothstep(t, 0.3, 0.75)
-    v.set(Math.sin(a) * lerp(r, Math.max(r + 0.008, x + 0.021), over), y, Math.cos(a) * lerp(r * 0.96, Math.max(r + 0.004, z + 0.021), over) - 0.004)
-  }), (_, t) => mix(pale, '#7a6a68', t < 0.2 ? 0.2 : 0), LINEN)
+    const turn = smoothstep(t, 0, 0.32), y = 1.2 + 0.04 * Math.sin(turn * Math.PI * 0.5) - smoothstep(t, 0.25, 1) * (0.082 + point * 0.06) - front * 0.02, r = 0.087 + 0.004 * turn, [x, z] = wide(y), over = smoothstep(t, 0.3, 0.75)
+    v.set(Math.sin(a) * lerp(r, Math.max(r + 0.008, x + 0.028), over), y, Math.cos(a) * lerp(r * 0.96, Math.max(r + 0.004, z + 0.028), over) - 0.004)
+  }), (_, t) => mix(pale, '#7a6a68', t < 0.2 ? 0.2 : 0), CLOTH)
   both((s, i) => {
     sleeve(bolts, i, [[0.058, 0.004, 0.004], [0.047, 0.037, 0.038], [0.004, 0.058, 0.06], [-0.09, 0.067, 0.069], [-0.2, 0.067, 0.069, 0.007], [-0.265, 0.069, 0.071, 0.014]], (p, a, t) => { const w = 1 + Math.sin(a * 4 + t * 12) * 0.03; p.x *= w; p.z *= w; p.x += s * 0.022 * t }, 22, c, TWILL)
     elbows[i].add(loft([[-0.232, 0.066, 0.068, 0.011], [-0.236, 0.077, 0.079, 0.011], [-0.262, 0.08, 0.082, 0.014], [-0.298, 0.077, 0.079, 0.018], [-0.306, 0.069, 0.071, 0.019], [-0.296, 0.056, 0.058, 0.018]], (p, a) => { const w = 1 + Math.sin(a * 3 + 1) * 0.025; p.x *= w; p.z *= w }, 24, 2), pale, LINEN, [s * 0.022, 0, 0])
@@ -76,8 +79,8 @@ export const jacket: Make = (bolts, { dyes: [c, pale] }) => {
 export const knotted: Make = (bolts, { dyes: [c, sash], skin, covered }) => {
   const { body, elbows } = bolts, ahead = (y: number) => snug(y)[1]
   for (const g of SHELL.knotted()) body.add(g, c, SKIRT)
-  body.add(loft([[1.258, 0.066, 0.065], [1.264, 0.073, 0.071], [1.255, 0.078, 0.076], [1.21, 0.083, 0.078], [1.18, 0.1, 0.086]], undefined, 36, 3), (_, t) => (t < 0.38 ? sash : c), LINEN)
-  for (const x of [-0.008, 0.008]) body.add(cord([1.245, 1.2, 1.16, 1.1, 1.02, 0.94, 0.87].map((y): P3 => [x, y, (y > 1.17 ? lerp(0.076, 0.092, (1.245 - y) / 0.075) : ahead(y)) + 0.002]), 0.0028, false, 16, 4), sash, KNIT)
+  body.add(loft([[1.252, 0.058, 0.058, -0.007], [1.266, 0.063, 0.063, -0.006], [1.258, 0.069, 0.068, -0.004], [1.21, 0.081, 0.077], [1.18, 0.1, 0.086]], undefined, 36, 3), (_, t) => (t < 0.38 ? sash : c), LINEN)
+  for (const x of [-0.008, 0.008]) body.add(cord([1.245, 1.2, 1.16, 1.1, 1.02, 0.94, 0.87].map((y): P3 => [x, y, (y > 1.17 ? lerp(0.068, 0.092, (1.245 - y) / 0.075) : ahead(y)) + 0.002]), 0.0028, false, 16, 4), sash, KNIT)
   for (const y of [1.205, 1.135, 1.065, 0.995, 0.925]) {
     const z = (y > 1.17 ? 0.086 : ahead(y)) + 0.005, wide = y > 1.17 ? 0.028 : 0.042, back = (x: number) => z * Math.sqrt(1 - (x / (snug(Math.min(y, 1.13))[0] + 0.02)) ** 2)
     body.add(cord([[-wide, y, back(wide)], [-wide * 0.5, y + 0.002, back(wide * 0.5) + 0.002], [0, y, z + 0.003], [wide * 0.5, y + 0.002, back(wide * 0.5) + 0.002], [wide, y, back(wide)]], 0.0027, false, 8, 4), sash, KNIT)
