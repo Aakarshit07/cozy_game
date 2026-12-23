@@ -6,6 +6,8 @@ One thing now, two things next, everything else waits. Finished work moves to [L
 
 Guides worth reading when a task needs them, never installed: [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) and [claude-code-game-studios](https://github.com/donchitos/claude-code-game-studios).
 
+The owner asked for work to continue without questions: anything that needs a review waits, and the next approved step starts. So the look of the two characters is being built beside the current step, in its own copy.
+
 ## Now
 
 ### Smooth edges and blur
@@ -13,7 +15,7 @@ Make high detail faster on a modest laptop. Smooth edges cost 7 to 10 ms of a pi
 
 ## Next
 
-1. **Project documents.** `PRODUCT.md` for the vision, the main loop and what we will not build. `DESIGN.md` for colours, light, shapes and how to build any mesh. `CLAUDE.md` for the working rules. Kept short.
+1. **Project documents.** Drafts of [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) and [CLAUDE.md](../CLAUDE.md) are written. Waiting for the owner to check them.
 2. **Two characters.** A sister and a brother. The player chooses one and can name them. Brief in [CHARACTERS.md](CHARACTERS.md). To decide first: does the one who is not chosen also live in the valley?
 
 ## Future

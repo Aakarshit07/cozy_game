@@ -4,6 +4,7 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-24
 
+- **Project documents, as drafts.** [PRODUCT.md](PRODUCT.md) says what the game is and what we will not build, [DESIGN.md](DESIGN.md) records the look and how to build a mesh, and [CLAUDE.md](../CLAUDE.md) holds the short working rules. The owner has not checked them yet.
 - **Lessons.** [LESSONS.md](LESSONS.md) lists the problems we solved, their causes and what guards against each. The first part works for any game. Each agent gets only the few lines for its own job, in its own file, so nobody has to read everything.
 - Corrected an earlier belief about screens held at 30 frames a second: the picture gets worse for about half a minute, then returns to the best level and stays.
 - **Mesh check.** `npm run meshes` looks at every mesh in the game and every piece of clothing for empty, broken, unlit and inside out triangles. First run: 371 meshes, 804 empty triangles, 12 corners with no light direction, nothing broken or inside out. All removed at the source. Old and new pictures match, so there is no new version. No speed gain expected.
