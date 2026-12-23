@@ -4,6 +4,7 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-23
 
+- **Version 5.4 released:** the slow-part test shows its results on screen, with the version and time, because copied text from the owner's Windows laptop kept coming back old. Whether 5.3 made that laptop faster is not known yet.
 - **Version 5.3 released:** lighter trees. On the owner's Windows laptop (Intel Iris Xe) trees took 11 of 21 ms a picture; on the owner's Mac (M1) about 1 of 12.
 - Solid crowns are now painted before their leaves, so leaves hidden behind them are skipped. Leaves use simpler shadows and no brush texture. Old and new measured in turns here: 33 to 40% less drawing time, with no difference seen in three views.
 - The Mac is held at exactly 30 frames a second, most likely by the browser or a power saving setting.

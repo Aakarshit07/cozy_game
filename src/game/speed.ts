@@ -1,6 +1,8 @@
 import type * as THREE from 'three'
 import { createMeter } from '../../engine/perf/index.ts'
 
+declare const __VERSION__: string
+
 const REFRESH = 0.5
 const NAMES = ['Frames a second', 'Slowest frame', 'Drawing calls', 'Triangles', 'Picture scale', 'Detail'] as const
 type Detail = { name: string; step: number; steps: number }
@@ -69,11 +71,12 @@ export function makeSpeed(renderer: THREE.WebGLRenderer, button: HTMLElement, de
     read().forEach((text, i) => { values[i].textContent = text })
   }
   const report = () => [
-    'Hearthwood speed, over the last 4 seconds',
+    `Hearthwood ${__VERSION__}, tested at ${new Date().toLocaleTimeString('en-GB')}`,
+    ...(found.length ? ['Time for one picture', `Measured at detail ${measured}`, ...found, ''] : []),
+    'Speed over the last 4 seconds',
     ...read().map((text, i) => `${NAMES[i]}: ${text}`),
     `Screen size: ${innerWidth} x ${innerHeight}, ${+devicePixelRatio.toFixed(2)} pixel density`,
     `Graphics card: ${cardName(renderer)}`,
-    ...(found.length ? ['', 'Time for one picture', `Measured at detail ${measured}`, ...found] : []),
   ].join('\n')
 
   function build() {
@@ -94,7 +97,12 @@ export function makeSpeed(renderer: THREE.WebGLRenderer, button: HTMLElement, de
       find.textContent = 'Testing, the game will pause'
       try {
         found = await findSlow(renderer, draw, trials, (text) => { find.textContent = text })
-        find.textContent = 'Done, now press Copy'
+        find.textContent = 'Done. Copy, or take a screenshot'
+        byHand.value = report()
+        byHand.rows = found.length + 5
+        byHand.scrollTop = 0
+        byHand.hidden = false
+        panel?.classList.add('found')
       } finally {
         testing = copy.disabled = false
         dispatchEvent(new Event('resize'))
@@ -108,8 +116,9 @@ export function makeSpeed(renderer: THREE.WebGLRenderer, button: HTMLElement, de
       const text = report(), done = await toClipboard(text)
       copy.textContent = done ? 'Copied' : 'Copy this text by hand'
       if (done) setTimeout(() => { copy.textContent = 'Copy' }, 2500)
-      byHand.hidden = done
-      if (!done) { byHand.value = text; byHand.select() }
+      byHand.value = text
+      byHand.hidden = done && !found.length
+      if (!done) byHand.select()
     }
     const made = document.createElement('section')
     made.id = 'speed'
@@ -134,6 +143,8 @@ export function makeSpeed(renderer: THREE.WebGLRenderer, button: HTMLElement, de
       copy.textContent = 'Copy'
       find.textContent = 'Find the slow part'
       found = []
+      panel.classList.remove('found')
+      byHand.rows = 4
       byHand.hidden = true
       if (shown) write()
     },

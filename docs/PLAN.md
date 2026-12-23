@@ -2,7 +2,7 @@
 
 One thing now, two things next, everything else waits. Finished work moves to [LOG.md](LOG.md).
 
-**Status:** version 5.3 is released. Waiting for new speed numbers from the owner's Windows laptop. Waiting for the owner's answer: should the automatic quality keep the good picture when a browser limits the game to 30 frames a second? New work begins when the owner says start.
+**Status:** version 5.4 is released. Waiting for new speed numbers from the owner's Windows laptop. Waiting for the owner's answer: should the automatic quality keep the good picture when a browser limits the game to 30 frames a second? New work begins when the owner says start.
 
 ## Now
 
