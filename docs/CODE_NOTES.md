@@ -379,6 +379,8 @@ The code has no comments. What they explained is kept here, by file. The name in
 
 ## `src/game/look.ts`
 
+`GAIN` is the brightness before the tone curve. The packed 4 byte picture format rounds down slightly, so it gets a little more than the full format, which is used on cards that cannot draw to the packed one.
+
 - `makeLook`: Draws the world, then the soft effects at half size or smaller, then one full-size pass that puts them together, then the edge filter. Everything full-size is written once.
 - `world`: The only target with several samples a pixel. Its colour is packed in 4 bytes instead of 8, which halves the memory moved for every sample; cards that cannot draw to that format use the old one.
 - `makeShade`: Soft shade where things meet: under eaves, between tiles, at the foot of walls and trees. Depth travels beside the shade, so its blur reads one picture instead of two.

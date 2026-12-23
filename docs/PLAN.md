@@ -2,7 +2,7 @@
 
 One thing now, two things next, everything else waits. Finished work moves to [LOG.md](LOG.md).
 
-**Status:** version 5.5 is released. On the owner's Windows laptop, low detail runs at 59 to 60 frames a second and high detail at 33 to 42. Work on faster high detail has started. Waiting for the owner's answer: on a screen held at 30 frames a second the picture gets worse for about half a minute before it returns to its best. Should that be fixed?
+**Status:** version 5.6 is released and waits for the owner's test on the Windows laptop, on high detail. Version 5.5 gave 33 to 42 frames a second there, and 26 to 34 ms a picture. Waiting for the owner's answer: on a screen held at 30 frames a second the picture gets worse for about half a minute before it returns to its best. Should that be fixed?
 
 Guides worth reading when a task needs them, never installed: [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) and [claude-code-game-studios](https://github.com/donchitos/claude-code-game-studios).
 

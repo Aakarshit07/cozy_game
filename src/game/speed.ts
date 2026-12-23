@@ -99,7 +99,7 @@ export function makeSpeed(renderer: THREE.WebGLRenderer, button: HTMLElement, de
         found = await findSlow(renderer, draw, trials, (text) => { find.textContent = text })
         find.textContent = 'Done. Copy, or take a screenshot'
         byHand.value = report()
-        byHand.rows = found.length + 5
+        byHand.rows = byHand.value.split('\n').length + 2
         byHand.scrollTop = 0
         byHand.hidden = false
         panel?.classList.add('found')

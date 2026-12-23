@@ -5,6 +5,7 @@ const SHADE = { samples: 10, blur: 3, far: 70 }
 const BLUR = { most: 0.0082, least: 0.0016, from: 0.1, to: 0.42 }
 const GLOW = { threshold: 1.15, near: 0.31, halos: [{ width: 10, weight: 0.43 }, { width: 14, weight: 0.57 }, { width: 18, weight: 0.71 }, { width: 22, weight: 0.84 }] }
 const EDGE = { least: 0.035, part: 0.1, soften: 0.5, strides: [1, 2.5, 4.5, 7, 11] }
+const GAIN = { full: 1.06, packed: 1.066 }
 
 type Slot = { value: THREE.Texture | null }
 const slot = (): Slot => ({ value: null })
@@ -141,9 +142,9 @@ function makeGlow(source: THREE.Texture) {
   }
 }
 
-const makeFinish = ({ depth, color, inv, focus, half }: View, soft: { on: THREE.IUniform<boolean>; shade: Slot; blur: Slot; glow: Slot }) =>
-  quad({ tC: color, tDepth: depth, uInv: inv, uFocus: focus, uPx: half, uSoft: soft.on, tA: soft.shade, tB: soft.blur, tG: soft.glow }, `
-    uniform sampler2D tC,tA,tB,tG; uniform bool uSoft; uniform vec2 uPx; ${DEPTH} ${FOCUS} ${TINT}
+const makeFinish = ({ depth, color, inv, focus, half }: View, gain: number, soft: { on: THREE.IUniform<boolean>; shade: Slot; blur: Slot; glow: Slot }) =>
+  quad({ tC: color, tDepth: depth, uInv: inv, uFocus: focus, uPx: half, uSoft: soft.on, uGain: { value: gain }, tA: soft.shade, tB: soft.blur, tG: soft.glow }, `
+    uniform sampler2D tC,tA,tB,tG; uniform bool uSoft; uniform float uGain; uniform vec2 uPx; ${DEPTH} ${FOCUS} ${TINT}
     vec3 tone(vec3 c){
       float x=min(c.r,min(c.g,c.b)); float o=x<.08?x-6.25*x*x:.04; c-=o;
       float p=max(c.r,max(c.g,c.b)); if(p<.72) return c;
@@ -158,7 +159,7 @@ const makeFinish = ({ depth, color, inv, focus, half }: View, soft: { on: THREE.
         c=mix(shaded(c,texture2D(tA,vUv).r),texture2D(tB,vUv).rgb,smoothstep(${n(BLUR.from)},${n(BLUR.to)},me))+texture2D(tG,vUv).rgb;
         if(me>.02) c=min(c,vec3(4.));
       }
-      c=tone(c*1.066);
+      c=tone(c*uGain);
       c=pow(max(c,0.),vec3(1./2.2));
       float l=dot(c,vec3(.3,.59,.11));
       c=mix(vec3(l),c,.93);
@@ -194,12 +195,12 @@ const makeEdges = (picture: THREE.Texture, px: THREE.IUniform<THREE.Vector2>) =>
   }`)
 
 export function makeLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
-  const light = renderer.extensions.has('EXT_color_buffer_float') ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType }
+  const packed = renderer.extensions.has('EXT_color_buffer_float'), light = packed ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType }
   const world = new THREE.WebGLRenderTarget(4, 4, { ...light, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) })
   const picture = canvas({ type: THREE.UnsignedByteType }), whole = { value: new THREE.Vector2() }, size = new THREE.Vector2()
   const view: View = { depth: { value: world.depthTexture }, color: { value: world.texture }, inv: { value: new THREE.Matrix4() }, focus: { value: 9 }, half: { value: new THREE.Vector2() } }
   const soft = { on: { value: true }, shade: slot(), blur: slot(), glow: slot() }
-  const shade = makeShade(view), blur = makeBlur(view, soft.shade), glow = makeGlow(blur.small), finish = makeFinish(view, soft), edges = makeEdges(picture.texture, whole)
+  const shade = makeShade(view), blur = makeBlur(view, soft.shade), glow = makeGlow(blur.small), finish = makeFinish(view, packed ? GAIN.packed : GAIN.full, soft), edges = makeEdges(picture.texture, whole)
   let filtered = true, warm = false
   const to: To = (target, q) => { renderer.setRenderTarget(target); q.render(renderer) }
   return {

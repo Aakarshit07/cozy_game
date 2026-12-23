@@ -375,7 +375,7 @@ const speed = makeSpeed(renderer, $('speeds'), () => ({ name: governor.level >= 
   { name: 'Without the lake', off: () => { pond.group.visible = false }, on: () => { pond.group.visible = true } },
   { name: 'Without soft effects', off: () => lookAt.lens(0), on: setDetail },
   { name: 'Without smooth edges', off: () => lookAt.smooth(0, false), on: setDetail },
-  { name: 'With extra smooth edges', off: () => lookAt.smooth(4, true), on: setDetail },
+  { name: 'With extra smooth edges', off: () => lookAt.smooth(4, LEVELS[governor.level].edges), on: setDetail },
   { name: 'With a quarter of the pixels', off: () => resize(0.5), on: setDetail },
 ])
 $('speeds').onclick = speed.toggle

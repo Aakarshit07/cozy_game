@@ -4,6 +4,9 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-24
 
+- **Version 5.6: less work for high detail.** Smooth edges use a third of the memory per pixel, and blur, contact shade and glow are drawn at half size or smaller. On this software renderer the effects take about 15% less time. **No speed gain is confirmed until the owner's laptop measures it.**
+- The reviewer compared nine views at three times of day in two sizes, and slow camera turns: the new picture matches 5.5, and nothing had to be fixed before release. Fine detail is very slightly softer. Near grass may shimmer a little on a real card, which could not be tested here. If it bothers the owner, set `smooth: 4` for that level in `LEVELS`.
+- The speed test has a new line, **With extra smooth edges**, which shows what the old smoothing would cost, and its results fit in one screenshot on a laptop and an upright phone.
 - **Project documents, as drafts.** [PRODUCT.md](PRODUCT.md) says what the game is and what we will not build, [DESIGN.md](DESIGN.md) records the look and how to build a mesh, and [CLAUDE.md](../CLAUDE.md) holds the short working rules. The owner has not checked them yet.
 - **Lessons.** [LESSONS.md](LESSONS.md) lists the problems we solved, their causes and what guards against each. The first part works for any game. Each agent gets only the few lines for its own job, in its own file, so nobody has to read everything.
 - Corrected an earlier belief about screens held at 30 frames a second: the picture gets worse for about half a minute, then returns to the best level and stays.

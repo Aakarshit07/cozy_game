@@ -102,13 +102,15 @@ h1 { font-size: clamp(50px, 8vw, 92px); line-height: .95; font-weight: 700; lett
 #speed dd { font-variant-numeric: lining-nums tabular-nums }
 #speed button { min-height: 44px; margin-left: -12px; padding: 6px 12px; background: none; pointer-events: auto; text-decoration: underline; text-underline-offset: 4px }
 #speed textarea { width: 100%; margin-bottom: 8px; border: 0; border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 16px; color: var(--night); background: var(--ink); resize: none; pointer-events: auto; -webkit-user-select: text; user-select: text }
-#speed.found { width: 330px }
+#speed.found { width: 370px }
 #speed.found dl { display: none }
-#speed.found textarea { font-size: 14px; line-height: 1.35 }
-@media (max-width: 900px) { #speed { bottom: 96px } #goal, #basket { max-width: calc(100vw - 510px) } }
+#speed.found textarea { font-size: 14px; line-height: 1.35; max-height: calc(100vh - 130px) }
+@media (max-width: 900px) { #speed { bottom: 96px } #speed.found textarea { max-height: calc(100vh - 220px) } #goal, #basket { max-width: calc(100vw - 510px) } }
 @media (max-width: 780px) { #goal, #basket { top: 66px; max-width: calc(100vw - 40px) } }
 @media (max-width: 640px) {
   #speed, #speed.found { left: auto; right: 12px; top: 164px; bottom: auto; width: 208px; padding: 8px 14px 0; font-size: 15px }
+  #speed.found { left: 12px; width: auto }
+  #speed.found textarea { max-height: calc(100vh - 290px) }
   #clothes:not([hidden]) ~ #speed { display: none }
   #tools button { padding: 6px 7px }
 }
