@@ -338,15 +338,15 @@ function moveCamera(dt: number, time: number, snap = false) {
 }
 
 const LEVELS = [
-  { ratio: 1.75, lens: 2, smooth: 4, shadow: 2048, grass: 1 },
-  { ratio: 1.25, lens: 1, smooth: 4, shadow: 2048, grass: 0.85 },
-  { ratio: 1, lens: 0, smooth: 2, shadow: 1024, grass: 0.5 },
-  { ratio: 0.8, lens: 0, smooth: 2, shadow: 1024, grass: 0.4 },
-  { ratio: 0.62, lens: 0, smooth: 0, shadow: 1024, grass: 0.3 },
+  { ratio: 1.75, lens: 12, smooth: 2, edges: true, shadow: 2048, grass: 1 },
+  { ratio: 1.25, lens: 8, smooth: 2, edges: true, shadow: 2048, grass: 0.85 },
+  { ratio: 1, lens: 0, smooth: 2, edges: false, shadow: 1024, grass: 0.5 },
+  { ratio: 0.8, lens: 0, smooth: 2, edges: false, shadow: 1024, grass: 0.4 },
+  { ratio: 0.62, lens: 0, smooth: 0, edges: false, shadow: 1024, grass: 0.3 },
 ] as const
 const LOW = 2
 const governor = createGovernor({ levels: LEVELS.length })
-const lookAt = makeLook(renderer, scene, camera), { composer, focus } = lookAt
+const lookAt = makeLook(renderer, scene, camera), { focus } = lookAt
 const without = { mirror: false, shadows: false }
 const draw = () => {
   if (!without.mirror) pond.reflect(renderer, scene, camera)
@@ -356,7 +356,7 @@ const draw = () => {
 function setDetail() {
   const l = LEVELS[governor.level], low = governor.level >= LOW, shadow = sky.sun.shadow
   lookAt.lens(l.lens)
-  lookAt.smooth(l.smooth)
+  lookAt.smooth(l.smooth, l.edges)
   pond.water.setLow(low)
   grass.density(l.grass)
   shadow.mapSize.set(l.shadow, l.shadow)
@@ -374,7 +374,8 @@ const speed = makeSpeed(renderer, $('speeds'), () => ({ name: governor.level >= 
   { name: 'Without the cottage and yard', off: () => { cottage.group.visible = yard.group.visible = false }, on: () => { cottage.group.visible = yard.group.visible = true } },
   { name: 'Without the lake', off: () => { pond.group.visible = false }, on: () => { pond.group.visible = true } },
   { name: 'Without soft effects', off: () => lookAt.lens(0), on: setDetail },
-  { name: 'Without smooth edges', off: () => lookAt.smooth(0), on: setDetail },
+  { name: 'Without smooth edges', off: () => lookAt.smooth(0, false), on: setDetail },
+  { name: 'With extra smooth edges', off: () => lookAt.smooth(4, true), on: setDetail },
   { name: 'With a quarter of the pixels', off: () => resize(0.5), on: setDetail },
 ])
 $('speeds').onclick = speed.toggle
@@ -382,8 +383,7 @@ function resize(part = 1) {
   const w = innerWidth, h = innerHeight
   renderer.setPixelRatio(Math.min(devicePixelRatio, LEVELS[governor.level].ratio) * part)
   renderer.setSize(w, h, false)
-  composer.setPixelRatio(renderer.getPixelRatio())
-  composer.setSize(w, h)
+  lookAt.fit()
   camera.aspect = w / h
   camera.fov = w < h ? 50 : 36
   camera.updateProjectionMatrix()
@@ -513,7 +513,7 @@ function step(dt: number, time: number) {
   sound.update(time, wake, fireNear, sky.night, pond.nearness(player.pos))
 }
 
-resize()
+setDetail()
 if (debug.has('time')) clock = Number(debug.get('time'))
 if (debug.has('lit')) {
   lit = true
@@ -565,7 +565,7 @@ moveCamera(0, 0, true)
 await scenery.prepare(camera, lookAt.target)
 let last = performance.now(), time = 0
 const pacer = createPacer(60)
-if (import.meta.env.DEV) Object.assign(window, { game: { dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   if (speed.testing) { last = now; return }
   if (!pacer.due(now / 1000)) return

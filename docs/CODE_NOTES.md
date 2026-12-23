@@ -379,12 +379,17 @@ The code has no comments. What they explained is kept here, by file. The name in
 
 ## `src/game/look.ts`
 
-- `Contact`: Draws the world, then adds soft shade where things meet: under eaves, between tiles, at the foot of walls and trees.
-- `world`: Only the world itself needs smoothed edges, so only this target pays for them.
-- `bare`: Just the world, without the shade.
-- `Finish`: The lens and the print: miniature focus, soft highlights, sun-faded colour.
-- `taps`: How many samples make up the soft distance; 0 keeps everything sharp.
-- `lens`: 2: every effect. 1: the same with fewer samples. 0: only the colours, which match the other two. Call before a resize.
+- `makeLook`: Draws the world, then the soft effects at half size or smaller, then one full-size pass that puts them together, then the edge filter. Everything full-size is written once.
+- `world`: The only target with several samples a pixel. Its colour is packed in 4 bytes instead of 8, which halves the memory moved for every sample; cards that cannot draw to that format use the old one.
+- `makeShade`: Soft shade where things meet: under eaves, between tiles, at the foot of walls and trees. Depth travels beside the shade, so its blur reads one picture instead of two.
+- `makeBlur`: Miniature focus, at half size. `shrink` weights each colour by how blurred it is before anything mixes, and takes the sharpest of four depths, so sharp things leave no halo in the soft distance. The weight is never zero.
+- `makeGlow`: Light spilling from lamps and fire. The threshold is applied before shrinking, or small lamps would lose their glow.
+- `makeFinish`: Soft highlights, sun-faded colour. Slightly soft things take four samples at full size, because half size cannot show a blur of one or two pixels and leaf dither would show through. `min(c,vec3(4.))` gives blurred lamps their yellow.
+- `makeEdges`: Smooths what is left of the stairs along edges. It works on the finished picture, as edges must be judged by the brightness the eye sees. Flat areas stop after five reads. More `soften` blurs textures without calming the grass.
+- `lens`: How many samples make up the soft distance. 0 turns off every soft effect and leaves only the colours, which match.
+- `smooth`: Samples a pixel, and whether the edge filter runs.
+- `fit`: Call after the renderer changes size.
+- `warm`: The finish pass has one shader for the screen and one for a target. Drawing both once at the start avoids a pause at the first detail change.
 
 ## `src/game/moves.ts`
 
@@ -482,7 +487,7 @@ The code has no comments. What they explained is kept here, by file. The name in
 - `k`: Rise behind the Hearth and look back over the valley as it wakes.
 - `want`: By the cottage wall there is no room behind the player, so look down from above instead.
 - `if`: easing cuts corners, so check where the camera really is as well
-- `LEVELS`: From best looking to fastest. The first two differ only on close inspection.
+- `LEVELS`: From best looking to fastest. The first two differ only on close inspection. `smooth: 4` brings back the finer, dearer edges; the Speed panel measures them as "With extra smooth edges".
 - `governor`: If a computer struggles, soften the picture instead of dropping frames, and bring it back when there is room.
 - `faceTowards`: turn towards home, where there is something to do
 - `going`: While the valley wakes, stroll out to the path to look at it. It also leaves a clear view home afterwards.

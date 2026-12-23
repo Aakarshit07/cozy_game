@@ -35,7 +35,7 @@ const open = async (q) => {
     g.renderer.setAnimationLoop(null)
     g.t = 100
     g.renderer.setPixelRatio(1); g.renderer.setSize(1280, 720, false)
-    g.composer.setPixelRatio(1); g.composer.setSize(1280, 720)
+    g.lookAt.fit()
     g.run = (s) => { for (let i = 0; i < s * 30; i++) { g.t += 1 / 30; g.step(1 / 30, g.t) } }
   })
 }
