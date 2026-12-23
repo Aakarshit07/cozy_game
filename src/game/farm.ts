@@ -159,6 +159,7 @@ export function makeFarm(sound: Sound, dust: Particles, daySeconds: number, canA
       if (inHand) {
         // hold the can level whatever the arm does, then tip it
         tip += ((pouring ? 0.7 : 0) - tip) * (1 - Math.exp(-dt * 9))
+        hand.updateWorldMatrix(true, false) // the arm has moved since the last picture
         level.setFromRotationMatrix(hand.matrixWorld).invert().multiply(player.group.quaternion)
         held.quaternion.copy(level).multiply(lean.setFromAxisAngle(sideways, tip))
         nextDrop = Math.max(-0.05, nextDrop - dt)

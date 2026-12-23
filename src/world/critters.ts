@@ -125,14 +125,15 @@ function duck(coat: string, cheek: string) {
     g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => [c.r, c.g, c.b]).flat(), 3))
     parts.push(g)
   }
+  const bit = (r: number, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 10, 7).scale(x, y, z)
   add(ball(0.2, 0.85, 0.65, 1.25), coat, 0, 0.08, 0)
   add(ball(0.115), coat, 0, 0.32, 0.17)
-  add(ball(0.075, 0.8, 1.4, 0.8), coat, 0, 0.2, 0.15)
-  add(ball(0.05, 1, 0.4, 1.3), '#f09a3a', 0, 0.3, 0.29)
+  add(bit(0.075, 0.8, 1.4, 0.8), coat, 0, 0.2, 0.15)
+  add(bit(0.05, 1, 0.4, 1.3), '#f09a3a', 0, 0.3, 0.29)
   add(new THREE.ConeGeometry(0.07, 0.14, 8).rotateX(-1), coat, 0, 0.16, -0.25)
   for (const s of [-1, 1]) {
-    add(ball(0.013), '#33241d', s * 0.07, 0.35, 0.26)
-    add(ball(0.13, 0.3, 0.6, 1.15), cheek, s * 0.15, 0.12, -0.02)
+    add(bit(0.013), '#33241d', s * 0.07, 0.35, 0.26)
+    add(bit(0.13, 0.3, 0.6, 1.15), cheek, s * 0.15, 0.12, -0.02)
   }
   return mergeGeometries(parts)
 }
@@ -148,6 +149,7 @@ function motherDuck() {
     g.setAttribute('color', new THREE.Float32BufferAttribute(out, 3))
     parts.push(g)
   }
+  const bit = (r: number, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 10, 7).scale(x, y, z)
   const body = ball(1), p = body.attributes.position
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), back = Math.max(0, -z)
@@ -158,10 +160,10 @@ function motherDuck() {
   const neck = new THREE.CatmullRomCurve3([[0, 0.06, 0.17], [0, 0.17, 0.235], [0, 0.27, 0.215], [0, 0.345, 0.225]].map((v) => new THREE.Vector3(...v)))
   add(new THREE.TubeGeometry(neck, 8, 0.056, 10), '#f8efe0', '#e2d2b6')
   add(ball(0.078, 0.88, 0.92, 1.12).translate(0, 0.36, 0.245), '#fbf4e8', '#e8dac2')
-  add(ball(0.05, 0.72, 0.3, 1.35).rotateX(0.16).translate(0, 0.342, 0.35), '#e59236', '#c97527')
+  add(bit(0.05, 0.72, 0.3, 1.35).rotateX(0.16).translate(0, 0.342, 0.35), '#e59236', '#c97527')
   for (const s of [-1, 1]) {
-    add(ball(0.012).translate(s * 0.06, 0.378, 0.285), '#33241d')
-    for (let k = 0; k < 3; k++) add(ball(1, 0.03, 0.062 - k * 0.012, 0.15 - k * 0.012).rotateX(0.16 + k * 0.05).rotateY(s * 0.13).translate(s * (0.133 - k * 0.008), 0.105 + k * 0.012, -0.03 - k * 0.075), ['#ead9bd', '#d6bf9b', '#b99c76'][k], '#b89d79')
+    add(bit(0.012).translate(s * 0.06, 0.378, 0.285), '#33241d')
+    for (let k = 0; k < 3; k++) add(bit(1, 0.03, 0.062 - k * 0.012, 0.15 - k * 0.012).rotateX(0.16 + k * 0.05).rotateY(s * 0.13).translate(s * (0.133 - k * 0.008), 0.105 + k * 0.012, -0.03 - k * 0.075), ['#ead9bd', '#d6bf9b', '#b99c76'][k], '#b89d79')
   }
   return mergeGeometries(parts)
 }

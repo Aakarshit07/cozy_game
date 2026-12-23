@@ -233,7 +233,7 @@ export type Shown = { crop: string; stage: number; progress: number } | null
 
 /** The floor of the bed: trodden earth between the ridges, with old straw scattered over it. */
 function makeFurrows(ground: (x: number, z: number) => number) {
-  const r = rng(91), at: number[] = [], col: number[] = [], idx: number[] = [], c = new THREE.Color(), nx = 18, nz = 16
+  const r = rng(91), at: number[] = [], col: number[] = [], idx: number[] = [], c = new THREE.Color(), nx = 12, nz = 10
   const put = (x: number, y: number, z: number) => { at.push(x, ground(x, z) + y, z); col.push(c.r, c.g, c.b) }
   for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
     c.set('#7b6249').multiplyScalar(0.86 + r() * 0.26)

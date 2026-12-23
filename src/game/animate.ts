@@ -10,7 +10,7 @@ const UP = new THREE.Vector3(0, 1, 0), SIDE = new THREE.Vector3(1, 0, 0)
 /** The palm, from the elbow of the right-hand side */
 const HAND = new THREE.Vector3(0.014, -0.22, 0.04)
 /** Where the axe hangs: beside the hip, its head at the belt and the handle trailing behind the leg */
-const BELT = new THREE.Vector3(0.262, 0.575, -0.13), HUNG = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.62, 0, 0.1))
+const BELT = new THREE.Vector3(0.262, 0.535, -0.035), HUNG = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0, 0.1))
 
 export type Spot = { x: number; z: number; y?: number }
 
