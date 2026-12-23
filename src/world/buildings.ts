@@ -70,7 +70,7 @@ export function makeHearth(x: number, z: number) {
       s.rotation.y = (r() - 0.5) * 0.08
       pillar.add(s)
       if (k > 0 && k < 6) {
-        const m = mesh(box(0.03, k % 2 ? 0.3 : 0.2, k % 2 ? 0.045 : 0.13, 0.01), carve, p.x + (w / 2) * Math.cos(s.rotation.z) + 0.01, p.y + (w / 2) * Math.sin(s.rotation.z), 0)
+        const m = mesh(box(0.03, k % 2 ? 0.3 : 0.2, k % 2 ? 0.045 : 0.13, 0.01, 1), carve, p.x + (w / 2) * Math.cos(s.rotation.z) + 0.01, p.y + (w / 2) * Math.sin(s.rotation.z), 0)
         m.rotation.z = s.rotation.z
         m.castShadow = false
         pillar.add(m)

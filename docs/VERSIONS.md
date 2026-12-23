@@ -11,5 +11,6 @@
 | v5.2 | The stump appears only when a tree is cut | `docs/screenshots/v5.1/tree.jpg` |
 | v5.3 | Lighter trees that look the same | Same look as v5.2 |
 | v5.4 | Speed test results shown on screen | Same look as v5.2 |
+| v5.5 | Fewer triangles that look the same | Same look as v5.2 |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).

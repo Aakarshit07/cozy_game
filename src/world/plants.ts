@@ -307,7 +307,7 @@ export function makeTrees() {
     const level = (i: number, core: THREE.BufferGeometry, stem?: THREE.BufferGeometry) => [{ geometry: geo.leaves[i], material: leaf, tint: true }, { geometry: core, material: coreMat, tint: true }, ...(stem ? [{ geometry: stem, material: bark }] : [])]
     group.add(new Scatter({
       places, colors: tints, reach: 0.5, band: 7, cell: 16,
-      levels: [{ until: far ? 48 : 30, parts: level(0, geo.core, trunk(kind, 50 + k)) }, { until: far ? 80 : 56, parts: level(1, soft, slim) }, { parts: level(2, soft, far ? undefined : slim) }],
+      levels: [{ until: far ? 48 : 30, parts: level(0, geo.core, trunk(kind, 50 + k)) }, { until: far ? 80 : 56, parts: level(1, soft, slim) }, { parts: level(2, geo.billows(0), far ? undefined : slim) }],
       shadow: far ? undefined : [{ geometry: soft }, { geometry: slim }],
     }).group)
   })

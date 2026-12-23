@@ -12,7 +12,7 @@ const part = (p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x: 
   p.add(o)
   return o
 }
-const ball = (r: number, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 18, 14).scale(x, y, z)
+const ball = (r: number, x = 1, y = 1, z = 1, n = r < 0.05 ? 9 : r < 0.1 ? 11 : 16) => new THREE.SphereGeometry(r, n, Math.round(n * 0.72)).scale(x, y, z)
 
 export function makeCat() {
   const g = new THREE.Group(), fur = plain({ color: '#e59a4f' }), pale = plain({ color: '#fff0dc' }), dark = plain({ color: '#3a2a22' }), pink = plain({ color: '#e88f86' }), stripe = plain({ color: '#c87a38' })
@@ -74,7 +74,7 @@ export function makeBirds() {
     part(g, ball(0.06), coat, 0, 0.22, 0.08)
     part(g, new THREE.ConeGeometry(0.016, 0.05, 6).rotateX(Math.PI / 2), beak, 0, 0.215, 0.155)
     part(g, new THREE.BoxGeometry(0.05, 0.012, 0.12), coat, 0, 0.14, -0.14)
-    const wings = [-1, 1].map((s) => part(g, ball(0.08, 0.95, 0.12, 0.65).translate(s * 0.07, 0, 0), coat, s * 0.05, 0.16, -0.01))
+    const wings = [-1, 1].map((s) => part(g, ball(0.08, 0.95, 0.12, 0.65, 8).translate(s * 0.07, 0, 0), coat, s * 0.05, 0.16, -0.01))
     g.position.copy(spot())
     group.add(g)
     return { g, wings, from: g.position.clone(), to: g.position.clone(), fly: 1, hop: Math.random() * 6 }
@@ -152,7 +152,7 @@ function duck(body: Lump[], cell: number, f: Face) {
 
 export function makeDucks(ring: (x: number, z: number, strength: number) => void) {
   const group = new THREE.Group(), coat = plain({ vertexColors: true })
-  const big = duck(MOTHER, 0.014, { eye: [0.056, 0.38, 0.274], r: 0.0115, bill: [0, 0.35, 0.33], wide: 0.044 }), small = duck(DUCKLING, 0.026, { eye: [0.078, 0.342, 0.226], r: 0.0145, bill: [0, 0.3, 0.282], wide: 0.05 })
+  const big = duck(MOTHER, 0.017, { eye: [0.056, 0.38, 0.274], r: 0.0115, bill: [0, 0.35, 0.33], wide: 0.044 }), small = duck(DUCKLING, 0.026, { eye: [0.078, 0.342, 0.226], r: 0.0145, bill: [0, 0.3, 0.282], wide: 0.05 })
   const ducks = [0, 1, 2, 3].map((i) => {
     const m = new THREE.Mesh(i ? small : big, coat)
     m.scale.setScalar(i ? 0.7 : 1.35)

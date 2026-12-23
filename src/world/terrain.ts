@@ -147,11 +147,11 @@ export function makeTerrain() {
       }
     }
   }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-  g.setIndex(idx)
-  g.computeVertexNormals()
+  const whole = new THREE.BufferGeometry()
+  whole.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  whole.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  whole.setIndex(idx)
+  whole.computeVertexNormals()
   const turf = new THREE.MeshLambertMaterial({ vertexColors: true })
   turf.userData.paint = `
     float green = smoothstep(.0,.12,diffuseColor.g-diffuseColor.r*.92);
@@ -166,7 +166,25 @@ export function makeTerrain() {
       float peb = smoothstep(.0,-.08,length(at*vec2(1.,1.25))-.1-.2*fract(dice*7.))*step(.62,dice)*smoothstep(.34,.2,up)*(1.-green);
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb,vec3(.34,.32,.28),.6)*(.75+.6*fract(dice*13.)), peb*.85);
     }`
-  const ground = new THREE.Mesh(g, misty(turf))
-  ground.receiveShadow = true
+  const ground = new THREE.Group(), material = misty(turf), TILE = 48, tiles = new Map<string, number[]>(), at = new THREE.Vector3()
+  const cell = (v: number) => THREE.MathUtils.clamp(Math.round(v / TILE), -2, 2)
+  for (let k = 0; k < idx.length; k += 3) {
+    const mean = (axis: number) => (pos[idx[k] * 3 + axis] + pos[idx[k + 1] * 3 + axis] + pos[idx[k + 2] * 3 + axis]) / 3
+    const key = `${cell(mean(0) - PLAY.x)},${cell(mean(2) - PLAY.z)}`, own = tiles.get(key) ?? tiles.set(key, []).get(key)!
+    own.push(idx[k], idx[k + 1], idx[k + 2])
+  }
+  for (const own of tiles.values()) {
+    const bounds = new THREE.Box3()
+    for (const i of own) bounds.expandByPoint(at.fromArray(pos, i * 3))
+    const g = new THREE.BufferGeometry()
+    for (const name of ['position', 'color', 'normal']) g.setAttribute(name, whole.attributes[name])
+    g.setIndex(own)
+    g.boundingBox = bounds
+    g.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere())
+    const tile = new THREE.Mesh(g, material)
+    tile.receiveShadow = true
+    tile.userData.moves = true
+    ground.add(tile)
+  }
   return ground
 }

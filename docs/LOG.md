@@ -4,6 +4,10 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-23
 
+- **Version 5.5: fewer triangles.** Counted every mesh and cut the waste: 26 to 27% fewer in the cottage, wide valley and Hearth views, about 15% by the pond. No difference seen in side by side pictures, by day, at night and on low detail.
+- Boards, tiles and bricks use 44 triangles instead of 108. The birds use about a quarter of what they did. Far grass uses half as many, slightly wider blades. The ground is cut into tiles so the part behind you is skipped. The cat, duck, reeds, Hearth carvings and the inside of far trees are lighter too.
+- Measured here, drawing time fell only 2 to 3%, so triangles are not the main cost on this machine. The owner's laptop still has to be measured.
+- The drawing check now fails above 950,000 triangles instead of 1,200,000.
 - **Speed measured on the owner's Windows laptop (Intel Iris Xe, version 5.4, six tests).** Low detail: 60 frames a second, 14 to 19 ms a picture. High detail: 33 to 36 frames a second, 30 to 34 ms. Trees cost about 11 ms on low before version 5.3 and 4 to 6 ms now.
 - On high detail, smooth edges cost about 10 ms, trees 6 to 8, soft effects about 6 and grass about 4 to 5. The lake, its reflection and moving shadows cost about 1 ms or less each.
 - **Version 5.4 released:** the slow-part test shows its results on screen, with the version and time, because copied text from the owner's Windows laptop kept coming back old. Whether 5.3 made that laptop faster is not known yet.

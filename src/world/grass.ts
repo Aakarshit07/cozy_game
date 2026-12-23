@@ -4,6 +4,7 @@ import { misty, softLeaf } from './mist'
 import { HEARTH, PLAY, groundColor, height, inYard, isShore, noise, pathDistance, rng, toYard } from './terrain'
 
 const SPAN = 136
+const FADE = 20, THIN = 28
 
 function bake() {
   const C = 512, H = 256, color = new Uint8Array(C * C * 4), h = new Float32Array(H * H), c = new THREE.Color(), r = rng(12)
@@ -39,26 +40,40 @@ function bake() {
     const at = (v: number) => THREE.MathUtils.clamp(Math.floor((v / SPAN + 0.5) * H), 0, H - 1)
     return h[at(z - PLAY.z) * H + at(x - PLAY.x)]
   }
-  return { ground, color: tex(color, C, THREE.RGBAFormat, THREE.UnsignedByteType), height: heightMap }
+  const bare = new Map<string, boolean>()
+  const empty = (x: number, z: number, reach: number) => {
+    const key = `${x},${z},${reach}`, known = bare.get(key)
+    if (known !== undefined) return known
+    const at = (v: number) => THREE.MathUtils.clamp(Math.floor((v / SPAN + 0.5) * C), 0, C - 1)
+    let none = true
+    for (let j = at(z - reach - PLAY.z); none && j <= at(z + reach - PLAY.z); j++) for (let i = at(x - reach - PLAY.x); i <= at(x + reach - PLAY.x); i++) if (color[(j * C + i) * 4 + 3] > 14) { none = false; break }
+    bare.set(key, none)
+    return none
+  }
+  return { ground, empty, color: tex(color, C, THREE.RGBAFormat, THREE.UnsignedByteType), height: heightMap }
 }
 
 export function makeGrass() {
   const maps = bake(), group = new THREE.Group()
-  const uniforms = { gColor: { value: maps.color }, gHeight: { value: maps.height }, gPlayer: { value: new THREE.Vector3() } }
+  const grow = { value: 0.7 }
+  const uniforms = { gGrow: grow, gColor: { value: maps.color }, gHeight: { value: maps.height }, gPlayer: { value: new THREE.Vector3() } }
   const layers = [
     { size: 24, tile: 1.5, clumps: 180, blades: 6, tall: 0.27, wide: 0.017, spread: 0.13 },
     { size: 74, tile: 3, clumps: 118, blades: 5, tall: 0.32, wide: 0.042, spread: 0.32 },
+    { size: 74, tile: 3, clumps: 59, blades: 5, tall: 0.32, wide: 0.042, spread: 0.32 },
   ].map((l, li) => {
-    const r = rng(40 + li), g = new THREE.InstancedBufferGeometry(), blade: number[] = []
+    const r = rng(li ? 41 : 40), g = new THREE.InstancedBufferGeometry(), blade: number[] = [], roots: number[] = []
     for (let b = 0; b < l.blades; b++) {
       const a = r() * 6.28, d = Math.sqrt(r()) * l.spread, f = (r() - 0.5) * 2.4, h = l.tall * (0.6 + r() * 0.5), lean = h * (0.3 + r() * 0.65)
       const cx = Math.cos(a) * d, cz = Math.sin(a) * d, wx = Math.cos(f) * l.wide, wz = Math.sin(f) * l.wide
+      roots.push(cx, cz, cx, cz, cx, cz)
       blade.push(cx - wx, 0, cz - wz, cx + wx, 0, cz + wz, cx - Math.sin(f) * lean, h, cz + Math.cos(f) * lean)
     }
     const corners = blade.length / 3, n = l.clumps * corners
-    const pos = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = new Float32Array(n * 3).fill(1), spot = new Float32Array(n * 4)
+    const pos = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = new Float32Array(n * 3).fill(1), spot = new Float32Array(n * 4), root = new Float32Array(n * 2)
     for (let c = 0; c < l.clumps; c++) {
       pos.set(blade, c * blade.length)
+      root.set(roots, c * roots.length)
       const at = [r(), r(), r() * 6.28, r()]
       for (let i = 0; i < corners; i++) { spot.set(at, (c * corners + i) * 4); normal[(c * corners + i) * 3 + 1] = 1 }
     }
@@ -68,6 +83,7 @@ export function makeGrass() {
     g.setAttribute('normal', new THREE.BufferAttribute(normal, 3))
     g.setAttribute('color', new THREE.BufferAttribute(color, 3))
     g.setAttribute('spot', new THREE.BufferAttribute(spot, 4))
+    g.setAttribute('root', new THREE.BufferAttribute(root, 2))
     g.setAttribute('turf', turf)
     g.instanceCount = 0
     const centre = { value: new THREE.Vector2() }
@@ -89,6 +105,9 @@ export function makeGrass() {
       float tuft = .5+.5*sin(at.x*2.3+1.3*sin(at.y*1.9))*sin(at.y*2.7+at.x*.6);
       hgt *= .62+.62*tuft;
       float ca=cos(comb), sa=sin(comb);
+      ${li ? `float thin = smoothstep(${FADE}.,${THIN - 1}.,distance(at,cameraPosition.xz));
+      if (gl_VertexID >= ${59 * corners}) hgt *= 1.-thin;
+      transformed.xz = root + (transformed.xz-root)*(1.+gGrow*thin*(1.-tip));` : ''}
       vec3 b = transformed*vec3(1.,hgt,1.)*step(.001,hgt);
       b.xz = mat2(ca,-sa,sa,ca)*b.xz;
       float gust = sin(uTime*1.3+at.x*.32+at.y*.21)+.5*sin(uTime*2.7+at.x*.9);
@@ -102,7 +121,7 @@ export function makeGrass() {
       vNormal = normalize(normalMatrix*up);
       vec3 base = pow(soil.rgb,vec3(2.2));
       vColor.rgb = base*mix(.66,1.12+tuftOwn*.3,tip)*mix(vec3(.86,1.,.95),vec3(1.16,1.06,.86),tuft*.6+tuftOwn*.4);`,
-      'attribute vec4 spot; attribute vec2 turf; uniform sampler2D gColor,gHeight; uniform vec2 gCentre,gNear; uniform vec3 gPlayer; uniform float gSize,gTile;')
+      'attribute vec4 spot; attribute vec2 turf, root; uniform sampler2D gColor,gHeight; uniform vec2 gCentre,gNear; uniform vec3 gPlayer; uniform float gSize,gTile,gGrow;')
     const base = mat.onBeforeCompile
     const near = { value: new THREE.Vector2() }
     mat.onBeforeCompile = (s, rn) => {
@@ -110,7 +129,7 @@ export function makeGrass() {
       s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= max(vColor.rgb, vec3(0.));')
       Object.assign(s.uniforms, uniforms, { gCentre: centre, gNear: near, gSize: { value: l.size }, gTile: { value: l.tile } })
     }
-    softLeaf(mat, 'lawn' + li)
+    softLeaf(mat, 'lawn' + Math.min(li, 1))
     const m = new THREE.Mesh(g, mat)
     m.frustumCulled = false
     m.receiveShadow = true
@@ -126,6 +145,11 @@ export function makeGrass() {
       around.radius = half + l.spread + 0.4
       eachTile(c.x, c.y, l.size / 2, l.tile, (x, z) => {
         if (li && (x - n.x) ** 2 + (z - n.y) ** 2 < (8.5 - half) ** 2) return
+        if (li) {
+          const away = Math.hypot(x - camera.position.x, z - camera.position.z) > THIN + half
+          if (away !== (li === 2)) return
+        }
+        if (maps.empty(x, z, l.tile / 2 + l.spread)) return
         around.center.set(x, maps.ground(x, z), z)
         if (!frustum.intersectsSphere(around)) return
         if (list[count] !== x || list[count + 1] !== z) { list[count] = x; list[count + 1] = z; changed = true }
@@ -144,9 +168,13 @@ export function makeGrass() {
       const p = camera.position
       layers[0].centre.value.set(p.x + ahead.x * 9, p.z + ahead.z * 9)
       layers[1].centre.value.set(p.x + ahead.x * 28, p.z + ahead.z * 28)
-      layers[1].near.value.copy(layers[0].centre.value)
+      layers[2].centre.value.copy(layers[1].centre.value)
+      for (const l of [layers[1], layers[2]]) l.near.value.copy(layers[0].centre.value)
       uniforms.gPlayer.value.copy(player)
     },
-    density(k: number) { for (const x of layers) x.g.setDrawRange(0, Math.round(x.l.clumps * k) * x.corners) },
+    density(k: number) {
+      layers.forEach((x, i) => x.g.setDrawRange(0, Math.min(x.l.clumps, Math.round(layers[Math.min(i, 1)].l.clumps * k)) * x.corners))
+      grow.value = 0.7 * Math.max(0, k * 2 - 1)
+    },
   }
 }

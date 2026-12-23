@@ -26,7 +26,7 @@ const tinted = (g: THREE.BufferGeometry, color: (x: number, y: number, z: number
 const blend = (a: string, b: string) => { const from = new THREE.Color(a), to = new THREE.Color(b), c = new THREE.Color(); return (t: number) => c.lerpColors(from, to, THREE.MathUtils.clamp(t, 0, 1)) }
 
 function ribbon(len: number, wide: number, lean0: number, lean: number, turn: number, low: string, tip: string, fat = 0.35) {
-  const steps = 5, pos: number[] = [], shade = blend(low, tip), idx: number[] = [], col: number[] = []
+  const steps = 4, pos: number[] = [], shade = blend(low, tip), idx: number[] = [], col: number[] = []
   let y = 0, z = 0
   for (let i = 0; i <= steps; i++) {
     const t = i / steps, a = lean0 + lean * t * t, w = wide * Math.pow(Math.sin(Math.PI * Math.min(1, fat + t * (1 - fat))), 0.8)
@@ -72,7 +72,7 @@ function makeReeds(r: () => number) {
   for (let i = 0; i < 3; i++) {
     const h = 1.15 + r() * 0.5, x = (r() - 0.5) * 0.26, z = (r() - 0.5) * 0.26
     parts.push(tinted(new THREE.CylinderGeometry(0.006, 0.011, h, 4, 1, true).translate(x, h / 2, z), (_, y) => stem(y / h)))
-    if (i < 2) parts.push(tinted(new THREE.CapsuleGeometry(0.027, 0.15, 2, 6).translate(x, h - 0.1, z), (_, y) => head((y - h + 0.2) * 4)))
+    if (i < 2) parts.push(tinted(new THREE.CapsuleGeometry(0.027, 0.15, 1, 5).translate(x, h - 0.1, z), (_, y) => head((y - h + 0.2) * 4)))
   }
   const stands: [number, number, number][] = [[1.62, 0.26, 24], [2.5, 0.2, 17], [3.25, 0.3, 26], [4.2, 0.2, 18], [4.78, 0.16, 12], [5.65, 0.24, 24], [6.2, 0.06, 5], [0.98, 0.05, 4]]
   const at = stands.flatMap(([a, wide, n]) => Array.from({ length: n }, () => {
