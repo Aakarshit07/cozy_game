@@ -1,4 +1,5 @@
 import { createWardrobe, type Catalog, type Dye, type Piece, type Shown } from '../../engine/wardrobe/index.ts'
+import type { BufferGeometry } from 'three'
 import type { Bolt, Ring } from './cloth'
 import * as body from './pieces/body'
 import * as head from './pieces/head'
@@ -16,6 +17,7 @@ export type Fit = {
   covered: (area: string) => boolean
   /** Half the width and depth of whatever is worn on the body at this height, for pieces that lie on top. */
   girth: (y: number) => [number, number]
+  bagOn: () => BufferGeometry[]; pins: boolean
 }
 /** Sews one piece onto the body. */
 export type Make = (bolts: Bolts, fit: Fit) => void
@@ -36,7 +38,7 @@ const SKIN: Dye[] = [
 ]
 
 /** Every piece: what it is, how it behaves with others, and what sews it. To add one, write its maker and add a line. */
-const PIECES: (Piece & { make: Make })[] = [
+const PIECES: (Piece & { make: Make; bag?: 'under' | 'pinned' })[] = [
   { id: 'wool-hat', slot: 'hat', name: 'Wool hat', dyes: ['ochre'], covers: ['crown'], make: head.woolHat },
   { id: 'straw-hat', slot: 'hat', name: 'Straw hat', dyes: ['ochre', 'rust'], parts: ['Straw', 'Ribbon'], covers: ['crown'], make: head.strawHat },
   { id: 'beret', slot: 'hat', name: 'Felt beret', dyes: ['plum'], covers: ['crown'], make: head.beret },
@@ -45,8 +47,8 @@ const PIECES: (Piece & { make: Make })[] = [
   { id: 'crop', slot: 'hair', name: 'Short', dyes: ['chestnut'], make: head.crop },
   { id: 'braids', slot: 'hair', name: 'Braids', dyes: ['chestnut'], make: head.braids },
   { id: 'bun', slot: 'hair', name: 'Bun', dyes: ['chestnut'], make: head.bun },
-  { id: 'mantle', slot: 'outer', name: 'Mantle', dyes: ['rust'], covers: ['chest'], make: body.mantle },
-  { id: 'cloak', slot: 'outer', name: 'Hooded cloak', dyes: ['moss', 'linen'], parts: ['Cloak', 'Lining'], covers: ['chest', 'hip', 'nape'], hides: ['hat'], make: (b, f) => { body.cloak(b, f); head.hood(b, f) } },
+  { id: 'mantle', slot: 'outer', name: 'Mantle', dyes: ['rust'], covers: ['chest'], bag: 'under', make: body.mantle },
+  { id: 'cloak', slot: 'outer', name: 'Hooded cloak', dyes: ['moss', 'linen'], parts: ['Cloak', 'Lining'], covers: ['chest', 'nape'], hides: ['hat'], bag: 'pinned', make: (b, f) => { body.cloak(b, f); head.hood(b, f) } },
   { id: 'waistcoat', slot: 'outer', name: 'Quilted waistcoat', dyes: ['rain', 'walnut'], parts: ['Quilt', 'Edging'], make: body.waistcoat },
   { id: 'tunic', slot: 'top', name: 'Linen tunic', dyes: ['linen'], covers: ['hips'], make: body.tunic },
   { id: 'jumper', slot: 'top', name: 'Knitted jumper', dyes: ['linen', 'rust'], parts: ['Wool', 'Pattern'], make: body.jumper },
@@ -59,8 +61,8 @@ const PIECES: (Piece & { make: Make })[] = [
   { id: 'clogs', slot: 'feet', name: 'Clogs', dyes: ['rust', 'linen'], parts: ['Clogs', 'Socks'], make: legs.clogs },
   { id: 'scarf', slot: 'neck', name: 'Long scarf', dyes: ['ochre'], make: body.scarf },
   { id: 'kerchief', slot: 'neck', name: 'Kerchief', dyes: ['rust', 'linen'], parts: ['Cloth', 'Border'], make: body.kerchief },
-  { id: 'satchel', slot: 'bag', name: 'Satchel', dyes: ['walnut'], make: body.satchel },
-  { id: 'basket', slot: 'bag', name: 'Willow basket', dyes: ['ochre', 'linen'], parts: ['Willow', 'Cloth'], make: body.basket },
+  { id: 'satchel', slot: 'bag', name: 'Satchel', dyes: ['walnut'], covers: ['slung'], make: body.satchel },
+  { id: 'basket', slot: 'bag', name: 'Willow basket', dyes: ['ochre', 'linen'], parts: ['Willow', 'Cloth'], covers: ['slung'], make: body.basket },
   { id: 'face', slot: 'skin', name: 'Skin', dyes: ['peach'], make: head.face },
 ]
 const catalog: Catalog = {
@@ -75,13 +77,14 @@ const catalog: Catalog = {
 }
 export const wardrobe = createWardrobe(catalog)
 
-const makers = new Map(PIECES.map((p) => [p.id, p.make]))
+const pieces = new Map(PIECES.map((p) => [p.id, p]))
 /** Sews everything in sight. */
 export function sewOutfit(bolts: Bolts, look: Shown[]) {
   const skin = look.find((l) => l.slot === 'skin')!.colors[0], hair = look.find((l) => l.slot === 'hair')!.colors[0]
   const outlines = look.flatMap((l) => (body.OUTLINE[l.piece] ? [body.OUTLINE[l.piece]] : []))
   const girth = (y: number) => outlines.reduce<[number, number]>(([x, z], rings) => { const [a, b] = across(rings, y); return [Math.max(x, a), Math.max(z, b)] }, [0.07, 0.066])
-  for (const l of look) makers.get(l.piece)!(bolts, { dyes: l.colors, skin, hair, girth, covered: (area) => l.covered.includes(area) })
+  const beneath = look.filter((l) => pieces.get(l.piece)!.bag !== 'under'), bagOn = () => beneath.flatMap((l) => body.SHELL[l.piece]?.() ?? []), pins = look.some((l) => pieces.get(l.piece)!.bag === 'pinned')
+  for (const l of look) pieces.get(l.piece)!.make(bolts, { dyes: l.colors, skin, hair, girth, bagOn, pins, covered: (area) => l.covered.includes(area) })
 }
 function across(rings: Ring[], y: number): [number, number] {
   if (y >= rings[0][0]) return [0, 0]
