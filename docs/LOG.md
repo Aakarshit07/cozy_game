@@ -4,6 +4,8 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-23
 
+- **Version 5.5 measured on the owner's Windows laptop, six tests.** High detail: 33 to 42 frames a second, 26 to 34 ms a picture (version 5.4: 33 to 36, 30 to 34 ms). Low detail: 59 to 60, 12 to 18 ms. A small gain, clearest in the lightest view.
+- On high detail, smooth edges cost 7 to 10 ms, soft effects 6 to 7, grass 3 to 6, trees 0 to 6 and the lake 1 to 4. A quarter of the pixels saves 14 to 18 ms, so painting pixels is still the main cost.
 - **Version 5.5: fewer triangles.** Counted every mesh and cut the waste: 21% fewer in the cottage view and 25 to 26% in the wide valley and Hearth views. No difference seen in side by side pictures, by day, at night and on low detail.
 - Boards, posts and wall bricks use 44 triangles instead of 108. The reviewer found that the first version of this shape shaded posts and roof tiles differently. The shape was corrected, and roof tiles and Hearth stones keep their old rounded shape because it looks softer. The birds use about a quarter of what they did. Far grass uses half as many, slightly wider blades. The ground is cut into tiles so the part behind you is skipped. The cat, duck, reeds, Hearth carvings and the inside of far trees are lighter too.
 - Measured here, drawing time fell only 2 to 3%, so triangles are not the main cost on this machine. The owner's laptop still has to be measured.
