@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { box } from '../../world/bits'
-import { KNIT, LEATHER, LINEN, METAL, SKIN, SOLE, TWILL, ball, cord, lock, loft, mix, rib, type Finish, type P3, type Ring, type Shape } from '../cloth'
-import type { Bolts, Make } from '../clothes'
+import { KNIT, LEATHER, LINEN, METAL, SKIN, SOLE, TWILL, ball, cord, lock, loft, mix, rib, type Finish, type P3, type Paint, type Ring, type Shape } from '../cloth'
+import type { Bolts, Fit, Make } from '../clothes'
 
 const BELT = '#6a4c35', DARK = '#46352a', BRASS = '#c7a25c'
 const SKIRT: Finish = { ...LINEN, move: 'skirt', layer: 1, sway: (p) => THREE.MathUtils.smoothstep(p.y, 0.72, 0.56) === 1 ? 0 : 1 - THREE.MathUtils.smoothstep(p.y, 0.56, 0.72) }
@@ -16,6 +16,30 @@ export const OUTLINE: Record<string, Ring[]> = {
   mantle: [[1.225, 0.082, 0.078, -0.005], [1.175, 0.175, 0.125], [1.1, 0.25, 0.172], [0.97, 0.285, 0.212], [0.84, 0.305, 0.24]],
   cloak: [[1.225, 0.082, 0.078, -0.005], [1.175, 0.175, 0.125], [1.1, 0.25, 0.172], [0.97, 0.283, 0.212], [0.8, 0.302, 0.236], [0.6, 0.322, 0.26], [0.4, 0.345, 0.285]],
   waistcoat: [[1.19, 0.098, 0.09, -0.004], [1.13, 0.168, 0.123], [0.98, 0.196, 0.153], [0.8, 0.186, 0.157], [0.68, 0.212, 0.184], [0.615, 0.22, 0.194]],
+}
+const dressFolds = (a: number, y: number) => { const f = THREE.MathUtils.clamp((0.8 - y) / 0.45, 0, 1); return 1 + f * (Math.sin(a * 11 + 0.5) * 0.04 + Math.sin(a * 6) * 0.03) }
+const dressCut: Shape = (p, a) => { const w = dressFolds(a, p.y); p.x *= w; p.z *= w; p.y += (w - 1) * 0.1 }
+const cloakGap = (t: number) => 0.12 + Math.pow(t, 0.8) * 0.95
+const cloakFall = (k: number): Shape => (p, a, t) => {
+  const w = k * (1 + Math.pow(t, 1.3) * (Math.sin(a * 10 + 0.6 + t) * 0.045 + Math.sin(a * 5 + 2) * 0.03))
+  p.x *= w
+  p.z *= w
+  p.y += t * t * (Math.sin(a * 7) * 0.008 + (1 + Math.cos(a)) * 0.05)
+}
+const cloakCollar = () => loft([[1.262, 0.112, 0.112, -0.014], [1.225, 0.128, 0.122, -0.012], [1.18, 0.172, 0.13, -0.004], [1.16, 0.19, 0.137]], wide((a) => 1 + Math.sin(a * 7) * 0.025), 60, 4)
+const waistcoatGap = (t: number) => 0.2 + Math.abs(t - 0.45) * 0.42
+
+export const SHELL: Record<string, () => THREE.BufferGeometry[]> = {
+  tunic: () => [loft(OUTLINE.tunic, (p, a, t) => {
+    const f = Math.max(0, t - 0.55) * 2.2, w = 1 + f * (Math.sin(a * 9 + 1) * 0.055 + Math.sin(a * 5) * 0.035)
+    p.x *= w
+    p.z *= w
+    p.y += f * Math.sin(a * 3 + 1) * 0.012
+  })],
+  jumper: () => [loft(OUTLINE.jumper, wide((a, t) => 1 + Math.sin(a * 5 + t * 9) * 0.014 * t), 132, 8)],
+  dress: () => [loft(OUTLINE.dress, dressCut, 72, 5)],
+  cloak: () => [loft(OUTLINE.cloak, cloakFall(1), 64, 4, cloakGap), cloakCollar()],
+  waistcoat: () => [loft(OUTLINE.waistcoat, (p, a, t) => { const w = 1 + 0.02 * Math.sqrt(Math.abs(Math.sin(a * 7 + t * 15) * Math.sin(a * 7 - t * 15))) + t * t * Math.sin(a * 5) * 0.02; p.x *= w; p.z *= w }, 84, 6, waistcoatGap)],
 }
 
 /** A sleeve from shoulder to wrist, cut at the elbow. Both halves are rounded there and overlap, so no bend opens a gap. */
@@ -34,12 +58,7 @@ const SHOULDER: Ring[] = [[0.046, 0.004, 0.004], [0.036, 0.03, 0.031], [0.0, 0.0
 // ── tops, with their sleeves ────────────────────────────────────
 export const tunic: Make = (bolts, { dyes: [c], skin }) => { // gathered by a belt, falling in loose folds
   const { body, elbows } = bolts
-  body.add(loft(OUTLINE.tunic, (p, a, t) => {
-    const f = Math.max(0, t - 0.55) * 2.2, w = 1 + f * (Math.sin(a * 9 + 1) * 0.055 + Math.sin(a * 5) * 0.035)
-    p.x *= w
-    p.z *= w
-    p.y += f * Math.sin(a * 3 + 1) * 0.012
-  }), c, SKIRT)
+  for (const g of SHELL.tunic()) body.add(g, c, SKIRT)
   body.add(loft([[1.243, 0.072, 0.068], [1.238, 0.079, 0.075], [1.21, 0.086, 0.08], [1.185, 0.096, 0.083]], undefined, 32, 3), mix(c, '#000000', 0.12), LINEN)
   body.add(loft([[0.835, 0.158, 0.128], [0.81, 0.168, 0.138], [0.785, 0.166, 0.136]]), BELT, LEATHER)
   body.add(box(0.055, 0.05, 0.016, 0.01), BRASS, METAL, [0, 0.81, 0.14])
@@ -53,7 +72,7 @@ export const jumper: Make = (bolts, { dyes: [c, pattern], skin }) => {
   const { body, elbows } = bolts
   // a knitted yoke: little peaks between two lines
   const yoke = (a: number, t: number) => { const y = t * 5; return (y > 0.62 && y < 0.74) || (y > 1.5 && y < 1.62) || (y > 0.92 && y < 1.36 && Math.abs(((a * 22) / Math.PI) % 2 - 1) > (y - 0.9) / 0.5) ? pattern : c }
-  body.add(loft(OUTLINE.jumper, wide((a, t) => 1 + Math.sin(a * 5 + t * 9) * 0.014 * t), 132, 8), yoke, KNIT)
+  for (const g of SHELL.jumper()) body.add(g, yoke, KNIT)
   body.add(loft([[0.725, 0.176, 0.148], [0.71, 0.182, 0.154], [0.665, 0.176, 0.149], [0.655, 0.168, 0.141]], rib(26, 0.014), 104, 2), c, KNIT)
   body.add(loft([[1.175, 0.082, 0.078], [1.2, 0.088, 0.084], [1.238, 0.084, 0.08], [1.252, 0.074, 0.07], [1.235, 0.064, 0.06]], rib(16, 0.02), 64, 2), c, KNIT)
   both((s, i) => {
@@ -64,13 +83,11 @@ export const jumper: Make = (bolts, { dyes: [c, pattern], skin }) => {
 }
 export const dress: Make = (bolts, { dyes: [c, apron], skin }) => {
   const { body, arms, elbows } = bolts
-  const folds = (a: number, y: number) => { const f = THREE.MathUtils.clamp((0.8 - y) / 0.45, 0, 1); return 1 + f * (Math.sin(a * 11 + 0.5) * 0.04 + Math.sin(a * 6) * 0.03) }
-  const cut: Shape = (p, a) => { const w = folds(a, p.y); p.x *= w; p.z *= w; p.y += (w - 1) * 0.1 }
-  body.add(loft(OUTLINE.dress, cut, 72, 5), (_, t) => (t > 0.955 && t < 0.985 ? apron : c), SKIRT)
+  for (const g of SHELL.dress()) body.add(g, (_, t) => (t > 0.955 && t < 0.985 ? apron : c), SKIRT)
   body.add(loft([[1.222, 0.068, 0.064], [1.205, 0.088, 0.082], [1.17, 0.122, 0.098], [1.162, 0.12, 0.096]], (p, a) => { p.y += Math.cos(a * 2) * 0.006 }, 40, 4), apron, LINEN)
   // an apron tied behind
   const over: Ring[] = [[0.81, 0.15, 0.124], [0.74, 0.181, 0.158], [0.6, 0.221, 0.202], [0.43, 0.262, 0.243]]
-  const panel = loft(over, (p, a, t) => { cut(p, a, t); p.z *= 1.015; p.y += (1 - Math.cos(a)) * 0.06 * t }, 30, 6, (t) => -0.85 - t * 0.1)
+  const panel = loft(over, (p, a, t) => { dressCut(p, a, t); p.z *= 1.015; p.y += (1 - Math.cos(a)) * 0.06 * t }, 30, 6, (t) => -0.85 - t * 0.1)
   body.add(panel, apron, { ...SKIRT, layer: 1.6 })
   body.add(loft([[0.835, 0.15, 0.12], [0.822, 0.158, 0.129], [0.79, 0.16, 0.131], [0.78, 0.155, 0.126]], undefined, 40, 3), apron, LINEN)
   both((s, i) => {
@@ -101,32 +118,22 @@ export const mantle: Make = ({ body }, { dyes: [c] }) => { // longer down the ba
     p.y += drop * Math.sin(a * 7) * 0.008
   }, 64, 5), c, cape(0))
 }
-export const cloak: Make = ({ body }, { dyes: [c, lining] }) => {
-  const gap = (t: number) => 0.12 + Math.pow(t, 0.8) * 0.95
-  const fall = (k: number): Shape => (p, a, t) => {
-    const w = k * (1 + Math.pow(t, 1.3) * (Math.sin(a * 10 + 0.6 + t) * 0.045 + Math.sin(a * 5 + 2) * 0.03))
-    p.x *= w
-    p.z *= w
-    p.y += t * t * (Math.sin(a * 7) * 0.008 + (1 + Math.cos(a)) * 0.05)
-  }
-  body.add(loft(OUTLINE.cloak, fall(1), 64, 4, gap), c, cape(1.3))
-  body.add(loft(OUTLINE.cloak.map(([y, x, z, d]): Ring => [y - 0.004, x, z, d]), fall(0.975), 64, 4, gap), lining, cape(1.3))
-  // the hood's collar, and a clasp to hold it all
-  body.add(loft([[1.262, 0.112, 0.112, -0.014], [1.225, 0.128, 0.122, -0.012], [1.18, 0.172, 0.13, -0.004], [1.16, 0.19, 0.137]], wide((a) => 1 + Math.sin(a * 7) * 0.025), 60, 4), c, KNIT)
+export const cloak: Make = ({ body }, { dyes: [c, lining], covered }) => {
+  const loose = cape(1.3), way: Finish = covered('slung') ? { ...loose, sway: (p) => loose.sway!(p) * free(p) } : loose
+  for (const g of SHELL.cloak()) body.add(g, c, way)
+  body.add(loft(OUTLINE.cloak.map(([y, x, z, d]): Ring => [y - 0.004, x, z, d]), cloakFall(0.975), 64, 4, cloakGap), lining, way)
   body.add(new THREE.CylinderGeometry(0.02, 0.022, 0.012, 14).rotateX(Math.PI / 2 - 0.5), BRASS, METAL, [0, 1.165, 0.148])
 }
 export const waistcoat: Make = ({ body }, { dyes: [c, trim] }) => { // quilted wool, open at the front
-  const gap = (t: number) => 0.2 + Math.abs(t - 0.45) * 0.42
-  const quilt: Shape = (p, a, t) => { const w = 1 + 0.02 * Math.sqrt(Math.abs(Math.sin(a * 7 + t * 15) * Math.sin(a * 7 - t * 15))) + t * t * Math.sin(a * 5) * 0.02; p.x *= w; p.z *= w }
   const way: Finish = { ...KNIT, move: 'skirt', layer: 2.4, sway: SKIRT.sway }
-  body.add(loft(OUTLINE.waistcoat, quilt, 84, 6, gap), c, way)
+  for (const g of SHELL.waistcoat()) body.add(g, c, way)
   const rings = OUTLINE.waistcoat, side = (s: number) => Array.from({ length: 16 }, (_, i): P3 => {
-    const t = i / 15, j = t * (rings.length - 1), n = Math.min(rings.length - 2, j | 0), f = j - n, a = s * gap(t), k = 1.012
+    const t = i / 15, j = t * (rings.length - 1), n = Math.min(rings.length - 2, j | 0), f = j - n, a = s * waistcoatGap(t), k = 1.012
     const at = (q: number) => (rings[n][q] ?? 0) + ((rings[n + 1][q] ?? 0) - (rings[n][q] ?? 0)) * f
     return [Math.sin(a) * at(1) * k, at(0), (Math.cos(a) * at(2) + at(3)) * k]
   })
   both((s) => body.add(cord(side(s), 0.0085, false, 40), trim, way))
-  body.add(loft([[0.622, 0.22, 0.194], [0.612, 0.23, 0.204], [0.602, 0.22, 0.194]], undefined, 70, 2, () => gap(1)), trim, way)
+  body.add(loft([[0.622, 0.22, 0.194], [0.612, 0.23, 0.204], [0.602, 0.22, 0.194]], undefined, 70, 2, () => waistcoatGap(1)), trim, way)
   for (const y of [1.0, 0.93, 0.86]) { // wooden toggles
     body.add(cord([[-0.05, y, 0.156], [0, y - 0.006, 0.172], [0.05, y, 0.156]], 0.0035), DARK, LEATHER)
     body.add(new THREE.CapsuleGeometry(0.007, 0.024, 3, 8).rotateZ(1.3), '#a07a4c', SOLE, [0.012, y - 0.004, 0.176])
@@ -173,30 +180,85 @@ export const kerchief: Make = ({ body }, { dyes: [c, edge], covered, girth }) =>
 }
 
 // ── carried at the hip ──────────────────────────────────────────
-/** A strap over one shoulder, lying on whatever is worn. */
-function strap(girth: (y: number) => [number, number]) {
-  return lock(Array.from({ length: 25 }, (_, i): P3 => {
-    const k = i / 24, a = k * Math.PI * 2, up = (1 - Math.cos(a)) / 2, y = 0.76 + up * 0.42, x = -0.21 + up * 0.31, [rx, rz] = girth(y)
-    const fit = Math.min(0.96, Math.abs(x) / rx), side = Math.sin(a)
-    return [x * Math.min(1, (rx * 0.97) / Math.abs(x)), y + (up > 0.9 ? 0.012 : 0), Math.sign(side) * (rz * Math.sqrt(1 - fit * fit) + 0.008) * Math.min(1, Math.abs(side) * 3)]
+const SHOULDER_TOP: P3 = [0.1, 1.18, 0]
+const PINNED = { turn: -0.5, along: 0, away: 0.3 }, LOOSE = { turn: 0, along: -0.02, away: 0 }
+const free = (p: THREE.Vector3) => {
+  const strapY = 0.745 + 0.9 * (p.x + 0.3) + 0.49 * (p.z + 0.17)
+  return smoothstep(strapY - p.y, 0, 0.3) * smoothstep(Math.hypot(p.x + 0.28, p.y - 0.66, p.z + 0.16), 0.16, 0.36)
+}
+
+type Bag = { height: number; low: number; high: number; long: number; away: number; tilt: number; inner: (h: number) => number; tie: P3 }
+function sling({ body }: Bolts, { bagOn, pins }: Fit, bag: Bag, color: string) {
+  const { turn, along, away } = pins ? PINNED : LOOSE, sin = Math.sin(turn), cos = Math.cos(turn), shells = bagOn(), p = new THREE.Vector3()
+  let out = Math.max(away, bag.away)
+  for (const g of shells) for (let i = 0; i < g.attributes.position.count; i++) {
+    const h = p.fromBufferAttribute(g.attributes.position, i).y - bag.height
+    if (h > bag.low - 0.02 && h < bag.high && Math.abs(p.x * sin + p.z * cos - along) < bag.long) out = Math.max(out, p.z * sin - p.x * cos + bag.inner(h) - bag.tilt * h - 0.004)
+  }
+  const at: P3 = [-out * cos + along * sin, bag.height, out * sin + along * cos], hang = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, turn, bag.tilt)).setPosition(...at)
+  const rides: Finish = pins ? { move: 'cape' } : {}
+  const ends = [1, -1].map((s) => p.set(bag.tie[0], bag.tie[1], bag.tie[2] * s).applyMatrix4(hang).clone())
+  body.add(strap(shells, ends[0], ends[1]), color, { ...LEATHER, ...rides })
+  for (const g of shells) g.dispose()
+  return (g: THREE.BufferGeometry, c: Paint, f: Finish, where: P3 = [0, 0, 0]) => body.add(g.translate(...where).applyMatrix4(hang), c, { ...f, ...rides })
+}
+function strap(shells: THREE.BufferGeometry[], front: THREE.Vector3, back: THREE.Vector3) {
+  const low = front.clone().lerp(back, 0.5), ahead = front.clone().sub(back).normalize(), up = new THREE.Vector3(...SHOULDER_TOP).sub(low)
+  up.addScaledVector(ahead, -up.dot(ahead)).normalize()
+  const aside = new THREE.Vector3().crossVectors(up, ahead), flat = (v: THREE.Vector3): [number, number] => { v.sub(low); return [v.dot(ahead), v.dot(up)] }, off = (v: THREE.Vector3) => aside.dot(v) - aside.dot(low)
+  const cut: [number, number][] = [], a = new THREE.Vector3(), b = new THREE.Vector3()
+  for (const g of shells) {
+    const q = g.attributes.position, idx = g.index!
+    for (let i = 0; i < idx.count; i++) {
+      a.fromBufferAttribute(q, idx.getX(i))
+      b.fromBufferAttribute(q, idx.getX(i % 3 === 2 ? i - 2 : i + 1))
+      const da = off(a), db = off(b)
+      if (da * db >= 0) continue
+      a.lerp(b, da / (da - db))
+      cut.push(flat(a))
+    }
+  }
+  const ends = [flat(front.clone()), flat(back.clone())], ring = hull([...cut.filter(([, u]) => u > 0.02), ...ends]), first = ring.indexOf(ends[0]), way = [...ring.slice(first), ...ring.slice(0, first)]
+  const taut = (way[1] === ends[1] ? [way[0], ...way.slice(1).reverse()] : way).map((q) => new THREE.Vector2(...q))
+  const reach = taut.map((_, i) => taut.slice(1, i + 1).reduce((sum, q, k) => sum + q.distanceTo(taut[k]), 0)), long = reach[reach.length - 1], N = 40
+  let path = Array.from({ length: N + 1 }, (_, i) => {
+    const d = (i / N) * long, k = Math.max(1, reach.findIndex((r) => r >= d - 1e-6))
+    return taut[k - 1].clone().lerp(taut[k], (d - reach[k - 1]) / (reach[k] - reach[k - 1]))
+  })
+  for (let n = 0; n < 3; n++) path = path.map((q, i) => (i % N ? q.clone().multiplyScalar(2).add(path[i - 1]).add(path[i + 1]).divideScalar(4) : q))
+  const middle = new THREE.Vector2(0, long * 0.2)
+  return lock(path.map((q, i): P3 => {
+    const lift = q.clone().sub(middle).normalize().multiplyScalar(0.009 * Math.min(1, i / 3, (N - i) / 3)).add(q)
+    return low.clone().addScaledVector(ahead, lift.x).addScaledVector(up, lift.y).toArray()
   }), 0.014, 0.004, () => 1, [0, 0.95, 0], 60)
 }
-export const satchel: Make = ({ body }, { dyes: [c], covered, girth }) => {
-  const x = covered('hip') ? -0.075 : 0
-  body.add(box(0.075, 0.17, 0.21, 0.03, 3), c, LEATHER, [-0.235 + x, 0.66, -0.02], [0, 0, -0.1])
-  body.add(box(0.026, 0.1, 0.215, 0.012), mix(c, '#000000', 0.32), LEATHER, [-0.272 + x, 0.7, -0.02], [0, 0, -0.1])
-  body.add(box(0.016, 0.03, 0.03, 0.006), BRASS, METAL, [-0.284 + x, 0.655, -0.02])
-  if (!covered('chest')) body.add(strap(girth), mix(c, '#000000', 0.2), LEATHER)
-}
-export const basket: Make = ({ body }, { dyes: [c, cloth], covered, girth }) => { // woven willow, lined with cloth, with sprigs from the walk
-  const x = covered('hip') ? -0.33 : -0.265, weave: Shape = (p, a, t) => { const w = 1 + 0.035 * Math.sign(Math.sin(a * 14)) * Math.sin(t * Math.PI * 9); p.x *= w; p.z *= w }
-  body.add(loft([[0.075, 0.075, 0.115], [0.03, 0.07, 0.108], [-0.05, 0.058, 0.09], [-0.075, 0.045, 0.072], [-0.078, 0.001, 0.001]], weave, 56, 6), (a, t) => mix(c, Math.sin(a * 14) * Math.sin(t * Math.PI * 9) > 0 ? '#ffffff' : '#000000', 0.1), SOLE, [x, 0.65, -0.01])
-  body.add(cord(Array.from({ length: 16 }, (_, i): P3 => { const a = (i / 16) * Math.PI * 2; return [Math.sin(a) * 0.077, 0.075, Math.cos(a) * 0.117] }), 0.0095, true), mix(c, '#000000', 0.15), SOLE, [x, 0.65, -0.01])
-  body.add(loft([[0.062, 0.066, 0.104], [0.09, 0.07, 0.108], [0.084, 0.083, 0.123], [0.04, 0.087, 0.127]], (p, a, t) => { p.y += Math.sin(a * 5) * 0.012 * t }, 48, 4, (t) => 0.5 - t * 0.1), cloth, LINEN, [x, 0.65, -0.01])
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4, r = 0.02 + (i % 3) * 0.013, h = 0.11 + (i % 4) * 0.018, tip: P3 = [x + Math.sin(a) * r * 1.9, 0.65 + h + 0.03, Math.cos(a) * r * 3.2 - 0.01]
-    body.add(lock([[x + Math.sin(a) * r * 0.5, 0.69, Math.cos(a) * r - 0.01], [x + Math.sin(a) * r, 0.65 + h * 0.8, Math.cos(a) * r * 1.8 - 0.01], tip], i % 3 ? 0.012 : 0.004, 0.003), i % 3 ? '#74824a' : '#8b9a5c', TWILL)
-    if (!(i % 3)) for (let k = 0; k < 5; k++) body.add(ball(0.0085, 1, 1.3, 1), k % 2 ? '#8d86ab' : '#a49cc0', KNIT, [tip[0], tip[1] - k * 0.011, tip[2] + (k % 2 ? 0.005 : -0.005)])
+function hull(points: [number, number][]) {
+  const sorted = [...points].sort((m, n) => m[0] - n[0] || m[1] - n[1]), half = (list: [number, number][]) => {
+    const out: [number, number][] = []
+    for (const q of list) {
+      while (out.length > 1 && bend(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop()
+      out.push(q)
+    }
+    return out.slice(0, -1)
   }
-  if (!covered('chest')) body.add(strap(girth), mix(c, '#000000', 0.25), LEATHER)
+  return [...half(sorted), ...half(sorted.reverse())]
+}
+const bend = (a: number[], b: number[], c: number[]) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+export const satchel: Make = (bolts, fit) => {
+  const [c] = fit.dyes, hang = sling(bolts, fit, { height: 0.66, low: -0.085, high: 0.085, long: 0.105, away: 0.235, tilt: -0.1, inner: () => 0.0375, tie: [0, 0.075, 0.085] }, mix(c, '#000000', 0.2))
+  hang(box(0.075, 0.17, 0.21, 0.03, 3), c, LEATHER)
+  hang(box(0.026, 0.1, 0.215, 0.012), mix(c, '#000000', 0.32), LEATHER, [-0.037, 0.04, 0])
+  hang(box(0.016, 0.03, 0.03, 0.006), BRASS, METAL, [-0.049, -0.005, 0])
+}
+export const basket: Make = (bolts, fit) => {
+  const [c, cloth] = fit.dyes, weave: Shape = (p, a, t) => { const w = 1 + 0.035 * Math.sign(Math.sin(a * 14)) * Math.sin(t * Math.PI * 9); p.x *= w; p.z *= w }
+  const hang = sling(bolts, fit, { height: 0.65, low: -0.078, high: 0.09, long: 0.125, away: 0.265, tilt: 0, inner: (h) => 0.052 + 0.035 * smoothstep(h, -0.07, 0.04), tie: [0, 0.075, 0.115] }, mix(c, '#000000', 0.25))
+  hang(loft([[0.075, 0.075, 0.115], [0.03, 0.07, 0.108], [-0.05, 0.058, 0.09], [-0.075, 0.045, 0.072], [-0.078, 0.001, 0.001]], weave, 56, 6), (a, t) => mix(c, Math.sin(a * 14) * Math.sin(t * Math.PI * 9) > 0 ? '#ffffff' : '#000000', 0.1), SOLE)
+  hang(cord(Array.from({ length: 16 }, (_, i): P3 => { const a = (i / 16) * Math.PI * 2; return [Math.sin(a) * 0.077, 0.075, Math.cos(a) * 0.117] }), 0.0095, true), mix(c, '#000000', 0.15), SOLE)
+  hang(loft([[0.062, 0.066, 0.104], [0.09, 0.07, 0.108], [0.084, 0.083, 0.123], [0.04, 0.087, 0.127]], (p, a, t) => { p.y += Math.sin(a * 5) * 0.012 * t }, 48, 4, (t) => 0.5 - t * 0.1), cloth, LINEN)
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, r = 0.02 + (i % 3) * 0.013, h = 0.11 + (i % 4) * 0.018, tip: P3 = [Math.sin(a) * r * 1.9, h + 0.03, Math.cos(a) * r * 3.2]
+    hang(lock([[Math.sin(a) * r * 0.5, 0.04, Math.cos(a) * r], [Math.sin(a) * r, h * 0.8, Math.cos(a) * r * 1.8], tip], i % 3 ? 0.012 : 0.004, 0.003), i % 3 ? '#74824a' : '#8b9a5c', TWILL)
+    if (!(i % 3)) for (let k = 0; k < 5; k++) hang(ball(0.0085, 1, 1.3, 1), k % 2 ? '#8d86ab' : '#a49cc0', KNIT, [tip[0], tip[1] - k * 0.011, tip[2] + (k % 2 ? 0.005 : -0.005)])
+  }
 }
