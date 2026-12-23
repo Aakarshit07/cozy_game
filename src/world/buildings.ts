@@ -47,7 +47,7 @@ export function makeHearth(x: number, z: number) {
   const steps = HEARTH_PLAN.steps
   const worn = lambert({})
   worn.userData.seeThrough = 'close'
-  const blocks = new Bits(box(1, 1, 1, 0.12, 1), worn)
+  const blocks = new Bits(box(1, 1, 1, 0.12), worn)
   const course = (rad: number, y: number, h: number, deep: number, n: number, tilt = 0) => {
     for (let k = 0; k < n; k++) {
       const a = ((k + (r() - 0.5) * 0.12) / n) * Math.PI * 2, rr = rad - deep / 2 + (r() - 0.5) * 0.06

@@ -120,7 +120,7 @@ export function makeCottage() {
   const tileMat = lambert({}), boards = lambert({ color: '#3b2c25' })
   tileMat.userData.seeThrough = boards.userData.seeThrough = 'eaves'
   mist.uEaves.value = H + 0.2
-  const tiles = new Bits(box(1, 1, 1, 0.16, 1), tileMat)
+  const tiles = new Bits(box(1, 1, 1, 0.16), tileMat)
   const cols = 29, rows = 16, tw = (W + 1.1) / cols, th = len / rows
   const sag = (x: number) => -0.11 * Math.cos((x / (W + 1)) * Math.PI)
   const torn = (c: number, row: number) => ((c - 21.4) / (3.3 + Math.sin(row * 2.1) * 0.7)) ** 2 + ((row - 7) / 4.9) ** 2 < 1
