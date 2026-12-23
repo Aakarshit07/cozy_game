@@ -3,8 +3,8 @@ import type { Clip } from '../../engine/motion/index.ts'
 /**
  * What the character can do, as data. Lengths are metres, angles radians.
  * crouch: hips down. shift: hips forward. side: hips sideways. pitch: bend forward. twist, roll: turn and tilt of the body.
- * head X nods down, Y turns, Z tilts. arm X is negative forwards, arm Z is outwards. L is the free hand, R holds the axe.
- * axe: its angle in the hand. stow: 1 puts it away. foot: where that foot rests, forward or back.
+ * head X nods down, Y turns, Z tilts. arm X is negative forwards, Y turns inwards, Z is outwards; elbow folds the forearm forwards. R is the side of the axe and the can.
+ * axe: its angle in the hand. edge: which way the blade faces. grip: 1 brings the other hand to the handle. foot: where that foot rests, forward or back.
  */
 export type Move = Clip & {
   /** Seconds the player stands still for it. Without it, walking off simply blends the move away. */ lock?: number
@@ -14,86 +14,86 @@ export type Move = Clip & {
 export const LOWER = ['crouch', 'shift', 'side', 'pitch', 'twist', 'roll', 'footL', 'footR']
 
 const rest = { crouch: 0, shift: 0, pitch: 0, twist: 0, roll: 0 }
-const kneel = { crouch: 0.27, shift: -0.05, footL: -0.3, footR: 0.12, stow: 1 }
+const kneel = { crouch: 0.27, shift: -0.05, footL: -0.3, footR: 0.12 }
 
 const list = <Name extends string>(moves: Record<Name, Move>) => moves
 export const MOVES = list({
   chop: {
     length: 1, in: 0.08, out: 0.3, lock: 0.64, reach: 1.05, events: { hit: 0.38 },
     keys: [
-      { at: 0, pose: { ...rest, armRx: -0.4, armLx: -0.4, armLz: 0, armRz: 0, axe: 1.35, headX: 0, footL: 0.1, footR: -0.12 } },
-      { at: 0.24, pose: { armRx: -2.55, armLx: -2.35, armLz: -0.3, armRz: -0.1, axe: 1.1, pitch: -0.16, twist: 0.34, shift: -0.05, crouch: 0.01, headX: 0.1 }, ease: 'out' },
-      { at: 0.29, pose: { armRx: -2.62, armLx: -2.4, pitch: -0.18, twist: 0.36 } },
-      { at: 0.38, pose: { armRx: -1.05, armLx: -1.12, armLz: -0.42, armRz: -0.12, axe: 2.2, pitch: 0.34, twist: -0.12, shift: 0.05, crouch: 0.07, headX: -0.05 }, ease: 'in' },
-      { at: 0.44, pose: { armRx: -1.12, armLx: -1.18, axe: 2.12, pitch: 0.31, crouch: 0.055 }, ease: 'out' },
-      { at: 0.6, pose: { armRx: -1.02, armLx: -1.05, axe: 2.1, pitch: 0.26, twist: -0.06 } },
-      { at: 1, pose: { ...rest, armRx: -0.1, armLx: -0.05, armLz: 0.12, armRz: 0.1, axe: 1.35, headX: 0, footL: 0.05, footR: -0.05 } },
+      { at: 0, pose: { ...rest, armRx: -0.4, armRz: 0.1, elbowR: 0.5, axe: 1.35, edge: 0, grip: 0, headX: 0, headY: 0, footL: 0.1, footR: -0.12 } },
+      { at: 0.24, pose: { twist: 0.75, pitch: 0, roll: -0.06, shift: -0.04, side: 0.03, crouch: 0.02, armRx: -1.05, armRz: 0.95, elbowR: 0.7, axe: 2.3, edge: -1.2, grip: 1, headX: 0.08, headY: -0.6 }, ease: 'out' },
+      { at: 0.29, pose: { twist: 0.8, armRx: -1.08, armRz: 1, axe: 2.35 } },
+      { at: 0.38, pose: { twist: -0.2, pitch: 0.2, roll: 0.03, shift: 0.05, side: 0, crouch: 0.07, armRx: -1.12, armRz: 0, elbowR: 0.25, axe: 2.75, edge: -1.35, headX: 0, headY: 0.1 }, ease: 'in' },
+      { at: 0.44, pose: { twist: -0.15, pitch: 0.17, armRx: -1.08, elbowR: 0.34, crouch: 0.055 }, ease: 'out' },
+      { at: 0.6, pose: { twist: -0.1, pitch: 0.14, shift: 0.04, armRx: -1, armRz: 0, elbowR: 0.4, axe: 2.7, edge: -1.35, grip: 1 } },
+      { at: 1, pose: { ...rest, side: 0, armRx: -0.1, armRz: 0.1, elbowR: 0.28, axe: 1.35, edge: 0, grip: 0, headX: 0, headY: 0, footL: 0.05, footR: -0.05 } },
     ],
   },
   plant: {
     length: 1.7, in: 0.22, out: 0.35, reach: 0.62, events: { set: 0.75 },
     keys: [
-      { at: 0, pose: { ...rest, armLx: 0, armRx: 0, stow: 0, headX: 0 } },
+      { at: 0, pose: { ...rest, armLx: 0, armRx: 0, headX: 0 } },
       { at: 0.45, pose: { ...kneel, pitch: 0.62, armLx: -1, armRx: -0.75, armLz: -0.12, armRz: -0.1, headX: 0.12 } },
       { at: 0.75, pose: { ...kneel, pitch: 0.8, armLx: -0.98, armRx: -0.86, armLz: -0.2, armRz: -0.2, headX: 0 } },
       { at: 0.92, pose: { armLx: -1.22, armRx: -1.12, pitch: 0.73 } },
       { at: 1.05, pose: { armLx: -1.02, armRx: -0.88, pitch: 0.8 } },
       { at: 1.18, pose: { ...kneel, armLx: -1.2, armRx: -1.1, pitch: 0.72, headX: 0 } },
-      { at: 1.7, pose: { ...rest, footL: 0, footR: 0, stow: 0, armLx: 0, armRx: 0, armLz: 0.1, armRz: 0.1 } },
+      { at: 1.7, pose: { ...rest, footL: 0, footR: 0, armLx: 0, armRx: 0, armLz: 0.1, armRz: 0.1 } },
     ],
   },
   water: {
     length: 2, in: 0.2, out: 0.35, reach: 0.8, events: { pour: 0.45, stop: 1.5 },
     keys: [
-      { at: 0, pose: { ...rest, stow: 0, headX: 0 } },
-      { at: 0.3, pose: { stow: 1, armRx: -0.95, armLx: -0.8, armLz: -0.3, armRz: -0.05, pitch: 0.06, headX: 0.2 } },
+      { at: 0, pose: { ...rest, headX: 0 } },
+      { at: 0.3, pose: { armRx: -0.95, armLx: -0.8, armLz: -0.3, armRz: -0.05, pitch: 0.06, headX: 0.2 } },
       { at: 0.5, pose: { armRx: -1.3, armLx: -1.05, armLz: -0.42, pitch: 0.2, crouch: 0.03, twist: 0.14, headX: 0.28, roll: 0.03 } },
       { at: 1, pose: { armRx: -1.24, armLx: -1, twist: -0.12, roll: -0.03, pitch: 0.23 } },
-      { at: 1.5, pose: { stow: 1, armRx: -1.3, armLx: -1.05, twist: 0.12, pitch: 0.2, crouch: 0.03, headX: 0.28, headZ: 0.1 } },
-      { at: 2, pose: { ...rest, stow: 0, armRx: -0.3, armLx: -0.2, armLz: 0.1, armRz: 0.1, headX: 0, headZ: 0 } },
+      { at: 1.5, pose: { armRx: -1.3, armLx: -1.05, twist: 0.12, pitch: 0.2, crouch: 0.03, headX: 0.28, headZ: 0.1 } },
+      { at: 2, pose: { ...rest, armRx: -0.3, armLx: -0.2, armLz: 0.1, armRz: 0.1, headX: 0, headZ: 0 } },
     ],
   },
   harvest: {
     length: 2, in: 0.2, out: 0.35, reach: 0.6, events: { pull: 0.62 },
     keys: [
-      { at: 0, pose: { ...rest, stow: 0, armLx: 0, armRx: 0, headX: 0, headZ: 0 } },
-      { at: 0.36, pose: { stow: 1, crouch: 0.24, shift: -0.08, pitch: 0.82, armLx: -0.95, armRx: -0.95, armLz: -0.2, armRz: -0.2, headX: -0.1 } },
+      { at: 0, pose: { ...rest, armLx: 0, armRx: 0, headX: 0, headZ: 0 } },
+      { at: 0.36, pose: { crouch: 0.24, shift: -0.08, pitch: 0.82, armLx: -0.95, armRx: -0.95, armLz: -0.2, armRz: -0.2, headX: -0.1 } },
       { at: 0.52, pose: { crouch: 0.27, pitch: 0.86, armLx: -0.92, armRx: -0.92 } },
       { at: 0.74, pose: { crouch: -0.004, shift: -0.05, pitch: -0.12, armLx: -1.25, armRx: -1.25, headX: 0.1 }, ease: 'out' },
       { at: 0.95, pose: { crouch: 0.01, shift: 0, pitch: 0, armLx: -1.45, armRx: -1.45, armLz: -0.24, armRz: -0.24, headX: 0.22, headZ: 0.16 } },
-      { at: 1.45, pose: { stow: 1, pitch: -0.03, armLx: -1.5, armRx: -1.5, armLz: -0.24, armRz: -0.24, headX: 0.18, headZ: -0.1 } },
-      { at: 2, pose: { ...rest, stow: 0, armLx: 0, armRx: 0, armLz: 0.1, armRz: 0.1, headX: 0, headZ: 0 } },
+      { at: 1.45, pose: { pitch: -0.03, armLx: -1.5, armRx: -1.5, armLz: -0.24, armRz: -0.24, headX: 0.18, headZ: -0.1 } },
+      { at: 2, pose: { ...rest, armLx: 0, armRx: 0, armLz: 0.1, armRz: 0.1, headX: 0, headZ: 0 } },
     ],
   },
   pet: {
     length: 2.6, in: 0.25, out: 0.4, reach: 0.62,
     keys: [
-      { at: 0, pose: { ...rest, stow: 0, armLx: 0, headX: 0, headZ: 0 } },
+      { at: 0, pose: { ...rest, armLx: 0, headX: 0, headZ: 0 } },
       { at: 0.45, pose: { ...kneel, pitch: 0.34, armLx: -1.25, armLz: -0.22, armRx: -0.45, headX: 0.1, headZ: 0.1 } },
       ...[0.75, 1.05, 1.35, 1.65, 1.95].map((at, i) => ({ at, pose: { armLx: i % 2 ? -1.28 : -1.02, armLz: i % 2 ? -0.3 : -0.12, pitch: i % 2 ? 0.34 : 0.38, headZ: i % 2 ? 0.16 : 0.04 } })),
       { at: 2, pose: { ...kneel, armRx: -0.45, headX: 0.1 } },
-      { at: 2.6, pose: { ...rest, stow: 0, footL: 0, footR: 0, armLx: 0, armRx: 0, armLz: 0.1, headX: 0, headZ: 0 } },
+      { at: 2.6, pose: { ...rest, footL: 0, footR: 0, armLx: 0, armRx: 0, armLz: 0.1, headX: 0, headZ: 0 } },
     ],
   },
   lay: {
     length: 1.05, in: 0.12, out: 0.3, events: { set: 0.4 },
     keys: [
-      { at: 0, pose: { ...rest, armLx: -0.6, armRx: -0.6, headX: 0, stow: 0 } },
-      { at: 0.16, pose: { stow: 1, armLx: -1.5, armRx: -1.5, armLz: -0.12, armRz: -0.12, pitch: -0.06 } },
+      { at: 0, pose: { ...rest, armLx: -0.6, armRx: -0.6, headX: 0 } },
+      { at: 0.16, pose: { armLx: -1.5, armRx: -1.5, armLz: -0.12, armRz: -0.12, pitch: -0.06 } },
       { at: 0.4, pose: { crouch: 0.2, shift: -0.06, pitch: 0.74, armLx: -1.1, armRx: -1.1, headX: -0.15 }, ease: 'in' },
-      { at: 0.58, pose: { stow: 1, crouch: 0.21, pitch: 0.76, armLx: -1, armRx: -1, armLz: 0.02, armRz: 0.02, headX: -0.15 } },
-      { at: 1.05, pose: { ...rest, stow: 0, armLx: 0, armRx: 0, armLz: 0.1, armRz: 0.1, headX: 0 } },
+      { at: 0.58, pose: { crouch: 0.21, pitch: 0.76, armLx: -1, armRx: -1, armLz: 0.02, armRz: 0.02, headX: -0.15 } },
+      { at: 1.05, pose: { ...rest, armLx: 0, armRx: 0, armLz: 0.1, armRz: 0.1, headX: 0 } },
     ],
   },
   light: {
     length: 4.4, in: 0.2, out: 0.8, events: { flare: 0.5 },
     keys: [
-      { at: 0, pose: { ...rest, stow: 0, armLx: 0, armRx: 0, headX: 0 } },
+      { at: 0, pose: { ...rest, armLx: 0, armRx: 0, headX: 0 } },
       { at: 0.35, pose: { ...kneel, pitch: 0.4, armLx: -1.5, armLz: -0.15, armRx: -0.6, headX: -0.1 }, ease: 'out' },
       { at: 0.75, pose: { ...kneel, pitch: 0.46, armLx: -1.6, armRx: -0.6, headX: -0.15 } },
       { at: 1.5, pose: { crouch: 0, shift: -0.04, pitch: -0.1, footL: -0.12, footR: 0, armLx: -0.35, armRx: -0.35, armLz: 0.45, armRz: 0.45, headX: -0.3 } },
-      { at: 3.4, pose: { stow: 1, crouch: 0, shift: -0.03, pitch: -0.13, armLx: -0.3, armRx: -0.3, armLz: 0.5, armRz: 0.5, headX: -0.42 } },
-      { at: 4.4, pose: { ...rest, stow: 0, footL: 0, footR: 0, armLx: 0, armRx: 0, armLz: 0.1, armRz: 0.1, headX: 0 } },
+      { at: 3.4, pose: { crouch: 0, shift: -0.03, pitch: -0.13, armLx: -0.3, armRx: -0.3, armLz: 0.5, armRz: 0.5, headX: -0.42 } },
+      { at: 4.4, pose: { ...rest, footL: 0, footR: 0, armLx: 0, armRx: 0, armLz: 0.1, armRz: 0.1, headX: 0 } },
     ],
   },
   pickup: {
