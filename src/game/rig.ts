@@ -31,8 +31,8 @@ export function makeRig(): Rig {
   carried.visible = false
   const down = new THREE.Vector3(), angle = (limb: THREE.Group) => { down.set(0, -1, 0).applyQuaternion(limb.quaternion); return Math.atan2(-down.z, -down.y) }
   const swing = (read: () => [number, number]) => { const v = new THREE.Vector2(); return { get value() { return v.set(...read()) } } }
-  const turned = new THREE.Matrix3(), pose = new THREE.Matrix4()
-  const sway = { go: flow, show, head: { get value() { return turned.setFromMatrix4(pose.makeRotationFromQuaternion(head.quaternion)) } }, legs: swing(() => [angle(legs[0]), angle(legs[1])]), arms: swing(() => [arms[0].rotation.x, arms[1].rotation.x]) }
+  const joints = Array.from({ length: 4 }, () => new THREE.Vector3()), turned = new THREE.Matrix3(), pose = new THREE.Matrix4()
+  const sway = { go: flow, show, head: { get value() { return turned.setFromMatrix4(pose.makeRotationFromQuaternion(head.quaternion)) } }, legs: swing(() => [angle(legs[0]), angle(legs[1])]), joints: { get value() { legs.forEach((l, i) => { joints[i].copy(shins[i].position).applyQuaternion(l.quaternion).add(l.position); joints[i + 2].set(...ankle()).applyQuaternion(shins[i].quaternion).applyQuaternion(l.quaternion).add(joints[i]) }); return joints } }, arms: swing(() => [arms[0].rotation.x, arms[1].rotation.x]) }
   const material = clothMaterial(sway)
   const mesh = (parent: THREE.Object3D, g = new THREE.BufferGeometry(), x = 0, y = 0, z = 0) => {
     const o = new THREE.Mesh(g, material)

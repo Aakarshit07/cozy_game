@@ -8,7 +8,7 @@
     "build": "npm test && tsc --noEmit && vite build",
     "preview": "vite preview",
     "meshes": "node tools/meshes.mjs",
-    "test": "node tools/engine-check.mjs && node --test \"engine/**/*.test.ts\""
+    "test": "node tools/engine-check.mjs && node --test \"engine/**/*.test.ts\" \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.1",

@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { box } from '../../world/bits'
-import { KNIT, LEATHER, LINEN, METAL, SKIN, SOLE, TWILL, ball, cord, lock, loft, mix, rib, type Finish, type P3, type Paint, type Ring, type Shape } from '../cloth'
+import { KNIT, LEATHER, LINEN, METAL, SKIN, SOLE, TWILL, ball, cord, lock, loft, mix, rib, type Bolt, type Finish, type P3, type Paint, type Ring, type Shape } from '../cloth'
 import type { Bolts, Fit, Make } from '../clothes'
+import { SCARF, restOver, type Girth } from '../layers'
 
 const BELT = '#6a4c35', DARK = '#46352a'
 export const BRASS = '#c7a25c'
@@ -17,6 +18,7 @@ export const OUTLINE: Record<string, Ring[]> = {
   cloak: [[1.225, 0.082, 0.078, -0.005], [1.175, 0.175, 0.125], [1.1, 0.25, 0.172], [0.97, 0.283, 0.212], [0.8, 0.302, 0.236], [0.6, 0.322, 0.26], [0.4, 0.345, 0.285]],
   waistcoat: [[1.19, 0.098, 0.09, -0.004], [1.13, 0.168, 0.123], [0.98, 0.196, 0.153], [0.8, 0.186, 0.157], [0.68, 0.212, 0.184], [0.615, 0.22, 0.194]],
 }
+export const BOW: Record<string, Ring[][]> = { dress: [[[0.86, 0.16, 0.168], [0.77, 0.16, 0.168]]] }
 const dressFolds = (a: number, y: number) => { const f = THREE.MathUtils.clamp((0.8 - y) / 0.45, 0, 1); return 1 + f * (Math.sin(a * 11 + 0.5) * 0.04 + Math.sin(a * 6) * 0.03) }
 const dressCut: Shape = (p, a) => { const w = dressFolds(a, p.y); p.x *= w; p.z *= w; p.y += (w - 1) * 0.1 }
 const cloakGap = (t: number) => 0.12 + Math.pow(t, 0.8) * 0.95
@@ -29,7 +31,7 @@ const cloakFall = (k: number): Shape => (p, a, t) => {
 const cloakCollar = () => loft([[1.262, 0.112, 0.112, -0.014], [1.225, 0.128, 0.122, -0.012], [1.18, 0.172, 0.13, -0.004], [1.16, 0.19, 0.137]], wide((a) => 1 + Math.sin(a * 7) * 0.025), 60, 4)
 const waistcoatGap = (t: number) => 0.2 + Math.abs(t - 0.45) * 0.42
 
-export const SHELL: Record<string, () => THREE.BufferGeometry[]> = {
+export const SHELL: Record<string, (outline: Ring[]) => THREE.BufferGeometry[]> = {
   tunic: () => [loft(OUTLINE.tunic, (p, a, t) => {
     const f = Math.max(0, t - 0.55) * 2.2, w = 1 + f * (Math.sin(a * 9 + 1) * 0.055 + Math.sin(a * 5) * 0.035)
     p.x *= w
@@ -52,9 +54,9 @@ export function sleeve({ arms, elbows }: Bolts, i: number, rings: Ring[], shape:
 const ELBOW = -0.19
 export const SHOULDER: Ring[] = [[0.046, 0.004, 0.004], [0.036, 0.03, 0.031], [0.0, 0.047, 0.049]]
 
-export const tunic: Make = (bolts, { dyes: [c], skin }) => {
+export const tunic: Make = (bolts, { dyes: [c], skin, outline }) => {
   const { body, elbows } = bolts
-  for (const g of SHELL.tunic()) body.add(g, c, SKIRT)
+  for (const g of SHELL.tunic(outline)) body.add(g, c, SKIRT)
   body.add(loft([[1.243, 0.072, 0.068], [1.238, 0.079, 0.075], [1.21, 0.086, 0.08], [1.185, 0.096, 0.083]], undefined, 32, 3), mix(c, '#000000', 0.12), LINEN)
   body.add(loft([[0.835, 0.158, 0.128], [0.81, 0.168, 0.138], [0.785, 0.166, 0.136]]), BELT, LEATHER)
   body.add(box(0.055, 0.05, 0.016, 0.01), BRASS, METAL, [0, 0.81, 0.14])
@@ -64,10 +66,10 @@ export const tunic: Make = (bolts, { dyes: [c], skin }) => {
     hand(elbows[i], s, skin)
   })
 }
-export const jumper: Make = (bolts, { dyes: [c, pattern], skin }) => {
+export const jumper: Make = (bolts, { dyes: [c, pattern], skin, outline }) => {
   const { body, elbows } = bolts
   const yoke = (a: number, t: number) => { const y = t * 5; return (y > 0.62 && y < 0.74) || (y > 1.5 && y < 1.62) || (y > 0.92 && y < 1.36 && Math.abs(((a * 22) / Math.PI) % 2 - 1) > (y - 0.9) / 0.5) ? pattern : c }
-  for (const g of SHELL.jumper()) body.add(g, yoke, KNIT)
+  for (const g of SHELL.jumper(outline)) body.add(g, yoke, KNIT)
   body.add(loft([[0.725, 0.176, 0.148], [0.71, 0.182, 0.154], [0.665, 0.176, 0.149], [0.655, 0.168, 0.141]], rib(26, 0.014), 104, 2), c, KNIT)
   body.add(loft([[1.175, 0.082, 0.078], [1.2, 0.088, 0.084], [1.238, 0.084, 0.08], [1.252, 0.074, 0.07], [1.235, 0.064, 0.06]], rib(16, 0.02), 64, 2), c, KNIT)
   both((s, i) => {
@@ -76,9 +78,9 @@ export const jumper: Make = (bolts, { dyes: [c, pattern], skin }) => {
     hand(elbows[i], s, skin)
   })
 }
-export const dress: Make = (bolts, { dyes: [c, apron], skin, covered }) => {
+export const dress: Make = (bolts, { dyes: [c, apron], skin, covered, outline }) => {
   const { body, arms, elbows } = bolts
-  for (const g of SHELL.dress()) body.add(g, (_, t) => (t > 0.955 && t < 0.985 ? apron : c), SKIRT)
+  for (const g of SHELL.dress(outline)) body.add(g, (_, t) => (t > 0.955 && t < 0.985 ? apron : c), SKIRT)
   body.add(loft([[1.222, 0.068, 0.064], [1.205, 0.088, 0.082], [1.17, 0.122, 0.098], [1.162, 0.12, 0.096]], (p, a) => { p.y += Math.cos(a * 2) * 0.006 }, 40, 4), apron, LINEN)
   const over: Ring[] = [[0.81, 0.15, 0.124], [0.74, 0.181, 0.158], [0.6, 0.221, 0.202], [0.43, 0.262, 0.243]]
   const panel = loft(over, (p, a, t) => { dressCut(p, a, t); p.z *= 1.015; p.y += (1 - Math.cos(a)) * 0.06 * t }, 30, 6, (t) => -0.85 - t * 0.1)
@@ -112,15 +114,15 @@ export const mantle: Make = ({ body }, { dyes: [c] }) => {
     p.y += drop * Math.sin(a * 7) * 0.008
   }, 64, 5), c, cape(0))
 }
-export const cloak: Make = ({ body }, { dyes: [c, lining], covered }) => {
+export const cloak: Make = ({ body }, { dyes: [c, lining], covered, outline }) => {
   const loose = cape(1.3), way: Finish = covered('slung') ? { ...loose, sway: (p) => loose.sway!(p) * free(p) } : loose
-  for (const g of SHELL.cloak()) body.add(g, c, way)
+  for (const g of SHELL.cloak(outline)) body.add(g, c, way)
   body.add(loft(OUTLINE.cloak.map(([y, x, z, d]): Ring => [y - 0.004, x, z, d]), cloakFall(0.975), 64, 4, cloakGap), lining, way)
   body.add(new THREE.CylinderGeometry(0.02, 0.022, 0.012, 14).rotateX(Math.PI / 2 - 0.5), BRASS, METAL, [0, 1.165, 0.148])
 }
-export const waistcoat: Make = ({ body }, { dyes: [c, trim] }) => {
+export const waistcoat: Make = ({ body }, { dyes: [c, trim], outline }) => {
   const way: Finish = { ...KNIT, move: 'skirt', layer: 2.4, sway: SKIRT.sway }
-  for (const g of SHELL.waistcoat()) body.add(g, c, way)
+  for (const g of SHELL.waistcoat(outline)) body.add(g, c, way)
   const rings = OUTLINE.waistcoat, side = (s: number) => Array.from({ length: 16 }, (_, i): P3 => {
     const t = i / 15, j = t * (rings.length - 1), n = Math.min(rings.length - 2, j | 0), f = j - n, a = s * waistcoatGap(t), k = 1.012
     const at = (q: number) => (rings[n][q] ?? 0) + ((rings[n + 1][q] ?? 0) - (rings[n][q] ?? 0)) * f
@@ -144,16 +146,21 @@ export const scarf: Make = ({ body, scarf }, { dyes: [c], covered, girth }) => {
     g.computeVertexNormals()
     body.add(g, c, KNIT, [0, y, z])
   }
-  const REST = 0.44, cs = Math.cos(REST), sn = Math.sin(REST), full = covered('chest') ? 1.05 : 1.02
-  const behind = (y: number) => { let z = 0; for (let h = 1.2; h > y - 0.01; h -= 0.03) z = Math.max(z, girth(h)[1]); return z }
+  if (covered('back') && (covered('crown') || !covered('nape'))) return tailAhead(body, c, girth)
+  const REST = 0.44, cs = Math.cos(REST), sn = Math.sin(REST), rule = covered('chest') ? SCARF.behindCape : SCARF.behind
   const local = (x: number, y: number, z: number): P3 => { const dy = y - 1.23, dz = z + 0.12; return [x - 0.06, dy * cs + dz * sn, dz * cs - dy * sn] }
-  const hang = (x: number, y: number) => local(x, y, -Math.max(0.15, behind(y) * full + 0.022))
-  const path: P3[] = [local(0.045, 1.25, -0.115), local(0.052, 1.225, -0.158), hang(0.06, 1.16), hang(0.07, 1.08), hang(0.066, 1.0), hang(0.074, 0.92), hang(0.07, 0.87)]
-  const move: Finish = { ...KNIT, move: 'tail', sway: (p) => THREE.MathUtils.clamp(-p.y / 0.4, 0, 1) }, heart = local(0, 1.0, 0)
-  scarf.add(lock(path, 0.05, 0.013, (t) => 0.72 + t * 0.32, heart, 22), c, move)
+  const hang = (x: number, y: number) => local(x, y, -restOver(girth, 0, y, rule))
+  tail(scarf, c, hang, [local(0.045, 1.25, -0.115), local(0.052, 1.225, -0.158)], [0.06, 0.07, 0.066, 0.074, 0.07], 0.07, local(0, 1.0, 0), { ...KNIT, move: 'tail', sway: (p) => THREE.MathUtils.clamp(-p.y / 0.4, 0, 1) })
+}
+const tailAhead = (body: Bolt, c: string, girth: Girth) => {
+  const hang = (x: number, y: number): P3 => [x, y, restOver(girth, x, y, SCARF.front)]
+  tail(body, c, hang, [[0.05, 1.255, 0.112], [0.044, 1.225, 0.15]], [0.036, 0.03, 0.026, 0.022, 0.024], 0.024, [0, 1.0, 0], { ...KNIT, move: 'hair', layer: 5, sway: () => 1 })
+}
+function tail(bolt: Bolt, c: string, hang: (x: number, y: number) => P3, start: P3[], xs: number[], end: number, heart: P3, move: Finish) {
+  bolt.add(lock([...start, ...[1.16, 1.08, 1.0, 0.92, 0.87].map((y, i) => hang(xs[i], y))], 0.05, 0.013, (t) => 0.72 + t * 0.32, heart, 22), c, move)
   for (let i = -3; i <= 3; i++) {
-    const x = 0.07 + i * 0.0145, bend = (i % 2) * 0.004
-    scarf.add(lock([hang(x, 0.885), hang(x + bend, 0.855), hang(x - bend, 0.826 - (i & 1) * 0.008)], 0.0062, 0.005, () => 1, heart, 2), mix(c, '#000000', 0.1), move)
+    const x = end + i * 0.0145, bend = (i % 2) * 0.004
+    bolt.add(lock([hang(x, 0.885), hang(x + bend, 0.855), hang(x - bend, 0.826 - (i & 1) * 0.008)], 0.0062, 0.005, () => 1, heart, 2), mix(c, '#000000', 0.1), move)
   }
 }
 export const kerchief: Make = ({ body }, { dyes: [c, edge], covered, girth }) => {

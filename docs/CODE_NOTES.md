@@ -332,7 +332,10 @@ The code has no comments. What they explained is kept here, by file. The name in
 - `hair`: The move for hair longer than the head. It is sewn on the body, not the head: `sway` says how far a point belongs to the body (1) rather than the turning head (0). `layer: 5` marks locks in front, which the wind presses on instead of lifting; `layer: 7` is the same over a mantle, and rises with it when an arm does.
 - `clothMaterial`: `extra` adds paint of its own on top, as the face does.
 - `reach`: hems below the knee follow the thigh no further than the knee does
-- `full`: `layer: 4` marks a long skirt. It is held in front of a raised knee and falls from there in a soft curve; shorter skirts fold over the knee instead, and stretching a long one that way pulled its hem into a point.
+- `gown`: The move for a long skirt; shorter ones keep `skirt`. `drapedOver` is the path of the cloth: a taut line from the waist to the knee, an arc round it, then hanging towards the ground in a curve. `gownOver` lays the front over each knee and the back over each calf.
+- `sash`: The same path over the left thigh only, so a hanging end follows it as one piece.
+- `joints`: Where the knees and ankles really are, measured from the body: the legs splay in a kneel, so angles alone are not enough.
+- `layer: 2` on hair marks the lining behind the mane: it lags the wind, which opens the hair in a run
 - `part`: Takes some of the faces of a grid but keeps the normals of the whole, so two pieces that move differently still meet without a visible edge.
 - `crowd`: Gathers the columns of a loft towards the front, for detail such as a nose.
 - `profile`: Half the width and depth of a stack of ovals at any height.
@@ -343,6 +346,8 @@ The code has no comments. What they explained is kept here, by file. The name in
 - `feet`: Shapes for these are described from the shin and from the shoulder, so a sleeve or boot reads as one piece.
 - `covered`: Whether another piece covers this area.
 - `girth`: Half the width and depth of whatever is worn on the body at this height, for pieces that lie on top.
+- `over`: The same, with scarves, kerchiefs, collars and bows counted too: for hair and scarf tails, which lie outside everything.
+- `outline`: The piece's own outline, already made to fit over what is under it. Outlines are worked out in the order of `LAYERS`, from the inside out.
 - `Make`: Sews one piece onto the body.
 - `PIECES`: Every piece: what it is, how it behaves with others, and what sews it. To add one, write its maker and add a line.
 - `sewOutfit`: Sews everything in sight.
@@ -429,9 +434,18 @@ The code has no comments. What they explained is kept here, by file. The name in
 - `LOOKS`: The two complete looks, as outfits.
 - `wearLook`: Puts one on. Nothing in the game calls it yet: the starting character is unchanged.
 
+## `src/game/layers.ts`
+
+The rules that lay one thing over another. Plain numbers with no Three.js, so they are tested without a browser. A piece with no outline here or in `clothes.ts` is invisible to whatever lies over it.
+
+- `restOver`: How far out something rests at one point: never nearer than `floor`, `gap` outside the widest thing from `from` down to here, and so never falling back in under it. `flattest` stops it wrapping round the side of the body.
+- `HAIR`, `SCARF`: These distances for each place they lie.
+- `kerchiefOver`, `coatOver`: Outlines that grow with what is under them. Below the waist a jacket is wider than the folds of a skirt.
+
 ## `src/game/pieces/body.ts`
 
-- `OUTLINE`: Outlines that other pieces lie on.
+- `BOW`: The apron bow, as an outline for hair to lie on.
+- `tailAhead`: With long hair the tail of the scarf hangs in front, over the shoulder, instead of through the hair.
 - `buckle`: Where on the strap a buckle sits, in rows from its front end.
 - `sleeve`: A sleeve from shoulder to wrist, cut at the elbow. Both halves are rounded there and overlap, so no bend opens a gap.
 - `top`: `t` runs along the whole sleeve in both halves, so the folds meet
@@ -447,9 +461,10 @@ The code has no comments. What they explained is kept here, by file. The name in
 ## `src/game/pieces/hair.ts`
 
 - `longHair`: One smooth sheet from temple to temple around the back. It parts in front of and behind the shoulder only where it reaches it (`SPLIT`), so no seam shows beside the head. The blunt fringe is sewn on the head, everything else on the body, so it hangs still while the head turns. A rounded lining behind the mane gives it depth when it lifts in a run.
-- `behind`, `front`: Where the hair lies: outside whatever is worn at that height, and never nearer than it was higher up.
+- `DEPTH`: How thick the hair is at mid length: the distance from the mane to the lining behind it.
 - `hood`: inside a hood the hair is tucked away
 - `sheen`: A few soft lines (`LINES`) between broad smooth strands, and a soft band of light round the crown.
+- `GROOVE`: The lowest a groove between two tufts may lie. Any lower and it dips under the forehead, and skin shows as a pale dotted line.
 - `CUTS`: The narrow splits in the fringe.
 - `tousled`: Two connected layers, `LOW` and `HIGH`, each one surface with a spiky edge. A `Tip` says where a spike begins, how far down its point and the notch before it reach, how far it leans and how far it turns outward. `ink` darkens the crown and the lock that falls between the eyes.
 
@@ -482,6 +497,7 @@ The clothes of the two looks.
 - `FOLDS`: Where the cloth of the high collar folds, by angle; `fold` is the raised form and `shadow` the soft shade beside it.
 - `opening`: How far the jacket stands open, down its length.
 - `knotted`: Holds the sash, the arm wraps and the one glove, because there are no slots for waist or hands.
+- `COLLAR`: The collar of the jacket, as an outline for hair and kerchiefs to lie on.
 - `chestStrap`: Lives in the bag slot and hangs like the other bags, so it lies over whatever is worn.
 
 ## `src/game/player.ts`
