@@ -3,7 +3,7 @@
 Mix and match outfits as data: slots, pieces, dyes, and rules for what covers, hides or clashes with what. It draws nothing and has no dependencies, so it suits a 3D character, a paper doll or a spaceship's paint shop.
 
 ```ts
-import { createWardrobe } from './engine/wardrobe/index.ts'
+import { createWardrobe, type Shown } from './engine/wardrobe/index.ts'
 
 const locker = createWardrobe({
   slots: [
@@ -25,7 +25,9 @@ const locker = createWardrobe({
   start: { suit: { piece: 'flightsuit', dyes: ['orange', 'white'] } },
 })
 
-locker.onChange(() => draw(locker.look()))     // [{ slot, piece, colors: ['#e08030', …], covered: ['back'] }]
+const draw = (look: Shown[]) => { for (const { slot, piece, colors, covered } of look) console.log(slot, piece, colors, covered) }
+draw(locker.look())                            // suit flightsuit ['#e08030', '#eeeeee'] []
+locker.onChange(() => draw(locker.look()))
 locker.unlock('jetpack')
 locker.wear('jetpack')                         // { ok: true, removed: [] }
 locker.wear('hardshell')                       // { ok: true, removed: ['jetpack'] }: they clash, the newer choice wins

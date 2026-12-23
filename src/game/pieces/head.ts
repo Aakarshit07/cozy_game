@@ -6,7 +6,7 @@ import type { Make } from '../clothes'
 const HEAD_Y = 1.44
 /** The face itself. Cheeks, lips and brows take their colour from the skin and hair. */
 export const face: Make = ({ head }, { skin, hair, covered }) => {
-  const f = new THREE.SphereGeometry(0.158, 44, 30).scale(1, 1.08, 1), q = f.attributes.position
+  const f = new THREE.SphereGeometry(0.158, 32, 22).scale(1, 1.08, 1), q = f.attributes.position
   for (let i = 0; i < q.count; i++) { // softer jaw and chin
     const y = q.getY(i), k = y < 0 ? 1 + y * 1.25 : 1
     q.setXYZ(i, q.getX(i) * k, y, q.getZ(i) * (y < 0 ? 1 + y * 0.6 : 1))

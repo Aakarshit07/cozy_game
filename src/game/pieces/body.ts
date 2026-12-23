@@ -154,7 +154,7 @@ export const scarf: Make = ({ body, scarf }, { dyes: [c], covered, girth }) => {
   scarf.add(lock(path, 0.05, 0.013, (t) => 0.72 + t * 0.32, heart, 22), c, move)
   for (let i = -3; i <= 3; i++) { // a knotted fringe
     const x = 0.07 + i * 0.0145, bend = (i % 2) * 0.004
-    scarf.add(lock([hang(x, 0.885), hang(x + bend, 0.855), hang(x - bend, 0.826 - (i & 1) * 0.008)], 0.0062, 0.005, () => 1, heart, 4), mix(c, '#000000', 0.1), move)
+    scarf.add(lock([hang(x, 0.885), hang(x + bend, 0.855), hang(x - bend, 0.826 - (i & 1) * 0.008)], 0.0062, 0.005, () => 1, heart, 2), mix(c, '#000000', 0.1), move)
   }
 }
 export const kerchief: Make = ({ body }, { dyes: [c, edge], covered, girth }) => { // a square folded to a triangle, knotted at the throat
