@@ -142,6 +142,7 @@ export class Animator {
     }
     rig.head.rotation.set(on('headX', this.nod.update(nod, dt) - body.rotation.x * 0.65), on('headY', this.look.update(look, dt) + peek - g.pelvis.twist * 0.8), on('headZ', -body.rotation.z * 0.6))
     for (const e of rig.eyes) e.scale.y = time % 3.7 < 0.12 ? 0.1 : 1
+    rig.settle(dt)
     rig.flow.value = clamp(this.flow.update(clamp(walker.pace / 2.5) * lerp(0.55, 1, st.run) * (rig.carried.visible ? 0.35 : 1), dt), 0, 1.2)
     rig.scarf.rotation.x = 0.44 + rig.flow.value * 0.3 + Math.sin(time * 5) * 0.1 * (0.3 + st.walk * 0.7) + Math.max(0, body.rotation.x) * 0.25
     rig.scarf.rotation.z = this.tail.update(clamp(turning * 0.12, -0.7, 0.7) + g.pelvis.sway * 4, dt)

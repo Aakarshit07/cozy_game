@@ -4,9 +4,12 @@ import type { Bolt, Ring } from './cloth'
 import * as body from './pieces/body'
 import * as head from './pieces/head'
 import * as legs from './pieces/legs'
+import { painted } from './pieces/faces'
+import { longHair, tousled } from './pieces/hair'
+import * as travel from './pieces/travel'
 
 export type Bolts = {
-  body: Bolt; head: Bolt; scarf: Bolt; legs: Bolt[]; shins: Bolt[]; arms: Bolt[]
+  body: Bolt; head: Bolt; face: Bolt; scarf: Bolt; legs: Bolt[]; shins: Bolt[]; arms: Bolt[]
   feet: Bolt[]; elbows: Bolt[]
 }
 export type Fit = {
@@ -22,10 +25,12 @@ const CLOTH: Dye[] = [
   { id: 'walnut', name: 'Walnut', color: '#6a4c35', neutral: true }, { id: 'soot', name: 'Soot', color: '#43413f', neutral: true },
   { id: 'ochre', name: 'Ochre', color: '#b9934f' }, { id: 'rust', name: 'Rust', color: '#a4604a' }, { id: 'rose', name: 'Rosehip', color: '#b3807a' }, { id: 'plum', name: 'Plum', color: '#70495c' },
   { id: 'moss', name: 'Moss', color: '#6b7343' }, { id: 'sage', name: 'Sage', color: '#92a07e' }, { id: 'rain', name: 'Rain', color: '#6f8794' }, { id: 'indigo', name: 'Indigo', color: '#475270' },
+  { id: 'cream', name: 'Cream', color: '#ece4d6', neutral: true }, { id: 'ink', name: 'Ink', color: '#2f2e34', neutral: true }, { id: 'crimson', name: 'Crimson', color: '#a83a2c' }, { id: 'navy', name: 'Navy', color: '#2a3a54' },
 ]
 const HAIR: Dye[] = [
   { id: 'chestnut', name: 'Chestnut', color: '#6b4630' }, { id: 'raven', name: 'Raven', color: '#332a28' }, { id: 'copper', name: 'Copper', color: '#96502f' },
   { id: 'honey', name: 'Honey', color: '#ad8449' }, { id: 'flax', name: 'Flax', color: '#ccb183' }, { id: 'silver', name: 'Silver', color: '#9c978f' },
+  { id: 'violet', name: 'Violet', color: '#6f3a86' }, { id: 'scarlet', name: 'Scarlet', color: '#a32c28' },
 ]
 const SKIN: Dye[] = [
   { id: 'cream', name: 'Cream', color: '#f3d2b3' }, { id: 'peach', name: 'Peach', color: '#ebbd98' }, { id: 'amber', name: 'Amber', color: '#cf9b70' },
@@ -41,23 +46,33 @@ const PIECES: (Piece & { make: Make; bag?: 'under' | 'pinned' })[] = [
   { id: 'crop', slot: 'hair', name: 'Short', dyes: ['chestnut'], make: head.crop },
   { id: 'braids', slot: 'hair', name: 'Braids', dyes: ['chestnut'], make: head.braids },
   { id: 'bun', slot: 'hair', name: 'Bun', dyes: ['chestnut'], make: head.bun },
+  { id: 'long-hair', slot: 'hair', name: 'Long and straight', dyes: ['violet'], covers: ['ears'], make: longHair },
+  { id: 'tousled', slot: 'hair', name: 'Tousled', dyes: ['scarlet'], make: tousled },
   { id: 'mantle', slot: 'outer', name: 'Mantle', dyes: ['rust'], covers: ['chest'], bag: 'under', make: body.mantle },
   { id: 'cloak', slot: 'outer', name: 'Hooded cloak', dyes: ['moss', 'linen'], parts: ['Cloak', 'Lining'], covers: ['chest', 'nape'], hides: ['hat'], bag: 'pinned', make: (b, f) => { body.cloak(b, f); head.hood(b, f) } },
   { id: 'waistcoat', slot: 'outer', name: 'Quilted waistcoat', dyes: ['rain', 'walnut'], parts: ['Quilt', 'Edging'], make: body.waistcoat },
+  { id: 'jacket', slot: 'outer', name: 'Open jacket', dyes: ['crimson', 'cream'], parts: ['Jacket', 'Collar'], covers: ['sleeves', 'throat'], make: travel.jacket },
   { id: 'tunic', slot: 'top', name: 'Linen tunic', dyes: ['linen'], covers: ['hips'], make: body.tunic },
   { id: 'jumper', slot: 'top', name: 'Knitted jumper', dyes: ['linen', 'rust'], parts: ['Wool', 'Pattern'], make: body.jumper },
   { id: 'dress', slot: 'top', name: 'Apron dress', dyes: ['rain', 'linen'], parts: ['Dress', 'Apron'], covers: ['hips'], clashes: ['skirt'], make: body.dress },
+  { id: 'navy-dress', slot: 'top', name: 'High-collared dress', dyes: ['navy', 'cream'], parts: ['Dress', 'Collar'], covers: ['hips'], clashes: ['skirt'], make: travel.navyDress },
+  { id: 'knotted', slot: 'top', name: 'Knotted top', dyes: ['ink', 'cream'], parts: ['Top', 'Sash'], make: travel.knotted },
   { id: 'trousers', slot: 'bottom', name: 'Trousers', dyes: ['stone'], make: legs.trousers },
   { id: 'breeches', slot: 'bottom', name: 'Breeches', dyes: ['walnut', 'linen'], parts: ['Breeches', 'Socks'], make: legs.breeches },
+  { id: 'loose-trousers', slot: 'bottom', name: 'Loose trousers', dyes: ['ink'], make: travel.looseTrousers },
   { id: 'skirt', slot: 'bottom', name: 'Gathered skirt', dyes: ['moss', 'linen'], parts: ['Skirt', 'Stockings'], covers: ['hips'], make: legs.skirt },
   { id: 'boots', slot: 'feet', name: 'Tall boots', dyes: ['walnut'], covers: ['calf', 'ankle'], make: legs.boots },
   { id: 'laced', slot: 'feet', name: 'Laced boots', dyes: ['walnut', 'linen'], parts: ['Boots', 'Socks'], covers: ['ankle'], make: legs.laced },
   { id: 'clogs', slot: 'feet', name: 'Clogs', dyes: ['rust', 'linen'], parts: ['Clogs', 'Socks'], make: legs.clogs },
-  { id: 'scarf', slot: 'neck', name: 'Long scarf', dyes: ['ochre'], make: body.scarf },
-  { id: 'kerchief', slot: 'neck', name: 'Kerchief', dyes: ['rust', 'linen'], parts: ['Cloth', 'Border'], make: body.kerchief },
+  { id: 'tall-laced', slot: 'feet', name: 'Tall laced boots', dyes: ['soot', 'cream'], parts: ['Boots', 'Laces'], covers: ['calf', 'ankle'], make: travel.tallLaced },
+  { id: 'scarf', slot: 'neck', name: 'Long scarf', dyes: ['ochre'], covers: ['throat'], make: body.scarf },
+  { id: 'kerchief', slot: 'neck', name: 'Kerchief', dyes: ['rust', 'linen'], parts: ['Cloth', 'Border'], covers: ['throat'], make: body.kerchief },
   { id: 'satchel', slot: 'bag', name: 'Satchel', dyes: ['walnut'], covers: ['slung'], make: body.satchel },
   { id: 'basket', slot: 'bag', name: 'Willow basket', dyes: ['ochre', 'linen'], parts: ['Willow', 'Cloth'], covers: ['slung'], make: body.basket },
-  { id: 'face', slot: 'skin', name: 'Skin', dyes: ['peach'], make: head.face },
+  { id: 'strap', slot: 'bag', name: 'Chest strap', dyes: ['soot'], covers: ['slung'], make: travel.chestStrap },
+  { id: 'face', slot: 'skin', name: 'Simple face', dyes: ['peach'], make: head.face },
+  { id: 'round-face', slot: 'skin', name: 'Round face', dyes: ['cream'], make: painted('round-face') },
+  { id: 'long-face', slot: 'skin', name: 'Long face', dyes: ['cream'], make: painted('long-face') },
 ]
 const catalog: Catalog = {
   palettes: { cloth: CLOTH, hair: HAIR, skin: SKIN },
@@ -71,12 +86,13 @@ const catalog: Catalog = {
 }
 export const wardrobe = createWardrobe(catalog)
 
+const OUTLINE = { ...body.OUTLINE, ...travel.OUTLINE }, SHELL = { ...body.SHELL, ...travel.SHELL }
 const pieces = new Map(PIECES.map((p) => [p.id, p]))
 export function sewOutfit(bolts: Bolts, look: Shown[]) {
   const skin = look.find((l) => l.slot === 'skin')!.colors[0], hair = look.find((l) => l.slot === 'hair')!.colors[0]
-  const outlines = look.flatMap((l) => (body.OUTLINE[l.piece] ? [body.OUTLINE[l.piece]] : []))
+  const outlines = look.flatMap((l) => (OUTLINE[l.piece] ? [OUTLINE[l.piece]] : []))
   const girth = (y: number) => outlines.reduce<[number, number]>(([x, z], rings) => { const [a, b] = across(rings, y); return [Math.max(x, a), Math.max(z, b)] }, [0.07, 0.066])
-  const beneath = look.filter((l) => pieces.get(l.piece)!.bag !== 'under'), bagOn = () => beneath.flatMap((l) => body.SHELL[l.piece]?.() ?? []), pins = look.some((l) => pieces.get(l.piece)!.bag === 'pinned')
+  const beneath = look.filter((l) => pieces.get(l.piece)!.bag !== 'under'), bagOn = () => beneath.flatMap((l) => SHELL[l.piece]?.() ?? []), pins = look.some((l) => pieces.get(l.piece)!.bag === 'pinned')
   for (const l of look) pieces.get(l.piece)!.make(bolts, { dyes: l.colors, skin, hair, girth, bagOn, pins, covered: (area) => l.covered.includes(area) })
 }
 function across(rings: Ring[], y: number): [number, number] {

@@ -5,9 +5,9 @@ import type { Make } from '../clothes'
 const DARK = '#46352a'
 const crease: Shape = (p, a, t) => { const w = 1 + Math.sin(a * 6 + t * 9) * 0.03; p.x *= w; p.z *= w }
 const both = (f: (i: number) => void) => [0, 1].forEach(f)
-const seat = (body: Bolt, c: string, k = 1) => body.add(loft([[0.8, 0.135, 0.108], [0.7, 0.16, 0.132], [0.62, 0.166, 0.13], [0.565, 0.135, 0.105], [0.54, 0.04, 0.03]].map(([y, x, z]): Ring => [y, x * k, z * k]), undefined, 36), c, TWILL)
-const hip = (r: number): Ring[] => [[0.02 + r * 0.7, 0.004, 0.004], [0.02 + r * 0.58, r * 0.5, r * 0.52], [0.02 + r * 0.25, r * 0.92, r * 0.94]]
-const knee = (r: number): Ring[] => [[r, 0.004, 0.004], [r * 0.86, r * 0.52, r * 0.54], [r * 0.45, r * 0.88, r * 0.92]]
+export const seat = (body: Bolt, c: string, k = 1) => body.add(loft([[0.8, 0.135, 0.108], [0.7, 0.16, 0.132], [0.62, 0.166, 0.13], [0.565, 0.135, 0.105], [0.54, 0.04, 0.03]].map(([y, x, z]): Ring => [y, x * k, z * k]), undefined, 36), c, TWILL)
+export const hip = (r: number): Ring[] => [[0.02 + r * 0.7, 0.004, 0.004], [0.02 + r * 0.58, r * 0.5, r * 0.52], [0.02 + r * 0.25, r * 0.92, r * 0.94]]
+export const knee = (r: number): Ring[] => [[r, 0.004, 0.004], [r * 0.86, r * 0.52, r * 0.54], [r * 0.45, r * 0.88, r * 0.92]]
 
 export const trousers: Make = ({ body, legs, shins }, { dyes: [c], covered }) => {
   seat(body, c)
@@ -47,7 +47,7 @@ export const skirt: Make = ({ body, legs, shins }, { dyes: [c, stockings], cover
   })
 }
 
-const sole = (foot: Bolt, c: string) => {
+export const sole = (foot: Bolt, c: string) => {
   const last: Shape = (p) => { p.x *= 1 - 0.16 * THREE.MathUtils.smoothstep(p.z, 0.05, -0.06) }
   foot.add(loft([[-0.302, 0.064, 0.112, 0.046], [-0.306, 0.071, 0.121, 0.046], [-0.316, 0.072, 0.122, 0.046], [-0.32, 0.067, 0.116, 0.046]], last, 32, 2), mix(DARK, c, 0.55), SOLE)
   foot.add(loft([[-0.316, 0.067, 0.117, 0.046], [-0.33, 0.067, 0.117, 0.046], [-0.338, 0.06, 0.108, 0.046], [-0.338, 0.002, 0.002, 0.046]], last, 32, 2), mix(DARK, c, 0.2), SOLE)

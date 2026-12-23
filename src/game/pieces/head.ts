@@ -26,13 +26,13 @@ export const face: Make = ({ head }, { skin, hair, covered }) => {
 }
 export const eye = () => ball(0.0148, 1, 1.4, 0.5)
 
-const scalp = (a: number, f: number, r: number): P3 => [Math.sin(a) * Math.sin(f) * r, Math.cos(f) * r * 1.05 + 0.004, Math.cos(a) * Math.sin(f) * r * 0.98 - 0.012]
+export const scalp = (a: number, f: number, r: number): P3 => [Math.sin(a) * Math.sin(f) * r, Math.cos(f) * r * 1.05 + 0.004, Math.cos(a) * Math.sin(f) * r * 0.98 - 0.012]
 const combed = (edge: (a: number) => number, r: number, groove: (a: number, t: number) => number) =>
   skinned(104, 12, true, (u, t, v) => {
     const a = u * Math.PI * 2, tuck = 1 - 0.09 * Math.pow(t, 9)
     v.set(...scalp(a, 0.02 + (edge(a) - 0.02) * t, (r + groove(a, t) * Math.sin(Math.min(1.6, t * 2.4))) * tuck))
   })
-const hairline = (front: number, side: number, back: number) => (a: number) => {
+export const hairline = (front: number, side: number, back: number) => (a: number) => {
   const c = Math.cos(a), k = Math.max(0, c), b = Math.max(0, -c)
   return side + (front - side) * Math.pow(k, 1.3) + (back - side) * Math.pow(b, 0.35)
 }

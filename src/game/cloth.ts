@@ -2,21 +2,34 @@ import * as THREE from 'three'
 import { dropEmpty } from '../../engine/perf/trim.three.ts'
 import { misty } from '../world/mist'
 
-export type Finish = { weave?: number; fuzz?: number; move?: 'cape' | 'tail' | 'skirt'; layer?: number; sway?: (p: THREE.Vector3) => number }
+export type Finish = { weave?: number; fuzz?: number; move?: 'cape' | 'tail' | 'skirt' | 'hair'; layer?: number; sway?: (p: THREE.Vector3) => number }
 export const LINEN: Finish = { weave: 0.05 }, TWILL: Finish = { weave: 0.04 }, KNIT: Finish = { weave: 0.05, fuzz: 0.5 }, LEATHER: Finish = { fuzz: 0.2 }
 export const SOLE: Finish = { fuzz: 0.1 }, SKIN: Finish = { fuzz: 0.15 }, HAIR: Finish = { weave: -0.3, fuzz: 0.4 }, METAL: Finish = { fuzz: 0.2 }, FLAT: Finish = { fuzz: 0 }
-const MOVES = { cape: 1, tail: 2, skirt: 3 }
+const MOVES = { cape: 1, tail: 2, skirt: 3, hair: 4 }
 
-export type Sway = { go: { value: number }; show: { value: number }; legs: { readonly value: THREE.Vector2 }; arms: { readonly value: THREE.Vector2 } }
+export type Sway = { go: { value: number }; show: { value: number }; legs: { readonly value: THREE.Vector2 }; arms: { readonly value: THREE.Vector2 }; head: { readonly value: THREE.Matrix3 } }
+type Extra = { key: string; uniforms: Record<string, { readonly value: unknown }>; header: string; main: string }
 
-export function clothMaterial(sway: Sway) {
+export function clothMaterial(sway: Sway, extra?: Extra) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
   m.userData.plain = true
   misty(m, `
     vLocal = position; vCloth = aCloth.xy;
     float side = smoothstep(-.1,.1,position.x), amount = aCloth.w;
-    if (aCloth.z > 2.5) {
-      float swing = mix(uLegs.x,uLegs.y,side), reach = -sin(swing)*max(0.,.62-position.y), front = smoothstep(-.1,.1,position.z);
+    if (aCloth.z > 3.5) {
+      float ahead = step(4.25,aCloth.z), loose = amount*smoothstep(1.2,.78,position.y), wave = sin(uTime*2.6+position.x*8.)*.02+sin(uTime*4.7+position.x*11.+position.y*5.)*.01;
+      vec3 hung = position;
+      hung.z += loose*mix(-uGo*(.05+.13*loose)-wave*(.35+uGo), max(0.,wave)*.6*(.3+uGo), ahead);
+      hung.y += loose*uGo*.035*(1.-ahead);
+      hung.x += loose*sin(uTime*1.7+position.y*6.)*.006;
+      if (aCloth.z > 4.6) {
+        hung.x *= 1.+uGo*.16*smoothstep(1.12,.85,position.y);
+        hung.yz = raised(hung.yz, side);
+      }
+      transformed = mix(vec3(0.,1.44,0.)+uHead*(position-vec3(0.,1.44,0.)), hung, amount);
+      vNormal = normalMatrix*mix(uHead*normal, normal, amount);
+    } else if (aCloth.z > 2.5) {
+      float swing = mix(uLegs.x,uLegs.y,side), reach = -sin(swing)*clamp(.62-position.y,0.,.28), front = smoothstep(-.1,.1,position.z);
       float push = mix(min(reach,0.),max(reach,0.),front)*.85*amount;
       transformed.z += push - amount*(uGo*.03+sin(uTime*2.3+position.x*9.)*.008*(.3+uGo));
       transformed.y += abs(push)*.22;
@@ -39,17 +52,21 @@ export function clothMaterial(sway: Sway) {
       transformed.z -= amount*(uGo*.2+(sin(uTime*2.6+position.x*8.)*.022+sin(uTime*5.1+position.x*14.)*.012)*(.35+uGo));
       transformed.y += amount*uGo*.05;
       transformed.x *= 1.+uGo*.16*smoothstep(1.12,.85,position.y);
+      transformed.yz = raised(transformed.yz, side);
+    }`, `attribute vec4 aCloth; varying vec3 vLocal; varying vec2 vCloth; uniform float uGo; uniform vec2 uLegs, uArms; uniform mat3 uHead;
+    vec2 raised(vec2 p, float side) {
       float lift = min(0.,mix(uArms.x,uArms.y,side)+.12)*.8*smoothstep(.03,.15,abs(position.x))*smoothstep(-.06,.1,position.z)*smoothstep(1.17,1.02,position.y);
-      vec2 arm = transformed.yz-vec2(1.12,0.);
-      transformed.yz = vec2(1.12,0.)+vec2(arm.x*cos(lift)-arm.y*sin(lift), arm.x*sin(lift)+arm.y*cos(lift));
-    }`, 'attribute vec4 aCloth; varying vec3 vLocal; varying vec2 vCloth; uniform float uGo; uniform vec2 uLegs, uArms;')
+      vec2 arm = p-vec2(1.12,0.);
+      return vec2(1.12,0.)+vec2(arm.x*cos(lift)-arm.y*sin(lift), arm.x*sin(lift)+arm.y*cos(lift));
+    }`)
   const base = m.onBeforeCompile
   m.onBeforeCompile = (s, r) => {
     base.call(m, s, r)
-    Object.assign(s.uniforms, { uGo: sway.go, uShow: sway.show, uLegs: sway.legs, uArms: sway.arms })
+    Object.assign(s.uniforms, { uGo: sway.go, uShow: sway.show, uLegs: sway.legs, uArms: sway.arms, uHead: sway.head }, extra?.uniforms)
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vLocal; varying vec2 vCloth; uniform float uShow;
+        ${extra?.header ?? ''}
         float ch(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
         float cn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
           return mix(mix(mix(ch(i),ch(i+vec3(1,0,0)),f.x),mix(ch(i+vec3(0,1,0)),ch(i+vec3(1,1,0)),f.x),f.y),
@@ -61,12 +78,13 @@ export function clothMaterial(sway: Sway) {
         float edge = pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),2.);
         diffuseColor.rgb *= (1.+brush*.6+thread*vCloth.x)*mix(vec3(1.),vec3(1.06,1.,.92),brush+.5);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*1.5+.04, edge*vCloth.y);
+        ${extra?.main ?? ''}
         #include <lights_lambert_fragment>`)
       .replace('gl_FragColor.rgb = applyMist(gl_FragColor.rgb, vWp);', `
         float key = dot(normal,normalize(vec3(-.5,.6,.65)))*.5+.5;
         gl_FragColor.rgb = mix(applyMist(gl_FragColor.rgb, vWp), diffuseColor.rgb*mix(vec3(.3,.31,.34),vec3(1.2,1.18,1.13),key*key), uShow);`)
   }
-  m.customProgramCacheKey = () => 'cloth'
+  m.customProgramCacheKey = () => 'cloth' + (extra?.key ?? '')
   return m
 }
 
@@ -139,14 +157,14 @@ export function skinned(cols: number, rows: number, closed: boolean, at: (u: num
   return g
 }
 const at = (rings: Ring[], k: number, i: number) => rings[Math.min(rings.length - 1, Math.max(0, i))][k] ?? 0
-function smooth(rings: Ring[], k: number, i: number, f: number) {
+export function smooth(rings: Ring[], k: number, i: number, f: number) {
   const a = at(rings, k, i - 1), b = at(rings, k, i), c = at(rings, k, i + 1), d = at(rings, k, i + 2)
   return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
 }
-export function loft(rings: Ring[], shape?: Shape, sides = 40, steps = 4, gap?: (t: number) => number) {
+export function loft(rings: Ring[], shape?: Shape, sides = 40, steps = 4, gap?: (t: number) => number, crowd = 0) {
   return skinned(sides, (rings.length - 1) * steps, !gap, (u, t, v) => {
     const j = t * (rings.length - 1), i = Math.min(rings.length - 2, Math.floor(j + 1e-6)), f = j - i, g = gap?.(t) ?? 0
-    const a = g < 0 ? g - u * g * 2 : g + u * (Math.PI * 2 - g * 2)
+    const even = g < 0 ? g - u * g * 2 : g + u * (Math.PI * 2 - g * 2), a = even - crowd * Math.sin(even)
     v.set(Math.sin(a) * Math.max(0.001, smooth(rings, 1, i, f)), smooth(rings, 0, i, f), Math.cos(a) * Math.max(0.001, smooth(rings, 2, i, f)) + smooth(rings, 3, i, f))
     shape?.(v, a, t)
   }, rings[0][0] < rings[rings.length - 1][0])
@@ -154,11 +172,11 @@ export function loft(rings: Ring[], shape?: Shape, sides = 40, steps = 4, gap?: 
 export const ball = (r: number, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 20, 14).scale(x, y, z)
 export type P3 = [number, number, number]
 const curve = (points: P3[], closed = false) => new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), closed)
-export const cord = (points: P3[], r: number, closed = false, n = points.length * 5) => new THREE.TubeGeometry(curve(points, closed), n, r, 7, closed)
+export const cord = (points: P3[], r: number, closed = false, n = points.length * 5, sides = 7) => new THREE.TubeGeometry(curve(points, closed), n, r, sides, closed)
 const taper = (t: number) => Math.sin(Math.PI * Math.min(1, 0.25 + 0.75 * t))
-export function lock(points: P3[], width: number, thick: number, shape: (t: number) => number = taper, from: P3 = [0, 0, 0], rows = 9) {
+export function lock(points: P3[], width: number, thick: number, shape: (t: number) => number = taper, from: P3 = [0, 0, 0], rows = 9, cols = 8) {
   const c = curve(points), p = new THREE.Vector3(), T = new THREE.Vector3(), O = new THREE.Vector3(), S = new THREE.Vector3(), o = new THREE.Vector3(...from)
-  return skinned(8, rows, true, (u, t, v) => {
+  return skinned(cols, rows, true, (u, t, v) => {
     c.getPoint(t, p)
     c.getTangent(t, T)
     S.crossVectors(T, O.copy(p).sub(o)).normalize()
@@ -166,6 +184,13 @@ export function lock(points: P3[], width: number, thick: number, shape: (t: numb
     const a = u * Math.PI * 2, k = Math.max(0.02, shape(t))
     v.copy(p).addScaledVector(S, Math.cos(a) * width * k).addScaledVector(O, Math.sin(a) * thick * k)
   })
+}
+export function profile(rings: Ring[]) {
+  const fine = Array.from({ length: (rings.length - 1) * 6 + 1 }, (_, n) => { const i = Math.min(rings.length - 2, (n / 6) | 0), f = n / 6 - i; return [0, 1, 2].map((k) => smooth(rings, k, i, f)) })
+  return (y: number): [number, number] => {
+    const i = Math.min(fine.length - 1, Math.max(1, fine.findIndex((r) => r[0] <= y) < 0 ? fine.length - 1 : fine.findIndex((r) => r[0] <= y))), a = fine[i - 1], b = fine[i], f = Math.min(1, Math.max(0, (a[0] - y) / (a[0] - b[0] || 1)))
+    return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]
+  }
 }
 const mixed = new Map<string, string>()
 export function mix(a: string, b: string, k: number) {

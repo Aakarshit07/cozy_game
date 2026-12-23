@@ -329,6 +329,11 @@ The code has no comments. What they explained is kept here, by file. The name in
 - `lock`: A flat strip along a path, for locks of hair, ribbons and straps. It lies against whatever is at `from`.
 - `mix`: Blends two colours, each written #rrggbb.
 - `rib`: Evenly pinched ribs, as in knitting.
+- `hair`: The move for hair longer than the head. It is sewn on the body, not the head: `sway` says how far a point belongs to the body (1) rather than the turning head (0). `layer: 5` marks locks in front, which the wind presses on instead of lifting; `layer: 7` is the same over a mantle, and rises with it when an arm does.
+- `clothMaterial`: `extra` adds paint of its own on top, as the face does.
+- `reach`: hems below the knee follow the thigh no further than the knee does
+- `crowd`: Gathers the columns of a loft towards the front, for detail such as a nose.
+- `profile`: Half the width and depth of a stack of ovals at any height.
 
 ## `src/game/clothes.ts`
 
@@ -339,6 +344,7 @@ The code has no comments. What they explained is kept here, by file. The name in
 - `Make`: Sews one piece onto the body.
 - `PIECES`: Every piece: what it is, how it behaves with others, and what sews it. To add one, write its maker and add a line.
 - `sewOutfit`: Sews everything in sight.
+- `sleeves`, `throat`: Areas an outer piece can cover: upper sleeves that would poke through it, and a thick neck that long hair must lie outside.
 
 ## `src/game/dressing.ts`
 
@@ -353,6 +359,14 @@ The code has no comments. What they explained is kept here, by file. The name in
 - `allow`: Every frame: whether the screen may be open right now. Its light on the character comes and goes gently.
 - `frame`: Places the camera so the character stands in the space beside the panel, and turns them to face it.
 - `seen`: move sideways and down, so the middle of the free space is where the character stands
+
+## `src/game/faces.ts`
+
+- `FACES`: Every painted face as data: the shape of the head as rings, then eyes, brows and mouth in metres from the middle of the head. The name is also the id of its piece in clothes.ts.
+- `rest`: How this face looks when it feels nothing much.
+- `EXPRESSIONS`: What a mood adds to `rest`: brows (`lift`, `tilt`, `arch`), lids (`open`, `tilt`, `low`) and mouth (`wide`, `curve`, `open`). To add one, add an entry. `cross` is there to prove that all three move; which moods the game shows, and when, is for the owner to decide.
+- `MAIN`: Eyes, brows and mouth are painted by the shader on the smooth head, so they cost no triangles, take the light of the skin and stay sharp up close. Positions run around the head, so nothing stretches towards the cheeks.
+- `makeFeatures`: Holds the paint's values for one character, and eases them from mood to mood.
 
 ## `src/game/farm.ts`
 
@@ -408,14 +422,32 @@ The code has no comments. What they explained is kept here, by file. The name in
 
 - `Particles`: One pooled point cloud. Additive for sparks, normal blending for smoke and chips.
 
+## `src/game/people.ts`
+
+- `LOOKS`: The two complete looks, as outfits.
+- `wearLook`: Puts one on. Nothing in the game calls it yet: the starting character is unchanged.
+
 ## `src/game/pieces/body.ts`
 
 - `OUTLINE`: Outlines that other pieces lie on.
+- `buckle`: Where on the strap a buckle sits, in rows from its front end.
 - `sleeve`: A sleeve from shoulder to wrist, cut at the elbow. Both halves are rounded there and overlap, so no bend opens a gap.
 - `top`: `t` runs along the whole sleeve in both halves, so the folds meet
 - `SHOULDER`: Rounds off the top of a sleeve, so it turns smoothly in its seam.
 - `REST`: it falls over the coils and then lies against whatever is worn behind; the animation holds it out by REST
 - `kerchief`: a square folded to a triangle, knotted at the throat
+
+## `src/game/pieces/faces.ts`
+
+- `painted`: Sews the head of one of the `FACES`: one smooth surface from crown to neck, with the nose and cheeks pushed out of it.
+
+## `src/game/pieces/hair.ts`
+
+- `longHair`: A mane down the back, a panel in front of each shoulder, and a blunt fringe. Everything but the fringe is sewn on the body, so it hangs still while the head turns.
+- `behind`, `front`: Where the hair lies: outside whatever is worn at that height, and never nearer than it was higher up.
+- `hood`: inside a hood the hair is tucked away
+- `sheen`: Strands a little apart in colour, and a soft band of light round the crown.
+- `tousled`: Rings of pointed locks, from the lowest up, over a dark cap. `root` lets the dark crown fade into the colour.
 
 ## `src/game/pieces/head.ts`
 
@@ -437,6 +469,15 @@ The code has no comments. What they explained is kept here, by file. The name in
 - `sole`: A stitched welt and a leather sole that follow the outline of the shoe, a little narrower at the heel.
 - `ANKLE`: The top of a foot, rounded to turn inside the shaft.
 - `s`: carved from one block, open at the instep, with a turned-up toe
+
+## `src/game/pieces/travel.ts`
+
+The clothes of the two looks.
+
+- `neckline`: The V of the dress: its height at each angle. The skirt below the chest is a placeholder.
+- `opening`: How far the jacket stands open, down its length.
+- `knotted`: Holds the sash, the arm wraps and the one glove, because there are no slots for waist or hands.
+- `chestStrap`: Lives in the bag slot and hangs like the other bags, so it lies over whatever is worn.
 
 ## `src/game/player.ts`
 
@@ -460,6 +501,9 @@ The code has no comments. What they explained is kept here, by file. The name in
 - `dress`: Changes clothes: everything in `look` is sewn on, and what was worn before is thrown away.
 - `down`: the cloth reads the limbs as it is drawn, so whoever poses them need not know about it
 - `mesh`: One mesh for each part that moves on its own, because each is one draw.
+- `cloths.face`: The painted faces have a mesh and a material of their own. The simple face still lives in `head`, with its two eye meshes.
+- `features`: Reads the blink from the first eye mesh, so the animation needs to know nothing about painted eyes.
+- `express`: Changes the expression, by name. `settle` eases towards it and is called every frame.
 
 ## `src/game/seeds.ts`
 

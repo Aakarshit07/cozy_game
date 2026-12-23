@@ -3,6 +3,7 @@ import type { Shown } from '../../engine/wardrobe/index.ts'
 import { box } from '../world/bits'
 import { Bolt, FLAT, KNIT, LEATHER, METAL, clothMaterial, type Paint } from './cloth'
 import { sewOutfit, wardrobe, type Bolts } from './clothes'
+import { EXPRESSIONS, FACES, makeFeatures, type Mood } from './faces'
 import { eye } from './pieces/head'
 
 export type Rig = {
@@ -14,6 +15,8 @@ export type Rig = {
   flow: { value: number }
   show: { value: number }
   dress: (look: Shown[]) => void
+  express: (mood: Mood) => void
+  settle: (dt: number) => void
 }
 
 export function makeRig(): Rig {
@@ -28,7 +31,9 @@ export function makeRig(): Rig {
   carried.visible = false
   const down = new THREE.Vector3(), angle = (limb: THREE.Group) => { down.set(0, -1, 0).applyQuaternion(limb.quaternion); return Math.atan2(-down.z, -down.y) }
   const swing = (read: () => [number, number]) => { const v = new THREE.Vector2(); return { get value() { return v.set(...read()) } } }
-  const material = clothMaterial({ go: flow, show, legs: swing(() => [angle(legs[0]), angle(legs[1])]), arms: swing(() => [arms[0].rotation.x, arms[1].rotation.x]) })
+  const turned = new THREE.Matrix3(), pose = new THREE.Matrix4()
+  const sway = { go: flow, show, head: { get value() { return turned.setFromMatrix4(pose.makeRotationFromQuaternion(head.quaternion)) } }, legs: swing(() => [angle(legs[0]), angle(legs[1])]), arms: swing(() => [arms[0].rotation.x, arms[1].rotation.x]) }
+  const material = clothMaterial(sway)
   const mesh = (parent: THREE.Object3D, g = new THREE.BufferGeometry(), x = 0, y = 0, z = 0) => {
     const o = new THREE.Mesh(g, material)
     o.position.set(x, y, z)
@@ -40,8 +45,11 @@ export function makeRig(): Rig {
 
   const eyes = pair((s) => mesh(head, single(eye(), '#30231d', FLAT), s * 0.056, 0.012, 0.1475))
   for (const e of eyes) e.castShadow = false
+  const features = makeFeatures({ get value() { return eyes[0].scale.y } })
   const scarf = mesh(body, undefined, 0.06, 1.23, -0.12)
-  const cloths = { body: mesh(body), head: mesh(head), scarf, legs: legs.map((l) => mesh(l)), shins: shins.map((l) => mesh(l)), arms: arms.map((l) => mesh(l)), feet: feet.map((l) => mesh(l)), elbows: elbows.map((l) => mesh(l)) }
+  const cloths = { body: mesh(body), head: mesh(head), face: mesh(head), scarf, legs: legs.map((l) => mesh(l)), shins: shins.map((l) => mesh(l)), arms: arms.map((l) => mesh(l)), feet: feet.map((l) => mesh(l)), elbows: elbows.map((l) => mesh(l)) }
+
+  cloths.face.material = clothMaterial(sway, features.paint)
 
   const tool = new Bolt(), edge = new THREE.Shape()
   tool.add(new THREE.CylinderGeometry(0.014, 0.018, 0.66, 8), '#6a4c35', LEATHER)
@@ -66,12 +74,15 @@ export function makeRig(): Rig {
   mesh(carried, ropes.sew())
 
   const dress = (look: Shown[]) => {
-    const two = () => [new Bolt(), new Bolt()], bolts: Bolts = { body: new Bolt(), head: new Bolt(), scarf: new Bolt(), legs: two(), shins: two(), arms: two(), feet: two().map(() => new Bolt(ankle())), elbows: two().map((_, i) => new Bolt(bend(i))) }
+    const two = () => [new Bolt(), new Bolt()], bolts: Bolts = { body: new Bolt(), head: new Bolt(), face: new Bolt(), scarf: new Bolt(), legs: two(), shins: two(), arms: two(), feet: two().map(() => new Bolt(ankle())), elbows: two().map((_, i) => new Bolt(bend(i))) }
     sewOutfit(bolts, look)
+    const face = look.find((l) => l.slot === 'skin')!.piece, drawn = face in FACES
+    for (const e of eyes) e.visible = !drawn
+    if (drawn) features.wear(face, look.find((l) => l.slot === 'hair')!.colors[0])
     const swap = (m: THREE.Mesh, b: Bolt) => { m.geometry.dispose(); m.geometry = b.sew(); m.visible = m.geometry.attributes.position.count > 0 }
-    for (const k of ['body', 'head', 'scarf'] as const) swap(cloths[k], bolts[k])
+    for (const k of ['body', 'head', 'face', 'scarf'] as const) swap(cloths[k], bolts[k])
     for (const k of ['legs', 'shins', 'arms', 'feet', 'elbows'] as const) cloths[k].forEach((m, i) => swap(m, bolts[k][i]))
   }
   dress(wardrobe.look())
-  return { body, head, eyes, legs, shins, arms, feet, elbows, axe, scarf, carried, logs, flow, show, dress }
+  return { body, head, eyes, legs, shins, arms, feet, elbows, axe, scarf, carried, logs, flow, show, dress, express: (mood) => features.express(EXPRESSIONS[mood]), settle: features.update }
 }
