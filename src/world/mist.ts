@@ -16,8 +16,11 @@ chunk.lights_fragment_begin = chunk.lights_fragment_begin.replaceAll('getDirecti
     #endif`)
 chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace(
   /shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5, phi \)[\s\S]*?\) \* 0\.2;/, `shadow = 0.;
-    for ( int i = 0; i < 14; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 14, phi ) * radius, shadowCoord.z ) );
-    shadow /= 14.;`)
+    for ( int i = 9; i < 14; i ++ ) shadow += textureLod( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 14, phi ) * radius, shadowCoord.z ), 0. );
+    if ( shadow > .01 && shadow < 4.99 ) {
+      for ( int i = 0; i < 9; i ++ ) shadow += textureLod( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 14, phi ) * radius, shadowCoord.z ), 0. );
+      shadow /= 14.;
+    } else shadow /= 5.;`)
 
 export const mist = {
   uC: { value: new THREE.Vector2(HEARTH.x, HEARTH.z) },
@@ -29,6 +32,20 @@ export const mist = {
   uDusk: { value: 0 },
   uSee: { value: 0 },
   uEaves: { value: 0 },
+  uPaint: { value: paintNoise() },
+}
+
+function paintNoise() {
+  const N = 64, d = new Uint8Array(N ** 3)
+  let s = 9
+  for (let i = 0; i < d.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; d[i] = s >>> 24 }
+  const t = new THREE.Data3DTexture(d, N, N, N)
+  t.format = THREE.RedFormat
+  t.magFilter = t.minFilter = THREE.LinearFilter
+  t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping
+  t.unpackAlignment = 1
+  t.needsUpdate = true
+  return t
 }
 
 export const mistGLSL = `
@@ -67,10 +84,9 @@ const seeThrough = (eaves: boolean, gap = 1) => `
   if (uSee > 0. && hide > fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;`
 
 const PAINT = `
-float ph(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float pn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
-  return mix(mix(mix(ph(i),ph(i+vec3(1,0,0)),f.x),mix(ph(i+vec3(0,1,0)),ph(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(ph(i+vec3(0,0,1)),ph(i+vec3(1,0,1)),f.x),mix(ph(i+vec3(0,1,1)),ph(i+vec3(1,1,1)),f.x),f.y),f.z); }
+uniform highp sampler3D uPaint;
+float pn(vec3 x){ vec3 i=floor(x),f=x-i; return texture(uPaint,(i+f*f*(3.-2.*f)+.5)/64.).r; }
+float pcell(vec3 p){ return texture(uPaint,(floor(p)+.5)/64.).r; }
 vec3 painted(vec3 c, vec3 p){
   float n=pn(p*1.1)*.6+pn(p*5.5)*.4-.5;
   float grain=pn(p*vec3(19.,27.,19.))-.5;

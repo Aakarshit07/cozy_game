@@ -33,6 +33,7 @@ export class Animator {
   private headY: number
   private lean = new Spring(8, 0.8); private tilt = new Spring(9, 0.75); private flow = new Spring(5, 0.55); private tail = new Spring(7, 0.35)
   private nod = new Spring(6); private look = new Spring(6); private load = new Spring(6); private whole = new Spring(14, 1, 1)
+  private lead = new Spring(15); private peek = new Spring(20)
   private speed = 0
   private sink = 0
   private yaw = 0
@@ -82,10 +83,11 @@ export class Animator {
       if (actions.current === 'idle') actions.stop()
     }
 
+    const ahead = this.lead.update(clamp(turning * 0.045, -0.38, 0.38), dt), peek = this.peek.update(clamp(turning * 0.05, -0.45, 0.45), dt)
     const breath = Math.sin(time * 1.9), rest = 1 - st.walk
     const tilt = this.tilt.update(clamp(-turning * walker.pace * 0.011, -0.2, 0.2), dt), lean = this.lean.update(g.pelvis.lean + clamp(push * 0.012, -0.12, 0.14), dt)
     const body = rig.body
-    body.rotation.set(on('pitch', lean + breath * 0.006 * rest), on('twist', g.pelvis.twist), on('roll', g.pelvis.roll + tilt))
+    body.rotation.set(on('pitch', lean + breath * 0.006 * rest), on('twist', g.pelvis.twist + ahead), on('roll', g.pelvis.roll + tilt))
     const x = on('side', g.pelvis.sway - tilt * 0.25), y = -on('crouch', 0.007 - g.pelvis.bob) + breath * 0.0025 * rest, z = on('shift', 0)
     body.position.copy(this.hips).applyEuler(body.rotation).negate().add(this.hips).add(this.at.set(x, y, z))
     const c = Math.cos(b.yaw), s = Math.sin(b.yaw), L = this.leg.thigh + this.leg.shin
@@ -123,14 +125,14 @@ export class Animator {
 
     this.glance.until -= dt
     if (this.glance.until < 0) this.glance = { x: (this.random() - 0.5) * 0.2, y: (this.random() - 0.5) * 1.1, until: 1.6 + this.random() * 3 }
-    let nod = this.glance.x * rest, look = this.glance.y * rest * (this.calm ? 0.5 : 1) + clamp(turning * 0.07, -0.4, 0.4)
+    let nod = this.glance.x * rest, look = this.glance.y * rest * (this.calm ? 0.5 : 1)
     if (this.interest) {
       const p = this.interest, dx = p.x - b.x, dz = p.z - b.z, away = Math.hypot(dx, dz), a = wrap(Math.atan2(dx, dz) - b.yaw)
       const notice = (1 - smooth(1.5, 2.3, Math.abs(a))) * lerp(0.4, 0.85, rest)
       look = lerp(look, clamp(a, -1, 1), notice)
       nod = lerp(nod, clamp(Math.atan2(b.y + this.headY - (p.y ?? ground(p.x, p.z) + 0.5), Math.max(away, 0.3)), -0.4, 0.55), notice)
     }
-    rig.head.rotation.set(on('headX', this.nod.update(nod, dt) - body.rotation.x * 0.65), on('headY', this.look.update(look, dt) - g.pelvis.twist * 0.8), on('headZ', -body.rotation.z * 0.6))
+    rig.head.rotation.set(on('headX', this.nod.update(nod, dt) - body.rotation.x * 0.65), on('headY', this.look.update(look, dt) + peek - g.pelvis.twist * 0.8), on('headZ', -body.rotation.z * 0.6))
     for (const e of rig.eyes) e.scale.y = time % 3.7 < 0.12 ? 0.1 : 1
     rig.flow.value = clamp(this.flow.update(clamp(walker.pace / 2.5) * lerp(0.55, 1, st.run) * (rig.carried.visible ? 0.35 : 1), dt), 0, 1.2)
     rig.scarf.rotation.x = 0.44 + rig.flow.value * 0.3 + Math.sin(time * 5) * 0.1 * (0.3 + st.walk * 0.7) + Math.max(0, body.rotation.x) * 0.25

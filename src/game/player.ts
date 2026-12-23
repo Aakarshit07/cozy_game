@@ -2,12 +2,13 @@ import * as THREE from 'three'
 import { COTTAGE, PLAY, ground, stayAshore } from '../world/terrain'
 import type { Circle } from '../world/plants'
 import { makeRig } from './rig'
-import { ease, travel, wrap } from '../../engine/motion/index.ts'
+import { ease, travel, smooth, wrap } from '../../engine/motion/index.ts'
 import { Animator } from './animate'
 import type { Spot } from './animate'
 import { MOVES } from './moves'
 import type { MoveName } from './moves'
 
+const PIVOT = { ease: 11, most: 12, slow: 0.6 }
 const WALK = 2.4, RUN = 6
 
 export class Player {
@@ -65,10 +66,13 @@ export class Player {
       quick = 12
       if (far < 0.12 || (a.left -= dt) < 0) a.start()
     }
+    const round = Math.abs(wrap(this.heading - this.group.rotation.y))
+    want *= 1 - PIVOT.slow * smooth(0.9, 2.4, round)
     const went = travel(this.speed, want, quick, dt)
     this.speed = ease(this.speed, want, quick, dt)
     const from = this.group.rotation.y
-    this.group.rotation.y = from + wrap(this.heading - from) * (1 - Math.exp(-11 * dt))
+    const swing = wrap(this.heading - from) * (1 - Math.exp(-PIVOT.ease * dt)), most = PIVOT.most * dt
+    this.group.rotation.y = from + Math.max(-most, Math.min(most, swing))
     const way = (from + this.group.rotation.y) / 2
 
     const nx = this.pos.x + Math.sin(way) * went

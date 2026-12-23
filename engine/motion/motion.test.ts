@@ -93,6 +93,25 @@ test('the walk is the same at every frame rate', () => {
     for (const f of c.w.feet) near(Math.hypot(f.x - c.b.x, f.z - c.b.z), 0.095, 0.09, 'feet under the body')
   }
 })
+test('legs never cross, however fast the direction flips', () => {
+  for (const rate of RATES) for (const every of [0.1, 0.2, 0.3, 0.45, 0.8]) for (const pace of [2.4, 6]) {
+    const w = new Walker(leg, 0.085, () => 0), b = { x: 0, z: 0, yaw: 1.57 }, dt = 1 / rate
+    w.place(b)
+    let v = 0, was = w.feet.map((f) => ({ ...f }))
+    for (let t = 0; t < 5; t += dt) {
+      const yaw = b.yaw, to = Math.floor(t / every) % 2 ? -1.57 : 1.57, d = travel(v, pace, 7, dt)
+      v = ease(v, pace, 7, dt)
+      b.yaw = ease(yaw, to, 11, dt)
+      b.x += Math.sin((yaw + b.yaw) / 2) * d
+      b.z += Math.cos((yaw + b.yaw) / 2) * d
+      w.update(dt, b)
+      const side = w.feet.map((f) => (f.x - b.x) * Math.cos(b.yaw) - (f.z - b.z) * Math.sin(b.yaw))
+      assert.ok(side[1] - side[0] > 0, `crossed at ${t.toFixed(2)} s, ${rate} a second, flip ${every}, pace ${pace}`)
+      w.feet.forEach((f, i) => { if (f.planted && was[i].planted) assert.deepEqual([f.x, f.z], [was[i].x, was[i].z]) })
+      was = w.feet.map((f) => ({ ...f }))
+    }
+  }
+})
 test('turning on the spot steps round; a teleport does not stride', () => {
   const w = new Walker(leg, 0.085, () => 0)
   w.update(1 / 60, { x: 0, z: 0, yaw: 0 })

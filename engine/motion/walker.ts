@@ -80,6 +80,7 @@ export class Walker {
         if (this.moving) {
           go = at >= st.ground && at < 0.97
           if (!go && (skew > 1.15 || off > L * 0.8) && other.planted) go = quick = true
+          if (!go && (this.across(i, f, b) > 0 || (skew > 1.15 && Math.abs(this.turning) > 2))) go = quick = true
         } else if (other.planted) go = quick = Math.hypot(f.x - home.x, f.z - home.z) > L * 0.13 || skew > 0.5
         if (go) {
           Object.assign(t, { x: f.x, z: f.z, yaw: f.yaw, from: Math.max(at, 0.01), quick })
@@ -96,7 +97,7 @@ export class Walker {
         if (this.moving) {
           const time = t.quick ? left * 0.18 : (left * (1 - t.from) * st.length) / Math.max(this.speed, 0.1)
           const yaw = b.yaw + clamp(this.turning * time * 0.5, -0.6, 0.6), n = Math.sin(yaw), c = Math.cos(yaw)
-          const way = went > 1e-6 ? this.speed / went : 0, ahead = (st.length * st.ground) / 2 + stance(this.leg, st.run), w = this.width * lerp(0.75, 0.42, st.run) * (i ? 1 : -1)
+          const way = went > 1e-6 ? this.speed / went : 0, ahead = ((st.length * st.ground) / 2 + stance(this.leg, st.run)) * (t.quick ? 0.35 : 1), w = this.width * lerp(0.75, 0.42, st.run) * (i ? 1 : -1)
           to = { x: b.x + dx * way * time + n * ahead + c * w, z: b.z + dz * way * time + c * ahead - n * w, yaw: yaw + (i ? 0.07 : -0.07) }
         }
         if (f.s >= 1) {
@@ -119,8 +120,22 @@ export class Walker {
         f.roll = 1
         f.pitch = this.moving ? groundPitch(f.s, st.run) * st.walk : ease(f.pitch, 0, 16, dt)
       }
+      if (this.moving && !f.planted) this.uncross(i, f, t, b)
       f.y = this.ground(f.x, f.z)
     }
+  }
+  private across(i: number, f: Foot, b: Where) {
+    return this.width * 0.3 - ((f.x - b.x) * Math.cos(b.yaw) - (f.z - b.z) * Math.sin(b.yaw)) * (i ? 1 : -1)
+  }
+  private uncross(i: number, f: Foot, t: Trip, b: Where) {
+    const s = i ? 1 : -1, x = Math.cos(b.yaw) * s, z = -Math.sin(b.yaw) * s, short = this.across(i, f, b)
+    if (short > 0) {
+      f.x += x * short; f.z += z * short
+      t.x += x * short; t.z += z * short
+    }
+    const skew = wrap(f.yaw - b.yaw), over = skew - clamp(skew, -0.9, 0.9)
+    f.yaw -= over
+    t.yaw -= over
   }
   body(load = 0) { return bodyMotion(this.phase, this.pace, this.leg, load) }
 }

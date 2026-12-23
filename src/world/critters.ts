@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { float } from '../../engine/water/index.ts'
+import { blob, type Lump } from './blob'
 import { plain } from './mist'
 import { PLAY, POND, WATER_Y, fromYard, height, pathDistance, shoreDistance, COTTAGE } from './terrain'
 
@@ -113,59 +114,45 @@ export function makeBirds() {
   }
 }
 
-function duck(coat: string, cheek: string) {
-  const parts: THREE.BufferGeometry[] = [], c = new THREE.Color()
-  const add = (g: THREE.BufferGeometry, color: string, x: number, y: number, z: number) => {
-    g.translate(x, y, z).deleteAttribute('uv')
-    c.set(color)
-    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => [c.r, c.g, c.b]).flat(), 3))
-    parts.push(g)
-  }
-  const bit = (r: number, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 10, 7).scale(x, y, z)
-  add(ball(0.2, 0.85, 0.65, 1.25), coat, 0, 0.08, 0)
-  add(ball(0.115), coat, 0, 0.32, 0.17)
-  add(bit(0.075, 0.8, 1.4, 0.8), coat, 0, 0.2, 0.15)
-  add(bit(0.05, 1, 0.4, 1.3), '#f09a3a', 0, 0.3, 0.29)
-  add(new THREE.ConeGeometry(0.07, 0.14, 8).rotateX(-1), coat, 0, 0.16, -0.25)
-  for (const s of [-1, 1]) {
-    add(bit(0.013), '#33241d', s * 0.07, 0.35, 0.26)
-    add(bit(0.13, 0.3, 0.6, 1.15), cheek, s * 0.15, 0.12, -0.02)
-  }
-  return mergeGeometries(parts)
-}
+const both = (l: Lump): Lump[] => [-1, 1].map((s) => ({ ...l, from: [l.from[0] * s, l.from[1], l.from[2]], turn: (l.turn ?? 0) * s }))
 
-function motherDuck() {
-  const parts: THREE.BufferGeometry[] = [], c = new THREE.Color(), low = new THREE.Color()
-  const add = (g: THREE.BufferGeometry, top: string, under = top) => {
+const MOTHER: Lump[] = [
+  { from: [0, 0.07, -0.02], size: [0.15, 0.115, 0.25], color: '#f4e8d4', under: '#cdb795' },
+  { from: [0, 0.1, 0.13], size: [0.112, 0.105, 0.115], melt: 0.1, color: '#f8efe0', under: '#dccaab' },
+  { from: [0, 0.1, -0.19], to: [0, 0.185, -0.345], size: 0.075, end: 0.016, melt: 0.09, color: '#f0e2ca', under: '#c9b18c' },
+  { from: [0, 0.13, 0.165], to: [0, 0.25, 0.212], size: 0.078, end: 0.05, melt: 0.1, color: '#f8efe0', under: '#e2d2b6' },
+  { from: [0, 0.25, 0.212], to: [0, 0.335, 0.215], size: 0.05, end: 0.052, melt: 0.06, color: '#f8efe0', under: '#e2d2b6' },
+  { from: [0, 0.362, 0.236], size: [0.066, 0.066, 0.08], melt: 0.07, color: '#fbf4e8', under: '#e8dac2' },
+  ...both({ from: [0.128, 0.118, -0.06], size: [0.034, 0.066, 0.17], tilt: 0.2, turn: 0.13, melt: 0.022, color: '#e6d3b3', under: '#b99c76' }),
+  ...both({ from: [0.098, 0.158, -0.215], size: [0.02, 0.026, 0.085], tilt: 0.36, turn: 0.3, melt: 0.03, color: '#c4a981', under: '#a88a62' }),
+]
+const DUCKLING: Lump[] = [
+  { from: [0, 0.09, -0.01], size: [0.155, 0.125, 0.215], color: '#ffd976', under: '#e2aa4c' },
+  { from: [0, 0.12, -0.16], to: [0, 0.185, -0.265], size: 0.07, end: 0.018, melt: 0.09, color: '#ffd976', under: '#e2aa4c' },
+  { from: [0, 0.15, 0.105], to: [0, 0.27, 0.15], size: 0.09, end: 0.078, melt: 0.11, color: '#ffdf86', under: '#eebb5e' },
+  { from: [0, 0.31, 0.16], size: [0.108, 0.104, 0.112], melt: 0.09, color: '#ffe08a', under: '#f0c062' },
+  ...both({ from: [0.135, 0.13, -0.035], size: [0.034, 0.06, 0.12], tilt: 0.22, turn: 0.12, melt: 0.03, color: '#f7c95e', under: '#d99f42' }),
+]
+type Face = { eye: number[]; r: number; bill: number[]; wide: number }
+function duck(body: Lump[], cell: number, f: Face) {
+  const [bx, by, bz] = f.bill, w = f.wide
+  const bill = blob([
+    { from: [bx, by + w * 0.12, bz - w * 0.7], size: [w * 0.62, w * 0.5, w * 0.75], color: '#e59236', under: '#c97527' },
+    { from: [bx, by, bz + w * 0.25], size: [w * 0.78, w * 0.24, w * 0.95], tilt: 0.1, melt: w * 0.6, color: '#eda04a', under: '#c97527' },
+  ], w * 0.26)
+  const eyes = both({ from: [f.eye[0], f.eye[1], f.eye[2]], size: 1, color: '' }).map((e) => {
+    const g = new THREE.SphereGeometry(f.r, 10, 8).translate(...e.from)
     g.deleteAttribute('uv')
-    c.set(top); low.set(under)
-    const n = g.attributes.normal, out: number[] = []
-    for (let i = 0; i < n.count; i++) new THREE.Color().copy(low).lerp(c, THREE.MathUtils.smoothstep(n.getY(i), -0.5, 0.6)).toArray(out, i * 3)
-    g.setAttribute('color', new THREE.Float32BufferAttribute(out, 3))
-    parts.push(g)
-  }
-  const bit = (r: number, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 10, 7).scale(x, y, z)
-  const body = ball(1), p = body.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), back = Math.max(0, -z)
-    p.setXYZ(i, x * 0.155 * (1 - back * back * 0.6), y * 0.115 * (1 - back * back * 0.55) + back * back * 0.1 + 0.055, z * 0.31)
-  }
-  body.computeVertexNormals()
-  add(body, '#f4e8d4', '#cdb795')
-  const neck = new THREE.CatmullRomCurve3([[0, 0.06, 0.17], [0, 0.17, 0.235], [0, 0.27, 0.215], [0, 0.345, 0.225]].map((v) => new THREE.Vector3(...v)))
-  add(new THREE.TubeGeometry(neck, 8, 0.056, 10), '#f8efe0', '#e2d2b6')
-  add(ball(0.078, 0.88, 0.92, 1.12).translate(0, 0.36, 0.245), '#fbf4e8', '#e8dac2')
-  add(bit(0.05, 0.72, 0.3, 1.35).rotateX(0.16).translate(0, 0.342, 0.35), '#e59236', '#c97527')
-  for (const s of [-1, 1]) {
-    add(bit(0.012).translate(s * 0.06, 0.378, 0.285), '#33241d')
-    for (let k = 0; k < 3; k++) add(bit(1, 0.03, 0.062 - k * 0.012, 0.15 - k * 0.012).rotateX(0.16 + k * 0.05).rotateY(s * 0.13).translate(s * (0.133 - k * 0.008), 0.105 + k * 0.012, -0.03 - k * 0.075), ['#ead9bd', '#d6bf9b', '#b99c76'][k], '#b89d79')
-  }
-  return mergeGeometries(parts)
+    const c = new THREE.Color('#33241d')
+    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => [c.r, c.g, c.b]).flat(), 3))
+    return g
+  })
+  return mergeGeometries([blob(body, cell), bill, ...eyes])
 }
 
 export function makeDucks(ring: (x: number, z: number, strength: number) => void) {
   const group = new THREE.Group(), coat = plain({ vertexColors: true })
-  const big = motherDuck(), small = duck('#ffd976', '#f5c75c')
+  const big = duck(MOTHER, 0.019, { eye: [0.056, 0.38, 0.274], r: 0.0115, bill: [0, 0.35, 0.33], wide: 0.044 }), small = duck(DUCKLING, 0.026, { eye: [0.078, 0.342, 0.226], r: 0.0145, bill: [0, 0.3, 0.282], wide: 0.05 })
   const ducks = [0, 1, 2, 3].map((i) => {
     const m = new THREE.Mesh(i ? small : big, coat)
     m.scale.setScalar(i ? 0.7 : 1.35)

@@ -139,6 +139,11 @@ export function makeLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, came
   composer.addPass(finish)
   return {
     composer, focus: finish.focus, target: contact.world,
+    smooth(samples: number) {
+      if (contact.world.samples === samples) return
+      contact.world.dispose()
+      contact.world.samples = samples
+    },
     lens(n: 0 | 1 | 2) {
       lens = n
       finish.taps.value = [0, 10, 18][n]

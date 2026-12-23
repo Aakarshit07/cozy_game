@@ -32,7 +32,7 @@ uniform sampler2D uLake, uMirror;
 uniform mat4 uMirrorAt;
 uniform vec3 uBox, uShallow, uDeep, uSunDir, uSun, uSky, uGlowAt, uGlow;
 uniform vec4 uRings[RINGS];
-uniform float uClock, uClarity;
+uniform float uClock, uClarity, uLow;
 varying vec3 vP;
 
 float wh(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -42,7 +42,7 @@ vec3 wn(vec2 p){
   return vec3(du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx), a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y);
 }
 WATER_HOOK
-vec3 mirrored(vec2 uv){ return min(texture2D(uMirror, clamp(uv, .002, .998)).rgb, vec3(3.)); }
+vec3 mirrored(vec2 uv){ return min(textureLod(uMirror, clamp(uv, .002, .998), 0.).rgb, vec3(3.)); }
 
 void main(){
   vec2 p = vP.xz;
@@ -62,9 +62,7 @@ void main(){
   float wind = smoothstep(.42,.72, wn(p*.13+vec2(t*.05,-t*.03)).z*.7+wn(p*.31-t*.06).z*.3);
   vec2 slope = wn(p*vec2(.8,1.1)+vec2(t*.16,t*.11)).xy*.018;
   slope += wn(p*vec2(2.3,3.1)+vec2(-t*.3,t*.24)).xy*(.007+.03*wind);
-  #ifndef WATER_LOW
-    slope += wn(p*vec2(6.1,8.3)+vec2(t*.5,-t*.62)).xy*.016*wind;
-  #endif
+  if (uLow < .5) slope += wn(p*vec2(6.1,8.3)+vec2(t*.5,-t*.62)).xy*.016*wind;
   slope *= mix(.12,1.,life)*smoothstep(-.1,.8,inside)/(1.+far*.018);
   float crest = 0.;
   for (int i=0;i<RINGS;i++){
@@ -83,23 +81,22 @@ void main(){
   vec2 fwd = normalize(-V.xz+1e-5), side = vec2(-fwd.y,fwd.x);
   vec2 bend = vec2(dot(slope,side)*.55, dot(slope,fwd)*1.5);
   vec4 m = uMirrorAt*vec4(vP,1.); vec2 uv = m.xy/m.w+bend;
-  #ifdef WATER_LOW
-    vec3 refl = mirrored(uv);
-  #else
+  vec3 refl = mirrored(uv);
+  if (uLow < .5) {
     float smear = .0035+.012*wind*life;
-    vec3 refl = (mirrored(uv)*2.+mirrored(uv+vec2(.0012,smear))+mirrored(uv-vec2(.0012,smear))+mirrored(uv+vec2(-.0016,smear*2.4))+mirrored(uv-vec2(-.0016,smear*2.4)))/6.;
-  #endif
+    refl = (refl*2.+mirrored(uv+vec2(.0012,smear))+mirrored(uv-vec2(.0012,smear))+mirrored(uv+vec2(-.0016,smear*2.4))+mirrored(uv-vec2(-.0016,smear*2.4)))/6.;
+  }
 
   float day = max(uSunDir.y,0.);
   vec3 light = uSky*.75+uSun*(.12+.4*day);
   float through = exp(-depth/(uClarity*mix(.45,1.,facing)));
   vec3 body = mix(uShallow,uDeep, smoothstep(.05,1.15,depth+(hand-.5)*.25))*light;
   vec3 over = vec3(0.);
-  #ifndef WATER_LOW
+  if (uLow < .5) {
     vec2 q = p*1.5+wn(p*.9+t*.12).xy*.35;
     float net = 1.-abs(wn(q+t*.11).z+wn(q*1.7-t*.13).z-1.)*2.6;
     over += uSun*pow(saturate(net),6.)*.13*smoothstep(.42,.72,wn(p*.45+4.).z)*through*through*smoothstep(.05,.25,depth)*life*day;
-  #endif
+  }
   float broken = smoothstep(.46,.68, wn(p*1.1+vec2(t*.04,3.)).z*.65+wn(p*5.).z*.35);
   float line = smoothstep(.055,.0,abs(inside-.13))*broken*.42 + smoothstep(.05,.0,abs(inside-.46-lap*2.))*broken*smoothstep(.5,.8,wn(p*.7+9.).z)*.28;
   over += (uSky+uSun*.45)*(line*mix(.35,1.,life)+crest*.16);
@@ -140,7 +137,7 @@ export function createWater(o: WaterOptions) {
     uShallow: { value: new THREE.Color(o.shallow ?? '#6fa08c') }, uDeep: { value: new THREE.Color(o.deep ?? '#1f6156') },
     uSunDir: { value: new THREE.Vector3(0.4, 0.8, 0.4).normalize() }, uSun: { value: new THREE.Color('#fff') }, uSky: { value: new THREE.Color('#cde') },
     uGlowAt: { value: new THREE.Vector3(0, 1e4, 0) }, uGlow: { value: new THREE.Color(0) },
-    uRings: { value: ripples.data }, uClock: { value: 0 }, uClarity: { value: o.clarity ?? 0.5 },
+    uRings: { value: ripples.data }, uClock: { value: 0 }, uClarity: { value: o.clarity ?? 0.5 }, uLow: { value: 0 },
   }
   const material = new THREE.ShaderMaterial({
     uniforms: { ...hook.uniforms, ...own }, defines: { RINGS: 12, RING_LIFE: RING_LIFE.toFixed(1) },
@@ -191,9 +188,7 @@ export function createWater(o: WaterOptions) {
       tall = low ? 160 : 288
       every = low ? 5 : 2
       fresh = false
-      if (low) material.defines.WATER_LOW = ''
-      else delete material.defines.WATER_LOW
-      material.needsUpdate = true
+      own.uLow.value = low ? 1 : 0
     },
     reflect(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, aside?: (on: boolean) => void) {
       camera.updateMatrixWorld()

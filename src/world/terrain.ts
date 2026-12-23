@@ -161,8 +161,8 @@ export function makeTerrain() {
     if (shore < ${(POND.r + 5).toFixed(1)}) {
       float up = vWp.y-(${WATER_Y})+tuft*.05;
       diffuseColor.rgb *= mix(.74,1.,smoothstep(.02,.2,up));
-      vec2 cell = floor(vWp.xz*4.2), at = fract(vWp.xz*4.2)-.5; float dice = ph(vec3(cell,3.));
-      at += (vec2(ph(vec3(cell,7.)),ph(vec3(cell,9.)))-.5)*.5;
+      vec2 cell = floor(vWp.xz*4.2), at = fract(vWp.xz*4.2)-.5; float dice = pcell(vec3(cell,3.));
+      at += (vec2(pcell(vec3(cell,7.)),pcell(vec3(cell,9.)))-.5)*.5;
       float peb = smoothstep(.0,-.08,length(at*vec2(1.,1.25))-.1-.2*fract(dice*7.))*step(.62,dice)*smoothstep(.34,.2,up)*(1.-green);
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb,vec3(.34,.32,.28),.6)*(.75+.6*fract(dice*13.)), peb*.85);
     }`

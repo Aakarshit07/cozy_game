@@ -338,23 +338,25 @@ function moveCamera(dt: number, time: number, snap = false) {
 }
 
 const LEVELS = [
-  { ratio: 1.75, lens: 2, shadow: 2048, grass: 1 },
-  { ratio: 1.25, lens: 1, shadow: 2048, grass: 0.85 },
-  { ratio: 1, lens: 0, shadow: 1024, grass: 0.5 },
-  { ratio: 0.8, lens: 0, shadow: 1024, grass: 0.4 },
-  { ratio: 0.62, lens: 0, shadow: 1024, grass: 0.3 },
+  { ratio: 1.75, lens: 2, smooth: 4, shadow: 2048, grass: 1 },
+  { ratio: 1.25, lens: 1, smooth: 4, shadow: 2048, grass: 0.85 },
+  { ratio: 1, lens: 0, smooth: 2, shadow: 1024, grass: 0.5 },
+  { ratio: 0.8, lens: 0, smooth: 2, shadow: 1024, grass: 0.4 },
+  { ratio: 0.62, lens: 0, smooth: 0, shadow: 1024, grass: 0.3 },
 ] as const
 const LOW = 2
 const governor = createGovernor({ levels: LEVELS.length })
 const lookAt = makeLook(renderer, scene, camera), { composer, focus } = lookAt
+const without = { mirror: false, shadows: false }
 const draw = () => {
-  pond.reflect(renderer, scene, camera)
-  scenery.shadows.frame()
+  if (!without.mirror) pond.reflect(renderer, scene, camera)
+  if (!without.shadows) scenery.shadows.frame()
   lookAt.draw()
 }
 function setDetail() {
   const l = LEVELS[governor.level], low = governor.level >= LOW, shadow = sky.sun.shadow
   lookAt.lens(l.lens)
+  lookAt.smooth(l.smooth)
   pond.water.setLow(low)
   grass.density(l.grass)
   shadow.mapSize.set(l.shadow, l.shadow)
@@ -364,11 +366,21 @@ function setDetail() {
   resize()
 }
 $('detail').onclick = () => { governor.choose(governor.level >= LOW ? 0 : LOW); setDetail() }
-const speed = makeSpeed(renderer, $('speeds'), () => ({ name: governor.level >= LOW ? 'low' : 'high', step: governor.level + 1, steps: LEVELS.length }))
+const speed = makeSpeed(renderer, $('speeds'), () => ({ name: governor.level >= LOW ? 'low' : 'high', step: governor.level + 1, steps: LEVELS.length }), draw, [
+  { name: 'Without the lake reflection', off: () => { without.mirror = true }, on: () => { without.mirror = false } },
+  { name: 'Without moving shadows', off: () => { without.shadows = true }, on: () => { without.shadows = false } },
+  { name: 'Without grass', off: () => { grass.group.visible = false }, on: () => { grass.group.visible = true } },
+  { name: 'Without trees', off: () => { trees.group.visible = false }, on: () => { trees.group.visible = true } },
+  { name: 'Without the cottage and yard', off: () => { cottage.group.visible = yard.group.visible = false }, on: () => { cottage.group.visible = yard.group.visible = true } },
+  { name: 'Without the lake', off: () => { pond.group.visible = false }, on: () => { pond.group.visible = true } },
+  { name: 'Without soft effects', off: () => lookAt.lens(0), on: setDetail },
+  { name: 'Without smooth edges', off: () => lookAt.smooth(0), on: setDetail },
+  { name: 'With a quarter of the pixels', off: () => resize(0.5), on: setDetail },
+])
 $('speeds').onclick = speed.toggle
-function resize() {
+function resize(part = 1) {
   const w = innerWidth, h = innerHeight
-  renderer.setPixelRatio(Math.min(devicePixelRatio, LEVELS[governor.level].ratio))
+  renderer.setPixelRatio(Math.min(devicePixelRatio, LEVELS[governor.level].ratio) * part)
   renderer.setSize(w, h, false)
   composer.setPixelRatio(renderer.getPixelRatio())
   composer.setSize(w, h)
@@ -379,7 +391,7 @@ function resize() {
   sparks.resize(px)
   dust.resize(px)
 }
-addEventListener('resize', resize)
+addEventListener('resize', () => resize())
 
 const dir = new THREE.Vector3()
 let edgeTold = 0
@@ -554,6 +566,7 @@ let last = performance.now(), time = 0
 const pacer = createPacer(60)
 if (import.meta.env.DEV) Object.assign(window, { game: { dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, composer, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
+  if (speed.testing) { last = now; return }
   if (!pacer.due(now / 1000)) return
   const seconds = (now - last) / 1000, dt = Math.min(0.05, seconds)
   if (governor.tick(seconds)) setDetail()
