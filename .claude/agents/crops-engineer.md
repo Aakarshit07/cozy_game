@@ -8,3 +8,9 @@ Follow the rules and the cycle in `docs/ENGINES.md`. Work only in the copy you a
 
 Aim for: a data-driven, deterministic growing simulation that handles hundreds of plots cheaply and any length of time passing in one step, and a garden that is lovely to tend.
 Always test: time in one big step equals many small steps, saving and loading mid-growth, unknown crops in old saves, every growth stage in pictures by day and night.
+
+## Mistakes to avoid
+
+- Everything the player holds or grows is saved.
+- Show a later state only when it happens. Never hide it inside the earlier one.
+- Run `npm run meshes` after changing a plant.

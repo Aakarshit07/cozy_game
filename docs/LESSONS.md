@@ -1,6 +1,6 @@
 # Lessons
 
-Problems we solved, why they happened, and what stops them coming back. Read this before starting any work. What was done and when is in [LOG.md](LOG.md).
+Problems we solved, why they happened, and what stops them coming back. The lead keeps this list and gives each agent only the lines for its own job, in `.claude/agents/`. What was done and when is in [LOG.md](LOG.md).
 
 **Guard** says how strong the protection is:
 - **Test**: runs by itself with `npm test` or the build. The strongest.
@@ -67,4 +67,5 @@ Take this part along when a new game starts.
 2. The cause must be proven. If it is only likely, say so.
 3. Give it the strongest guard you can: a test, then a check, then a rule.
 4. If the same problem returns, its guard was too weak. Make the guard stronger instead of writing a second line.
-5. Remove a line when it can no longer happen.
+5. Copy it, in one short sentence, to the one agent it concerns. An agent has at most five.
+6. Remove a line when it can no longer happen.

@@ -4,7 +4,7 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-24
 
-- **Lessons.** [LESSONS.md](LESSONS.md) lists the problems we solved, their causes and what guards against each. Every agent reads it before starting. The first part works for any game.
+- **Lessons.** [LESSONS.md](LESSONS.md) lists the problems we solved, their causes and what guards against each. The first part works for any game. Each agent gets only the few lines for its own job, in its own file, so nobody has to read everything.
 - Corrected an earlier belief about screens held at 30 frames a second: the picture gets worse for about half a minute, then returns to the best level and stays.
 - **Mesh check.** `npm run meshes` looks at every mesh in the game and every piece of clothing for empty, broken, unlit and inside out triangles. First run: 371 meshes, 804 empty triangles, 12 corners with no light direction, nothing broken or inside out. All removed at the source. Old and new pictures match, so there is no new version. No speed gain expected.
 - The tree crowns that looked suspicious in an earlier count are sound: neighbouring leaf balls share soft lighting on purpose.

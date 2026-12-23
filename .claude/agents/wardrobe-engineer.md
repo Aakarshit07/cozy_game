@@ -8,3 +8,9 @@ Follow the rules and the cycle in `docs/ENGINES.md`. Work only in the copy you a
 
 Aim for: any piece works with any other, rules for layers and clashes live in data, and changing clothes is instant and leaks nothing.
 Always test: random outfits by the hundred, every piece from the front, back and side, clipping while walking, running, chopping and carrying, old saves naming pieces that no longer exist.
+
+## Mistakes to avoid
+
+- Try every piece while running, chopping and kneeling, not only standing.
+- Colours must read well in mist and at night on the clothes screen.
+- What is worn and unlocked is saved, and a newer save is never overwritten.

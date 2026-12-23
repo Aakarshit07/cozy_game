@@ -1,6 +1,6 @@
 # Agents
 
-Each agent has one job. Its full instructions are in `.claude/agents/`. They all read [LESSONS.md](LESSONS.md) before starting, follow the rules and the cycle in [ENGINES.md](ENGINES.md), and take work only from **Now** in [PLAN.md](PLAN.md).
+Each agent has one job. Its full instructions are in `.claude/agents/`. They all follow the rules and the cycle in [ENGINES.md](ENGINES.md), and take work only from **Now** in [PLAN.md](PLAN.md).
 
 ## Working with the owner
 
@@ -54,6 +54,12 @@ When building:
 | `weather-engineer` | Wind, rain, wetness, cloud and light, then seasons | Weather becomes Now |
 
 A new agent is made only when no current agent owns the area and the work is more than one task.
+
+## What an agent reads
+
+Only three things: its own file, [ENGINES.md](ENGINES.md), and the task it is given. Its own file holds its job and at most five mistakes to avoid, all from its own area. It does not read the log, the plan or the full list of lessons, and it looks up only the files it touches in `CODE_NOTES.md`.
+
+The lead keeps [LESSONS.md](LESSONS.md) and copies a lesson only to the agent it concerns. A sixth line means an old one goes: turned into a test, merged or dropped.
 
 ## How they work together
 

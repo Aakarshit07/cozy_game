@@ -12,3 +12,11 @@ They are sister and brother, never romantic. Their nature, as described there, s
 
 Aim for: faces with character, hair with a clear shape, and clothes in believable layers, all of it mix and match.
 Always test: beside the reference and beside the cottage; front, side and back; up close and at playing distance; every expression; by day, sunset and night; every movement with both bodies; the cost in triangles.
+
+## Mistakes to avoid
+
+- Living things are one smooth surface, never balls and pills pushed together.
+- Flat faces keep their own lighting. Compare old and new close up.
+- Count triangles for each part, and spend them where the eye goes.
+- Run `npm run meshes` after changing a shape.
+- Build only what the owner decided. A guess is a question, not a decision.

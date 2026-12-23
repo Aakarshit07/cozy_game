@@ -8,3 +8,8 @@ Follow the rules and the cycle in `docs/ENGINES.md`. Work only in the copy you a
 
 Aim for: still, clear, painterly water with depth, a soft shoreline and reflections, that costs little on a modest computer and works for any lake shape.
 Always test: low and high camera, morning, noon, sunset and night, low detail, before and after the Hearth is lit, and the cost in draw calls and triangles.
+
+## Mistakes to avoid
+
+- Changing the detail level must never rebuild the water's drawing code.
+- Look at the lake from far away too. It once vanished into the grass.

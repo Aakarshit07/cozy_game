@@ -32,6 +32,7 @@ The cottage and its yard set the look for everything that follows. Gather wood, 
 | `docs/screenshots` | How each version looked |
 | `docs/PLAN.md` | What we are doing now, next and later |
 | `docs/LOG.md` | What has been done |
+| `docs/LESSONS.md` | What went wrong, why, and what guards against it |
 | `docs/ENGINES.md` | How systems are built |
 | `docs/STORY.md` | The story, as decided so far |
 | `docs/CODE_NOTES.md` | What the parts of the code do, since the code has no comments |
