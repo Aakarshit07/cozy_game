@@ -22,9 +22,9 @@ export function makeDressing(player: Player, panel: HTMLElement, button: HTMLBut
 
   // ── the panel ─────────────────────────────────────────────────
   let slot = 'hat', part = 0, open = false, whole = false, before: Element | null = null
-  panel.innerHTML = `<div class="slots" role="radiogroup" aria-label="What to change"></div>
+  panel.innerHTML = `<div class="choices"><div class="slots" role="radiogroup" aria-label="What to change"></div>
     <div class="pieces" role="radiogroup"></div>
-    <div class="colours"><div class="parts" role="radiogroup" aria-label="Which part to colour"></div><div class="dyes" role="radiogroup" aria-label="Colour"></div><p class="dye"></p></div>
+    <div class="colours"><div class="parts" role="radiogroup" aria-label="Which part to colour"></div><div class="dyes" role="radiogroup" aria-label="Colour"></div><p class="dye"></p></div></div>
     <p class="note" aria-live="polite"></p>
     <div class="ends"><button class="surprise">Surprise me</button><button class="done">Done</button></div>`
   const find = <T extends HTMLElement>(q: string) => panel.querySelector<T>(q)!
@@ -154,10 +154,12 @@ export function makeDressing(player: Player, panel: HTMLElement, button: HTMLBut
     get open() { return open },
     toggle: () => toggle(),
     close: () => toggle(false),
-    /** Whether the screen may be opened right now. */
-    allow(ok: boolean) {
+    /** Every frame: whether the screen may be open right now. Its light on the character comes and goes gently. */
+    allow(ok: boolean, dt: number) {
       if (button.disabled === ok) button.disabled = !ok
       if (!ok && open) toggle(false)
+      const { show } = player.rig, to = Number(open)
+      show.value = Math.abs(to - show.value) < 0.004 ? to : show.value + (to - show.value) * (1 - Math.exp(-dt * 4))
     },
     /** Places the camera so the character stands in the space beside the panel, and turns them to face it. */
     frame(dt: number, camera: THREE.PerspectiveCamera, eye: THREE.Vector3, aim: THREE.Vector3, s: Sight) {

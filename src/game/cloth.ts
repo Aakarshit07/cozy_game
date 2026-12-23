@@ -8,7 +8,7 @@ export const SOLE: Finish = { fuzz: 0.1 }, SKIN: Finish = { fuzz: 0.15 }, HAIR: 
 const MOVES = { cape: 1, tail: 2, skirt: 3 }
 
 /** What the cloth reacts to: how fast we go, and how far each leg and arm has swung, as [left, right]. */
-export type Sway = { go: { value: number }; legs: { readonly value: THREE.Vector2 }; arms: { readonly value: THREE.Vector2 } }
+export type Sway = { go: { value: number }; /** How far the wearer is lit for show, 0 to 1: a soft neutral light, with no mist or lamps. */ show: { value: number }; legs: { readonly value: THREE.Vector2 }; arms: { readonly value: THREE.Vector2 } }
 
 /** One material for skin, cloth and leather alike, so each moving part of the character is a single draw.
  *  The brushwork travels with the character, and soft edges catch the light like wool. */
@@ -48,10 +48,10 @@ export function clothMaterial(sway: Sway) {
   const base = m.onBeforeCompile
   m.onBeforeCompile = (s, r) => {
     base.call(m, s, r)
-    Object.assign(s.uniforms, { uGo: sway.go, uLegs: sway.legs, uArms: sway.arms })
+    Object.assign(s.uniforms, { uGo: sway.go, uShow: sway.show, uLegs: sway.legs, uArms: sway.arms })
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', /* glsl */ `#include <common>
-        varying vec3 vLocal; varying vec2 vCloth;
+        varying vec3 vLocal; varying vec2 vCloth; uniform float uShow;
         float ch(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
         float cn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
           return mix(mix(mix(ch(i),ch(i+vec3(1,0,0)),f.x),mix(ch(i+vec3(0,1,0)),ch(i+vec3(1,1,0)),f.x),f.y),
@@ -64,6 +64,9 @@ export function clothMaterial(sway: Sway) {
         diffuseColor.rgb *= (1.+brush*.6+thread*vCloth.x)*mix(vec3(1.),vec3(1.06,1.,.92),brush+.5);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*1.5+.04, edge*vCloth.y);
         #include <lights_lambert_fragment>`)
+      .replace('gl_FragColor.rgb = applyMist(gl_FragColor.rgb, vWp);', /* glsl */ `
+        float key = dot(normal,normalize(vec3(-.5,.6,.65)))*.5+.5; // one big window, up and to the left of the camera
+        gl_FragColor.rgb = mix(applyMist(gl_FragColor.rgb, vWp), diffuseColor.rgb*mix(vec3(.3,.31,.34),vec3(1.2,1.18,1.13),key*key), uShow);`)
   }
   m.customProgramCacheKey = () => 'cloth'
   return m

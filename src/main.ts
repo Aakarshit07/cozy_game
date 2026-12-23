@@ -404,7 +404,7 @@ function step(dt: number, time: number) {
     }
   }
 
-  dressing.allow(stage === 'play' && !player.busy)
+  dressing.allow(stage === 'play' && !player.busy, dt)
   const m = stage === 'play' && !dressing.open && !player.busy ? input.move() : { x: 0, y: 0, amount: 0 }
   dir.set(m.x * Math.cos(yaw) + m.y * Math.sin(yaw), 0, m.y * Math.cos(yaw) - m.x * Math.sin(yaw))
   // Short strides, so a slow frame cannot carry you past the middle of a fence.
