@@ -61,7 +61,7 @@ h1 { font-size: clamp(50px, 8vw, 92px); line-height: .95; font-weight: 700; lett
 #view { background: #000 }
 
 #tools button:disabled { opacity: .45; cursor: default; text-decoration: none }
-#clothes { position: fixed; right: 20px; top: 50%; transform: translateY(-50%); width: 348px; max-height: calc(100vh - 130px); display: flex; flex-direction: column; padding: 18px 20px 20px; border-radius: 22px; background: rgb(36 49 59 / .84) }
+#clothes { position: fixed; right: 20px; top: calc(50% + 14px); transform: translateY(-50%); width: 348px; max-height: calc(100vh - 100px); display: flex; flex-direction: column; padding: 14px 20px 16px; border-radius: 22px; background: rgb(36 49 59 / .84) }
 #clothes .choices { flex: 1 1 auto; min-height: 0; overflow: hidden auto; margin: -5px -16px 0; padding: 5px 16px 0; scrollbar-width: thin }
 #clothes .note, #clothes .ends { flex: none }
 #clothes [role=radiogroup] { display: flex; flex-wrap: wrap }
@@ -75,7 +75,7 @@ h1 { font-size: clamp(50px, 8vw, 92px); line-height: .95; font-weight: 700; lett
 #clothes .pieces span, #clothes .parts span { padding: 4px 14px; background: rgb(255 248 234 / .1) }
 #clothes label:hover span { background-color: rgb(255 248 234 / .18) }
 #clothes .pieces input:checked + span, #clothes .parts input:checked + span { background: var(--ink); color: var(--night) }
-#clothes .colours { min-height: 176px; margin-top: 16px }
+#clothes .colours { min-height: 176px; margin-top: 12px }
 #clothes .parts { gap: 6px; margin-bottom: 8px }
 #clothes .parts span { min-height: 38px; font-size: 16px }
 #clothes .dyes { gap: 6px 7px }

@@ -45,6 +45,9 @@ export function makeDressing(player: Player, panel: HTMLElement, button: HTMLBut
     group.hidden = choices.length < 2
   }
   const pieceName = (id: string) => wardrobe.piece(id)!.name.toLowerCase()
+  function reveal() {
+    for (const group of [slots, pieces]) group.querySelector('input:checked')?.parentElement!.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }
   function say(text: string) { if (note.textContent !== text) note.textContent = text }
   function render() {
     const def = wardrobe.slots.find((s) => s.id === slot)!, worn = wardrobe.outfit()[slot], hider = wardrobe.hiddenBy(slot)
@@ -54,7 +57,7 @@ export function makeDressing(player: Player, panel: HTMLElement, button: HTMLBut
       whole = false
       say('')
       render()
-      slots.querySelector('input:checked')!.parentElement!.scrollIntoView({ block: 'nearest', inline: 'center' })
+      reveal()
     })
     pieces.setAttribute('aria-label', def.name)
     fill(pieces, [...(def.optional ? [{ value: '', name: 'None' }] : []), ...wardrobe.choices(slot).map((p) => ({ value: p.id, name: p.name }))], hider ? '-' : worn?.piece ?? '', (v) => {
@@ -108,6 +111,7 @@ export function makeDressing(player: Player, panel: HTMLElement, button: HTMLBut
       say('')
       render()
       measure()
+      reveal()
       slots.querySelector<HTMLInputElement>('input:checked')!.focus({ preventScroll: true })
     } else {
       save.flush()
