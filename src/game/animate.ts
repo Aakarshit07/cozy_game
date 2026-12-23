@@ -126,7 +126,7 @@ export class Animator {
     // ── arms, head and cloth follow ──
     g.arms.forEach((a, i) => {
       const side = i ? 'R' : 'L', out = on(`arm${side}z`, 0.12 + st.run * 0.06 + breath * 0.012 * rest)
-      rig.arms[i].rotation.set(on(`arm${side}x`, a.swing - lean * 0.5 - push * 0.004), (i ? -1 : 1) * on(`arm${side}y`, 0), (i ? 1 : -1) * out)
+      rig.arms[i].rotation.set(on(`arm${side}x`, a.swing - lean * 0.5 - push * 0.004), (i ? -1 : 1) * on(`arm${side}y`, st.run * 0.3), (i ? 1 : -1) * out)
       rig.arms[i].position.y = this.arms[i] + breath * 0.004 * rest
       rig.elbows[i].rotation.x = -on(`elbow${side}`, a.elbow)
     })
