@@ -2,6 +2,21 @@
 
 Each agent has one job. Its full instructions are in `.claude/agents/`. They all follow the rules and the cycle in [ENGINES.md](ENGINES.md), and take work only from **Now** in [PLAN.md](PLAN.md).
 
+## Working with the owner
+
+When the owner shares an idea:
+
+1. Repeat it briefly and refine it.
+2. Say why it helps, what is wrong with it, and what could be better.
+3. The owner confirms, changes or rejects it.
+4. Only then write it into the project files.
+
+When building:
+
+5. Start only when the owner says so.
+6. While building what was agreed, do it, review it, fix it and repeat, without stopping to ask about every step.
+7. If something new comes up that was not agreed, ask first.
+
 ## Who does what
 
 | Agent | One job | Owns | Hands over |
@@ -45,5 +60,4 @@ Each agent has one job. Its full instructions are in `.claude/agents/`. They all
 
 - At most three agents build at once, and never two in the same files.
 - An agent runs only when it has a task. If no agent owns an area, the lead does it.
-- Nobody turns the owner's words into more than was said. Record them as given, and ask about the rest.
 - Agents never push, release, or add ideas of their own to Now. They suggest them in their report.

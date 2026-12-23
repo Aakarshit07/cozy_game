@@ -48,8 +48,8 @@ In the order suggested today. The order can change.
 
 ## Keeping this file
 
-- **Now** holds one thing. **Next** holds two. A new idea goes to **Future** unless the owner says otherwise.
+- **Now** holds one thing. **Next** holds two. An idea the owner has confirmed goes to **Future** unless the owner says otherwise.
 - When Now is finished, write it in the log, move the first Next up, and choose a new Next from Future.
 - Update this file and the log in the same commit as the work.
-- Write the owner's decisions as they were given. Anything added by the lead or an agent is marked as a suggestion until the owner agrees.
+- How an idea gets here is in [AGENTS.md](AGENTS.md), under Working with the owner.
 - Who does each part is in [AGENTS.md](AGENTS.md).
