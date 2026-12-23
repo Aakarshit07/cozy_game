@@ -4,6 +4,7 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-23
 
+- Wrote down the order of the opening story.
 - Wrote the brief for the two characters, and added the `character-builder` agent.
 - Started the plan, this log and the guide to the agents. New rule: no comments in the code.
 - Second review of version 5: one must-fix and four small problems, all in the plan. Not released yet.

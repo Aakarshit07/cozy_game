@@ -35,6 +35,7 @@ In the order suggested today. The order can change.
 | Scope | What it gives |
 |---|---|
 | Two characters | A sister and a brother. The player chooses one and can name them. Brief in [CHARACTERS.md](CHARACTERS.md) |
+| Opening cutscene | The storm, its cause and the aftermath, leading into choosing a character. Brief in [STORY.md](STORY.md) |
 | Variants engine | A few small parts mixed by a seed into many trees, rocks and flowers |
 | World as settings | Positions, counts, colours and light move out of the code |
 | Weather engine | Shared wind, rain, wetness, cloud and light, which every system reads and reacts to |
