@@ -87,8 +87,8 @@ export const MOVES = list({
     keys: [
       { at: 0, pose: { ...stand, armLx: -0.5, armRx: -0.5, elbowL: 0.9, elbowR: 0.9 } },
       { at: 0.18, pose: { armLx: -1.1, armRx: -1.1, armLz: 0.1, armRz: 0.1, elbowL: 1.2, elbowR: 1.2, pitch: -0.08 } },
-      { at: 0.45, pose: { crouch: 0.03, shift: 0.04, pitch: 0.3, footL: 0.12, footR: -0.08, armLx: -1.6, armRx: -1.6, elbowL: 0.2, elbowR: 0.2, headX: 0.1 }, ease: 'in' },
-      { at: 0.62, pose: { crouch: 0.03, pitch: 0.32, armLx: -1.5, armRx: -1.5, armLz: 0.2, armRz: 0.2, elbowL: 0.12, elbowR: 0.12, headX: 0.1 } },
+      { at: 0.45, pose: { crouch: 0.03, shift: 0.04, pitch: 0.3, footL: 0.12, footR: -0.08, armLx: -2, armRx: -2, elbowL: 0.1, elbowR: 0.1, headX: 0.15 }, ease: 'in' },
+      { at: 0.62, pose: { crouch: 0.03, pitch: 0.32, armLx: -1.9, armRx: -1.9, armLz: 0.25, armRz: 0.25, elbowL: 0.05, elbowR: 0.05, headX: 0.15 } },
       { at: 1.05, pose: stand },
     ],
   },
@@ -96,8 +96,8 @@ export const MOVES = list({
     length: 4.4, in: 0.2, out: 0.8, lock: 0.7, reach: 1.42, events: { flare: 0.6 },
     keys: [
       { at: 0, pose: stand },
-      { at: 0.4, pose: { crouch: 0.03, shift: 0.04, pitch: 0.24, footL: 0.12, footR: -0.08, armLx: -1.45, armLz: 0, elbowL: 0.5, armRx: -1.05, armRy: 0.25, elbowR: 1, headX: 0.15 }, ease: 'out' },
-      { at: 0.8, pose: { crouch: 0.03, pitch: 0.3, armLx: -1.6, elbowL: 0.15, armRx: -1, armRy: 0.25, elbowR: 0.95, headX: 0.12 } },
+      { at: 0.4, pose: { crouch: 0.03, shift: 0.04, pitch: 0.24, footL: 0.12, footR: -0.08, armLx: -1.8, armLz: 0, elbowL: 0.5, armRx: -1.05, armRy: 0.25, elbowR: 1, headX: 0.15 }, ease: 'out' },
+      { at: 0.8, pose: { crouch: 0.03, pitch: 0.3, armLx: -2, elbowL: 0.08, armRx: -1, armRy: 0.25, elbowR: 0.95, headX: 0.12 } },
       { at: 1.5, pose: { crouch: 0, shift: -0.04, pitch: -0.1, footL: -0.12, footR: 0, heelL: 0, armLx: -0.45, armRx: -0.45, armLy: -0.3, armRy: -0.3, armLz: 0.4, armRz: 0.4, elbowL: 0.7, elbowR: 0.7, headX: -0.3 } },
       { at: 3.4, pose: { crouch: 0, shift: -0.03, pitch: -0.13, footL: -0.12, footR: 0, armLx: -0.4, armRx: -0.4, armLy: -0.35, armRy: -0.35, armLz: 0.45, armRz: 0.45, elbowL: 0.65, elbowR: 0.65, headX: -0.42 } },
       { at: 4.4, pose: stand },

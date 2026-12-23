@@ -10,6 +10,7 @@ export const HEARTH_PLAN = {
   pillars: [0, 1, 2, 3].map((i) => (i * Math.PI) / 2 + Math.PI / 4),
   pillar: { out: 1.92, r: 0.4 },
   bowl: 1.05,
+  sunk: 0.34,
   edge: 0.2,
 }
 export const FAR_HEARTH = { x: -52, z: -122 }

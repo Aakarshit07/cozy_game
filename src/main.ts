@@ -186,7 +186,7 @@ function wakeValley() {
   told = false
   sound.ignite()
   save.flush()
-  for (let i = 0; i < 90; i++) sparks.add(HEARTH.x, hearth.y0 + 2.4, HEARTH.z, { v: [0, 3.4, 0], spread: 2, life: 2.4, size: 0.12, g: 0.6, color: '#ffae4a' })
+  for (let i = 0; i < 90; i++) sparks.add(HEARTH.x, hearth.y0 + 2.1, HEARTH.z, { v: [0, 3.4, 0], spread: 2, life: 2.4, size: 0.12, g: 0.6, color: '#ffae4a' })
 }
 
 // ── start, sound, time ──────────────────────────────────────────
@@ -269,7 +269,7 @@ function ambient(time: number) {
   }
   if (lit && time > nextEmber) {
     const burst = Math.random() < 0.06 ? 7 : 1
-    for (let i = 0; i < burst; i++) sparks.add(HEARTH.x + (Math.random() - 0.5) * 0.9, hearth.y0 + 2.5, HEARTH.z + (Math.random() - 0.5) * 0.9, { v: [0.15, 1.2, 0], spread: burst > 1 ? 0.8 : 0.4, life: 2.2, size: 0.05 + Math.random() * 0.04, g: 0.1, color: Math.random() < 0.4 ? '#ffd27a' : '#ff8a30' })
+    for (let i = 0; i < burst; i++) sparks.add(HEARTH.x + (Math.random() - 0.5) * 0.9, hearth.y0 + 2.2, HEARTH.z + (Math.random() - 0.5) * 0.9, { v: [0.15, 1.2, 0], spread: burst > 1 ? 0.8 : 0.4, life: 2.2, size: 0.05 + Math.random() * 0.04, g: 0.1, color: Math.random() < 0.4 ? '#ffd27a' : '#ff8a30' })
     nextEmber = time + 0.12
   }
   if (lit && time > nextWisp) {

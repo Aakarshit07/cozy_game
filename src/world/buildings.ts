@@ -111,14 +111,15 @@ export function makeHearth(x: number, z: number) {
 
   // fire bowl
   const bowl = new THREE.LatheGeometry([[0, 0], [0.42, 0], [0.34, 0.35], [0.5, 0.62], [1.02, 1.02], [1.06, 1.16], [0.92, 1.12], [0.5, 0.84], [0, 0.8]].map(([a, b]) => new THREE.Vector2(a, b)), 32)
-  g.add(mesh(bowl, lambert({ color: '#ab9f98' }), 0, 0.98, 0))
+  g.add(mesh(bowl, lambert({ color: '#ab9f98' }), 0, 0.98 - HEARTH_PLAN.sunk, 0))
   const fire = makeFire(HEARTH_FIRE)
+  fire.group.position.y = -HEARTH_PLAN.sunk
   g.add(fire.group)
   const halo = glow('#ff9d45', 7, 0)
-  halo.position.y = 2.8
+  halo.position.y = 2.8 - HEARTH_PLAN.sunk
   g.add(halo)
   const light = new THREE.PointLight('#ff9b4a', 0, 30, 1.1)
-  light.position.y = 3
+  light.position.y = 3 - HEARTH_PLAN.sunk
   g.add(light)
 
   const beam = new THREE.Mesh(
