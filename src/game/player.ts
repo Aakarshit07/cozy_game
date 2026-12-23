@@ -100,7 +100,7 @@ export class Player {
 
     const playing = this.animator.actions.current
     if (!this.approach && playing !== this.move) this.move = null
-    return this.animator.update(dt, time, { x: this.pos.x, y: this.pos.y, z: this.pos.z, yaw: this.group.rotation.y }, !!this.move)
+    return this.animator.update(dt, time, { x: this.pos.x, y: this.pos.y, z: this.pos.z, yaw: this.group.rotation.y }, this.move)
   }
 
   private pushOut(x: number, z: number, r: number, slip = false) {

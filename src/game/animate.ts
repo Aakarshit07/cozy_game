@@ -3,7 +3,14 @@ import type { Rig } from './rig'
 import { Actions, Spring, Walker, clamp, ease, hipCeiling, lerp, smooth, solveLeg, stride, wrap } from '../../engine/motion/index.ts'
 import type { Leg, V3 } from '../../engine/motion/index.ts'
 import { IDLES, LOWER } from './moves'
+import type { MoveName } from './moves'
 import { height, rng } from '../world/terrain'
+
+const UP = new THREE.Vector3(0, 1, 0), SIDE = new THREE.Vector3(1, 0, 0)
+/** The palm, from the elbow of the right-hand side */
+const HAND = new THREE.Vector3(0.014, -0.22, 0.04)
+/** Where the axe hangs: beside the hip, its head at the belt and the handle trailing behind the leg */
+const BELT = new THREE.Vector3(0.262, 0.575, -0.13), HUNG = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.62, 0, 0.1))
 
 export type Spot = { x: number; z: number; y?: number }
 
@@ -43,6 +50,12 @@ export class Animator {
   private hip = new THREE.Vector3()
   private at = new THREE.Vector3()
   private along = new THREE.Vector3()
+  private turn = new THREE.Quaternion()
+  private spin = new THREE.Quaternion()
+  private euler = new THREE.Euler()
+  /** 0 on the belt, 1 in the hand */
+  private drawn = 0
+  private ready = 0
   private rig: Rig
   private calm: boolean
 
@@ -52,12 +65,13 @@ export class Animator {
     this.leg = measure(rig)
     this.hips = new THREE.Vector3(0, rig.legs[0].position.y, 0)
     this.arms = rig.arms.map((a) => a.position.y)
+    rig.body.add(rig.axe) // it travels between the hand and the belt, so it belongs to neither
     this.headY = rig.head.position.y
     this.walker = new Walker(this.leg, Math.abs(rig.legs[0].position.x), height)
   }
 
-  /** Poses the rig for a body standing at `b`. `busy` while an action that belongs to the game is playing. Returns true on a footfall. */
-  update(dt: number, time: number, b: { x: number; y: number; z: number; yaw: number }, busy: boolean) {
+  /** Poses the rig for a body standing at `b`. `doing` is the move the game asked for, if one is playing. Returns true on a footfall. */
+  update(dt: number, time: number, b: { x: number; y: number; z: number; yaw: number }, doing: MoveName | null) {
     if (dt <= 0) return false
     const { rig, walker, actions } = this, on = (name: string, base: number) => actions.mix(name, base)
     actions.update(dt)
@@ -69,7 +83,7 @@ export class Animator {
     const g = walker.body(load), turning = wrap(b.yaw - this.yaw) / dt, push = (walker.pace - this.speed) / dt
     this.yaw = b.yaw
     this.speed = walker.pace
-    if (!walker.moving && !busy) this.wait(dt)
+    if (!walker.moving && !doing) this.wait(dt)
     else {
       this.still = 0
       if (actions.current === 'idle') actions.stop()
@@ -103,7 +117,7 @@ export class Animator {
       const rise = (height(f.x + n * 0.12, f.z + k * 0.12) - height(f.x - n * 0.09, f.z - k * 0.09)) / 0.21
       const at = this.at.set(dx * c - dz * s, f.y + f.lift - b.y, dx * s + dz * c).applyMatrix4(this.back).sub(rig.legs[i].position)
       const along = this.along.set(Math.sin(turn), rise, Math.cos(turn)).normalize().transformDirection(this.back)
-      const pose = solveLeg({ at: at.toArray() as V3, along: along.toArray() as V3, pitch: f.pitch, roll: f.roll }, this.leg)
+      const pose = solveLeg({ at: at.toArray() as V3, along: along.toArray() as V3, pitch: on(i ? 'heelR' : 'heelL', f.pitch), roll: f.roll }, this.leg)
       rig.legs[i].quaternion.set(...pose.hip)
       rig.shins[i].rotation.x = pose.knee
       rig.feet[i].rotation.x = pose.ankle
@@ -112,14 +126,11 @@ export class Animator {
     // ── arms, head and cloth follow ──
     g.arms.forEach((a, i) => {
       const side = i ? 'R' : 'L', out = on(`arm${side}z`, 0.12 + st.run * 0.06 + breath * 0.012 * rest)
-      rig.arms[i].rotation.set(on(`arm${side}x`, a.swing - lean * 0.5 - push * 0.004), 0, (i ? 1 : -1) * out)
+      rig.arms[i].rotation.set(on(`arm${side}x`, a.swing - lean * 0.5 - push * 0.004), (i ? -1 : 1) * on(`arm${side}y`, st.run * 0.3), (i ? 1 : -1) * out)
       rig.arms[i].position.y = this.arms[i] + breath * 0.004 * rest
       rig.elbows[i].rotation.x = -on(`elbow${side}`, a.elbow)
     })
-    rig.axe.rotation.x = on('axe', 1.35)
-    const stow = clamp(on('stow', 0))
-    rig.axe.visible = stow < 0.97
-    rig.axe.scale.setScalar(1 - stow * 0.96)
+    this.wield(dt, doing)
 
     this.glance.until -= dt
     if (this.glance.until < 0) this.glance = { x: (this.random() - 0.5) * 0.2, y: (this.random() - 0.5) * 1.1, until: 1.6 + this.random() * 3 }
@@ -137,6 +148,37 @@ export class Animator {
     rig.scarf.rotation.x = 0.44 + rig.flow.value * 0.3 + Math.sin(time * 5) * 0.1 * (0.3 + st.walk * 0.7) + Math.max(0, body.rotation.x) * 0.25
     rig.scarf.rotation.z = this.tail.update(clamp(turning * 0.12, -0.7, 0.7) + g.pelvis.sway * 4, dt)
     return walker.moving && walker.landed.length > 0
+  }
+
+  /** The axe hangs on the belt. It is in the hand to chop, and for a moment afterwards in case of another blow. */
+  private wield(dt: number, doing: MoveName | null) {
+    const { rig, actions } = this, [arm, elbow] = [rig.arms[1], rig.elbows[1]]
+    const ready = doing === 'chop' || (!doing && this.ready > 0 && this.speed < 3 && !rig.carried.visible)
+    this.ready = doing === 'chop' ? 2.5 : ready ? this.ready - dt : 0
+    // with a watering can in that hand there is no moment to share
+    this.drawn = doing === 'water' ? 0 : clamp(this.drawn + (ready ? dt / 0.1 : -dt / 0.25))
+    const k = smooth(0, 1, this.drawn), angle = actions.mix('axe', 1.35), at = this.at
+    this.turn.setFromEuler(this.euler.set(angle, 0, 0)).multiply(this.spin.setFromAxisAngle(UP, actions.mix('edge', 0)))
+    arm.updateMatrix()
+    elbow.updateMatrix()
+    // from the hand, a little below the middle of the handle, to where the belt holds it
+    at.set(HAND.x, HAND.y + Math.cos(angle) * 0.12, HAND.z + Math.sin(angle) * 0.12).applyMatrix4(elbow.matrix).applyMatrix4(arm.matrix)
+    this.turn.premultiply(elbow.quaternion).premultiply(arm.quaternion)
+    rig.axe.position.lerpVectors(BELT, at, k)
+    rig.axe.quaternion.slerpQuaternions(HUNG, this.turn, k)
+    const both = clamp(actions.mix('grip', 0)) * k
+    if (both > 0.01) this.reach(0, at.set(0, -0.26, 0).applyQuaternion(rig.axe.quaternion).add(rig.axe.position), both)
+  }
+  /** Bends an arm so that its hand is at `to`, seen from the body. */
+  private reach(i: number, to: THREE.Vector3, weight: number) {
+    const arm = this.rig.arms[i], elbow = this.rig.elbows[i], hand = this.along
+    to.sub(arm.position)
+    const far = to.length(), bend = (e: number) => hand.set(i ? HAND.x : -HAND.x, HAND.y, HAND.z).applyAxisAngle(SIDE, -e).add(elbow.position)
+    let a = 0.05, b = 2.4
+    for (let n = 0; n < 12; n++) { const m = (a + b) / 2; if (bend(m).length() > far) a = m; else b = m }
+    this.turn.setFromUnitVectors(bend(a).normalize(), to.normalize())
+    arm.quaternion.slerp(this.turn, weight)
+    elbow.rotation.x = lerp(elbow.rotation.x, -a, weight)
   }
 
   /** Something small to do now and then while nothing happens. */

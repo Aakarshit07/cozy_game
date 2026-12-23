@@ -11,7 +11,7 @@ function frame(dt: number, speed: number) {
   const g = gait(phase, speed, leg)
   g.legs.forEach((l, i) => { hips[i].rotation.x = l.hip; knees[i].rotation.x = l.knee })
   body.position.y = g.pelvis.bob; body.position.x = g.pelvis.sway
-  g.arms.forEach((a, i) => { arms[i].rotation.x = a.swing })
+  g.arms.forEach((a, i) => { arms[i].rotation.x = a.swing; elbows[i].rotation.x = -a.elbow })
 }
 ```
 Speed alone blends standing, walking and running, in proportion to the length of the legs. Add `ankle` (its height above the sole) to `leg` if the foot turns on its own, and apply `l.ankle`. Without it, the boot rolls from heel to ball.
@@ -24,7 +24,13 @@ walker.body()                                                      // sway, bob,
 const f = walker.feet[0]                                           // where this foot is, whether it is planted, how high it is lifted
 solveLeg({ at, along, pitch: f.pitch, roll: f.roll }, leg)         // `at` is the foot from its hip, `along` points to the toes
 ```
-`solveLeg` returns the turn of the thigh as a quaternion, plus `knee` and `ankle`. `walker.landed` lists the feet that just touched down, for sounds and dust. Lower the body by `hipCeiling` when a foot would be out of reach. `src/game/animate.ts` shows all of it together.
+`solveLeg` returns the turn of the thigh as a quaternion, plus `knee` and `ankle`. `walker.landed` lists the feet that just touched down, for sounds and dust. Lower the body by `hipCeiling` when a foot would be out of reach.
+
+## All of it together
+[example.ts](example.ts) is a whole program: a stick figure walks, runs and rests over hills with planted feet, and waves. It is strict TypeScript and needs nothing but this folder and a browser. Copy the folder, then:
+```
+npx esbuild motion/example.ts --bundle --outfile=example.js && echo '<body><script src=example.js></script>' > index.html
+```
 
 ## Actions as data
 ```ts
