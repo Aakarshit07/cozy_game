@@ -2,7 +2,7 @@
 
 One thing now, two things next, everything else waits. Finished work moves to [LOG.md](LOG.md).
 
-**Status:** version 5.5 is released. On the owner's Windows laptop, low detail runs at 59 to 60 frames a second and high detail at 33 to 42. Work on faster high detail has started. Waiting for the owner's answer: should the automatic quality keep the good picture when a browser limits the game to 30 frames a second?
+**Status:** version 5.5 is released. On the owner's Windows laptop, low detail runs at 59 to 60 frames a second and high detail at 33 to 42. Work on faster high detail has started. Waiting for the owner's answer: on a screen held at 30 frames a second the picture gets worse for about half a minute before it returns to its best. Should that be fixed?
 
 Guides worth reading when a task needs them, never installed: [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) and [claude-code-game-studios](https://github.com/donchitos/claude-code-game-studios).
 

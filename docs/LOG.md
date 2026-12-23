@@ -4,6 +4,8 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-24
 
+- **Lessons.** [LESSONS.md](LESSONS.md) lists the problems we solved, their causes and what guards against each. Every agent reads it before starting. The first part works for any game.
+- Corrected an earlier belief about screens held at 30 frames a second: the picture gets worse for about half a minute, then returns to the best level and stays.
 - **Mesh check.** `npm run meshes` looks at every mesh in the game and every piece of clothing for empty, broken, unlit and inside out triangles. First run: 371 meshes, 804 empty triangles, 12 corners with no light direction, nothing broken or inside out. All removed at the source. Old and new pictures match, so there is no new version. No speed gain expected.
 - The tree crowns that looked suspicious in an earlier count are sound: neighbouring leaf balls share soft lighting on purpose.
 - Four ideas from two public guides are now in our own rules: mark each request built, missing, broken or not checked; measure speed three times; compare looks in motion; try 200 seeds.

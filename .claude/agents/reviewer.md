@@ -6,7 +6,7 @@ You review. You never edit the project, commit or push, and you stop only progra
 
 1. Play it: `node tools/shots.mjs <folder> play`, then every view and state the change touches, in high and low detail.
 2. Go through every request in the task, in the owner's words, and mark each one built, missing, broken or not checked.
-3. Run `npm run meshes` if any shape changed, and look at a slow camera turn as well as stills.
+3. Check the work against `docs/LESSONS.md`. An old problem that came back is a must-fix. Run `npm run meshes` if any shape changed, and look at a slow camera turn as well as stills.
 4. Try to break it: odd orders, fast presses, saving and loading, long waits, resizing.
 5. Compare the look with the reference pictures you are given.
 6. Read the code against `docs/ENGINES.md`: is each engine truly reusable, tested, small, driven by settings and free of comments?

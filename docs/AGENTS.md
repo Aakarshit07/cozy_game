@@ -1,6 +1,6 @@
 # Agents
 
-Each agent has one job. Its full instructions are in `.claude/agents/`. They all follow the rules and the cycle in [ENGINES.md](ENGINES.md), and take work only from **Now** in [PLAN.md](PLAN.md).
+Each agent has one job. Its full instructions are in `.claude/agents/`. They all read [LESSONS.md](LESSONS.md) before starting, follow the rules and the cycle in [ENGINES.md](ENGINES.md), and take work only from **Now** in [PLAN.md](PLAN.md).
 
 ## Working with the owner
 
@@ -61,7 +61,7 @@ A new agent is made only when no current agent owns the area and the work is mor
 2. The agent follows the cycle: look, build, check, criticise, fix, hand over.
 3. The lead combines the work and tests the whole game.
 4. The reviewer checks it. Must-fix problems go back to the agent that owns the area.
-5. The lead updates the plan and the log, then releases.
+5. The lead updates the plan, the log and the lessons, then releases.
 
 - At most three agents build at once, and never two in the same files.
 - An agent runs only when it has a task. If no agent owns an area, the lead does it.
