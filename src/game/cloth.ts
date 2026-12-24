@@ -6,7 +6,7 @@ import type { Ring } from './layers'
 
 export type { Ring }
 
-export type Finish = { weave?: number; fuzz?: number; move?: 'cape' | 'tail' | 'skirt' | 'hair' | 'gown' | 'sash'; layer?: number; sway?: (p: THREE.Vector3) => number }
+export type Finish = { weave?: number; fuzz?: number; move?: 'cape' | 'tail' | 'skirt' | 'hair' | 'gown' | 'sash'; layer?: number; dome?: number; sway?: (p: THREE.Vector3) => number }
 export const LINEN: Finish = { weave: 0.05 }, TWILL: Finish = { weave: 0.04 }, KNIT: Finish = { weave: 0.05, fuzz: 0.5 }, LEATHER: Finish = { fuzz: 0.2 }
 export const SOLE: Finish = { fuzz: 0.1 }, SKIN: Finish = { fuzz: 0.15 }, HAIR: Finish = { weave: -0.3, fuzz: 0.4 }, METAL: Finish = { fuzz: 0.2 }, FLAT: Finish = { fuzz: 0 }
 const MOVES = { cape: 1, tail: 2, skirt: 3, hair: 4, gown: 5, sash: 6 }
@@ -189,7 +189,7 @@ export class Bolt {
   sew() {
     const count = this.parts.reduce((n, p) => n + p.g.attributes.position.count, 0)
     const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), col = new Float32Array(count * 3), cloth = new Float32Array(count * 4)
-    const idx: number[] = [], v = new THREE.Vector3(), nm = new THREE.Matrix3(), colors = new Map<string, THREE.Color>()
+    const idx: number[] = [], v = new THREE.Vector3(), out = new THREE.Vector3(), nm = new THREE.Matrix3(), colors = new Map<string, THREE.Color>()
     let o = 0
     for (const { g, paint, finish, at } of this.parts) {
       const P = g.attributes.position, N = g.attributes.normal, uv = g.attributes.uv
@@ -204,7 +204,10 @@ export class Bolt {
         cloth[k * 4 + 1] = fuzz
         cloth[k * 4 + 2] = move
         cloth[k * 4 + 3] = finish.sway?.(v) ?? 0
-        v.fromBufferAttribute(N, i).applyNormalMatrix(nm).toArray(nor, k * 3)
+        out.copy(v)
+        v.fromBufferAttribute(N, i).applyNormalMatrix(nm)
+        if (finish.dome) v.lerp(out.setZ(out.z + 0.012).normalize(), finish.dome).normalize()
+        v.toArray(nor, k * 3)
         const name = typeof paint === 'string' ? paint : paint(uv.getX(i), uv.getY(i))
         if (!colors.has(name)) colors.set(name, new THREE.Color(name))
         colors.get(name)!.toArray(col, k * 3)
@@ -214,13 +217,13 @@ export class Bolt {
       o += P.count
       g.dispose()
     }
-    const out = new THREE.BufferGeometry()
-    out.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    out.setAttribute('normal', new THREE.BufferAttribute(nor, 3))
-    out.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    out.setAttribute('aCloth', new THREE.BufferAttribute(cloth, 4))
-    out.setIndex(idx)
-    return dropEmpty(out)
+    const sewn = new THREE.BufferGeometry()
+    sewn.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    sewn.setAttribute('normal', new THREE.BufferAttribute(nor, 3))
+    sewn.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    sewn.setAttribute('aCloth', new THREE.BufferAttribute(cloth, 4))
+    sewn.setIndex(idx)
+    return dropEmpty(sewn)
   }
 }
 

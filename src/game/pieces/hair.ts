@@ -9,6 +9,7 @@ const { smoothstep, lerp } = THREE.MathUtils
 const HEM = -0.7, DEPTH = 0.085, MIDDLE: P3 = [0, 0, -0.012]
 const hang = (p: THREE.Vector3) => 1 - smoothstep(p.y, 1.13, 1.37)
 const SOFT: Finish = { weave: -0.14, fuzz: 0.32 }, BEHIND: Finish = { ...SOFT, move: 'hair', sway: hang }, AHEAD: Finish = { ...BEHIND, layer: 5 }, DRAPED: Finish = { ...BEHIND, layer: 7 }, LINING: Finish = { ...BEHIND, layer: 2 }
+const ROUND: Finish = { ...SOFT, dome: 0.6 }
 const step = (k: number, n = 40) => Math.round(k * n) / n
 const wobble = (i: number, n: number) => Math.sin(i * n + n)
 
@@ -84,14 +85,26 @@ export const longHair: Make = ({ head, body }, { dyes: [c], covered, over, grow 
 
 const INK = '#241016', EMBER = '#ff9a78'
 const CLUMPS = [
-  { from: -0.2, to: 0.16, tip: 1.7, lean: 0.4 }, { from: 0.16, to: 0.5, tip: 1.6, lean: 0.7 }, { from: 0.5, to: 0.88, tip: 1.58, lean: 0.75 }, { from: 0.88, to: 1.3, tip: 1.86, lean: 0.6 },
-  { from: 1.3, to: 1.86, tip: 2.0, lean: 0.62 }, { from: 1.86, to: 2.42, tip: 2.22, lean: 0.6 }, { from: 2.42, to: 2.96, tip: 2.4, lean: 0.56 }, { from: 2.96, to: 3.42, tip: 2.46, lean: 0.45 },
-  { from: 3.42, to: 3.94, tip: 2.36, lean: 0.4 }, { from: 3.94, to: 4.5, tip: 2.2, lean: 0.4 }, { from: 4.5, to: 5.0, tip: 1.98, lean: 0.38 }, { from: 5.0, to: 5.4, tip: 1.84, lean: 0.4 },
-  { from: 5.4, to: 5.76, tip: 1.72, lean: 0.36 }, { from: 5.76, to: Math.PI * 2 - 0.2, tip: 1.6, lean: 0.4 },
+  { from: -0.2, to: 0.12, tip: 1.7, lean: 0.45 },
+  { from: 0.12, to: 0.3, tip: 1.48, lean: 0.6 },
+  { from: 0.3, to: 0.82, tip: 1.64, lean: 0.72 },
+  { from: 0.82, to: 1.02, tip: 1.86, lean: 0.6 },
+  { from: 1.02, to: 1.62, tip: 1.98, lean: 0.66 },
+  { from: 1.62, to: 1.85, tip: 2.2, lean: 0.5 },
+  { from: 1.85, to: 2.6, tip: 2.32, lean: 0.62 },
+  { from: 2.6, to: 2.85, tip: 2.56, lean: 0.5 },
+  { from: 2.85, to: 3.5, tip: 2.44, lean: 0.55 },
+  { from: 3.5, to: 3.75, tip: 2.58, lean: 0.5 },
+  { from: 3.75, to: 4.45, tip: 2.26, lean: 0.4 },
+  { from: 4.45, to: 4.7, tip: 2.16, lean: 0.5 },
+  { from: 4.7, to: 5.25, tip: 1.94, lean: 0.36 },
+  { from: 5.25, to: 5.45, tip: 1.8, lean: 0.4 },
+  { from: 5.45, to: 5.9, tip: 1.68, lean: 0.3 },
+  { from: 5.9, to: Math.PI * 2 - 0.2, tip: 1.52, lean: 0.4 },
 ]
 type Wisp = { clump: number; from: number; to: number; root: number; past: number; wide: number; lift?: number }
 const WISPS: Wisp[] = CLUMPS.flatMap((_, i): Wisp[] => {
-  const w = (n: number) => wobble(i, n), front = i < 3 || i > 11
+  const w = (n: number) => wobble(i, n), front = Math.cos(CLUMPS[i].from) > 0.6
   return [
     { clump: i, from: 0.24 + 0.08 * w(2.1), to: 0.12 + 0.1 * w(1.4), root: 0.62 + 0.12 * w(3.1), past: -0.02 + 0.07 * w(2.8), wide: 0.0115 },
     { clump: i, from: 0.7 + 0.08 * w(1.7), to: 0.86 + 0.1 * w(2.3), root: 0.72 + 0.14 * w(1.2), past: (front ? -0.06 : 0) + 0.08 * w(1.9), wide: 0.0095 },
@@ -100,44 +113,45 @@ const WISPS: Wisp[] = CLUMPS.flatMap((_, i): Wisp[] => {
 })
 const FLYAWAYS = [[0.75, 0.7, 1.35], [1.35, 0.55, 1.5], [2.0, 0.8, 1.75], [2.75, 0.6, 1.5], [3.6, 0.75, 1.8], [4.3, 0.55, 1.45], [4.95, 0.7, 1.6], [5.5, 0.6, 1.3]]
 const STAR = [[0.02, 1.22, 0.021], [0.42, 0.95, 0.011], [-0.4, 1.02, 0.012], [0.85, 0.74, 0.008], [-0.82, 0.7, 0.008], [1.35, 0.62, 0.007], [-1.3, 0.66, 0.007], [2.1, 0.5, 0.007], [-2.2, 0.52, 0.007], [3.1, 0.46, 0.007]]
-const CROP = { each: 9, rows: 15, relief: 0.013, notch: 0.36, fringe: 0.3, clear: 0.012, sweep: 0.34, lift: 0.017, flick: 0.062 }
+const CROP = { each: 9, rows: 15, relief: 0.019, notch: 0.36, fringe: 0.3, clear: 0.012, sweep: 0.34, lift: 0.036, flick: 0.05 }
 const COWLICK: P3[][] = [[[0.0, 0.166, 0.03], [0.022, 0.19, 0.04], [0.052, 0.197, 0.056], [0.084, 0.184, 0.072]], [[0.0, 0.166, 0.03], [-0.02, 0.187, 0.044], [-0.047, 0.19, 0.064], [-0.072, 0.173, 0.08]]]
 
 function clumpAt(k: number) { const i = Math.min(CLUMPS.length - 1, Math.floor(k / CROP.each)); return within(i, k / CROP.each - i) }
 function within(i: number, s: number) {
   const clump = CLUMPS[i]
   const bent = s < clump.lean ? (s / clump.lean) * 0.5 : 0.5 + ((s - clump.lean) / (1 - clump.lean)) * 0.5
-  return { i, clump, turn: lerp(clump.from, clump.to, s), full: Math.sin(Math.PI * bent), point: 1 - Math.pow(Math.abs(2 * bent - 1), 0.9), deep: 0.55 + 0.45 * wobble(i, 2.6) }
+  return { i, clump, size: Math.min(1, (clump.to - clump.from) / 0.5), turn: lerp(clump.from, clump.to, s), full: Math.sin(Math.PI * bent), point: 1 - Math.pow(Math.abs(2 * bent - 1), 0.9), deep: 0.55 + 0.45 * wobble(i, 2.6) }
 }
 
 export const tousled: Make = ({ head }, { dyes: [c], covered }) => {
   const flat = covered('crown'), hood = covered('nape') && !flat, tight = flat || hood, r = flat ? 0.166 : 0.169, start = flat ? 0.5 : 0
   const cols = CLUMPS.length * CROP.each, { rows } = CROP, relief = CROP.relief * (tight ? 0.4 : 1), night = mix(c, INK, 0.85)
   const at = (u: number) => clumpAt(Math.round(u * cols) % cols)
-  const hem = (point: number, tip: number) => tip - (tip < 1.75 ? CROP.fringe : CROP.notch) * (1 - point)
-  const lie = ({ i, turn, full, point, deep }: ReturnType<typeof within>, f: number, down: number, above = 0): P3 => {
+  const hem = ({ point, size, clump: { tip } }: ReturnType<typeof within>) => tip - (tip < 1.75 ? CROP.fringe : CROP.notch) * (0.4 + 0.6 * size) * (1 - point)
+  const raise = (f: number) => (tight ? 0 : CROP.lift * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, f / 1.7))))
+  const lie = ({ i, turn, full, point, deep, size }: ReturnType<typeof within>, f: number, down: number, above = 0): P3 => {
     const strand = smoothstep(f, 0.55 + 0.3 * deep, 1.55), swirl = smoothstep(f, 0.1, 1.5), side = smoothstep(Math.abs(Math.PI - turn), 2.75, 1.7)
-    const free = CROP.clear * smoothstep(Math.cos(turn), -0.2, 0.5) * smoothstep(f, 0.7, 1.1) + (tight ? 0 : CROP.lift * Math.sin(Math.PI * Math.min(1, f / 1.5)) + CROP.flick * (0.6 + 0.4 * wobble(i, 1.7)) * point * down ** 4 * side + 0.004 * wobble(i, 3.3) * strand * full)
-    return scalp(turn + (CROP.sweep * swirl * Math.sin(turn + 0.9) + 0.1 * wobble(i, 1.3) * point * down ** 3 * side) * (tight ? 0.4 : 1), f, r + relief * (1.5 - 0.7 * deep) * strand * (full - (tight ? 0.1 : 0.35)) + free + above)
+    const free = CROP.clear * smoothstep(Math.cos(turn), -0.2, 0.5) * smoothstep(f, 0.7, 1.1) + raise(f) + (tight ? 0 : CROP.flick * (0.6 + 0.4 * wobble(i, 1.7)) * point * down ** 4 * side + 0.004 * wobble(i, 3.3) * strand * full)
+    return scalp(turn + (CROP.sweep * swirl * Math.sin(turn + 0.9) + 0.1 * wobble(i, 1.3) * point * down ** 3 * side) * (tight ? 0.4 : 1), f, r + relief * (0.45 + 0.55 * size) * (1.5 - 0.7 * deep) * strand * (full - (tight ? 0.1 : 0.35)) + free + above)
   }
   const crop = skinned(cols, rows, true, (u, t, v) => {
     const place = at(u), inner = t > 0.99, down = inner ? 0.97 : Math.min(1, t / (1 - 1 / rows))
-    v.set(...lie(place, lerp(start, hem(place.point, place.clump.tip), down), down, inner ? -0.012 : 0))
+    v.set(...lie(place, lerp(start, hem(place), down), down, inner ? -0.012 : 0))
   })
   const wisp = ({ clump, from, to, root, past, wide, lift = 0 }: Wisp) => {
-    const tip = CLUMPS[clump].tip, end = hem(within(clump, to).point, tip) + 0.1 + past, first = tight ? Math.max(root, 0.95) : root
+    const end = hem(within(clump, to)) + 0.1 + past, first = tight ? Math.max(root, 0.95) : root
     return lock(Array.from({ length: 6 }, (_, k): P3 => { const t = k / 5; return lie(within(clump, lerp(from, to, t * t)), lerp(first, end, t), t, 0.004 * Math.sin(Math.PI * Math.min(1, t * 1.2)) - 0.004 * (1 - t) ** 3 + (tight ? 0 : lift * t * t)) }), wide, wide * 0.45, slim, MIDDLE, 9, 5)
   }
   const tone = (a: number, t: number) => {
-    const { i, clump, full, point, deep } = at(a / (Math.PI * 2)), f = lerp(start, hem(point, clump.tip), t)
+    const place = at(a / (Math.PI * 2)), { i, full, deep } = place, f = lerp(start, hem(place), t)
     const shade = mix(mix(c, EMBER, step(0.03 + 0.04 * (i % 3) * full)), INK, step(0.34 * Math.pow(1 - full, 1.6) * smoothstep(f, 0.5 + 0.4 * deep, 1.5)))
     return mix(shade, night, step(1 - smoothstep(f, 0.06, 0.3)))
   }
-  head.add(crop, tone, SOFT)
-  head.add(skinned(28, 6, true, (u, t, v) => { const a = u * Math.PI * 2, back = Math.max(0, -Math.cos(a)); v.set(...scalp(a, lerp(start, 1.24 + 0.72 * Math.sqrt(back) + 0.24 * Math.abs(Math.sin(a)), t), r - 0.011)) }), mix(c, INK, 0.45), SOFT)
-  WISPS.forEach((w, i) => head.add(wisp(w), mix(c, i % 3 ? EMBER : INK, step(i % 3 === 1 ? 0.07 : i % 3 ? 0.03 : 0.1)), SOFT))
+  head.add(crop, tone, ROUND)
+  head.add(skinned(28, 6, true, (u, t, v) => { const a = u * Math.PI * 2, back = Math.max(0, -Math.cos(a)); v.set(...scalp(a, lerp(start, 1.24 + 0.72 * Math.sqrt(back) + 0.24 * Math.abs(Math.sin(a)), t), r - 0.011)) }), mix(c, INK, 0.45), ROUND)
+  WISPS.forEach((w, i) => head.add(wisp(w), mix(c, i % 3 ? EMBER : INK, step(i % 3 === 1 ? 0.07 : i % 3 ? 0.03 : 0.1)), ROUND))
   if (tight) return
-  for (const [a, from, to] of FLYAWAYS) head.add(lock(Array.from({ length: 5 }, (_, k): P3 => { const t = k / 4; return scalp(a + 0.22 * t * t, lerp(from, to, t), r + 0.014 + 0.018 * t * t) }), 0.0032, 0.0026, slim, MIDDLE, 8, 4), mix(c, EMBER, 0.05), SOFT)
-  for (const [a, to, wide] of STAR) head.add(lock(Array.from({ length: 6 }, (_, k): P3 => { const t = k / 5, f = lerp(0.03, to, t); return scalp(a + 0.12 * t * t * Math.sign(a), f, r + CROP.lift * Math.sin(Math.PI * Math.min(1, f / 1.5)) + 0.003 + relief * 0.5 * smoothstep(f, 0.6, 1.2)) }), wide, 0.006, slim, MIDDLE, 9, 6), night, SOFT)
-  for (const path of COWLICK) head.add(lock(path, 0.0105, 0.007, slim, [0, 0.06, 0], 9, 6), night, SOFT)
+  for (const [a, from, to] of FLYAWAYS) head.add(lock(Array.from({ length: 5 }, (_, k): P3 => { const t = k / 4; return scalp(a + 0.22 * t * t, lerp(from, to, t), r + raise(lerp(from, to, t)) + 0.008 + 0.02 * t * t) }), 0.0032, 0.0026, slim, MIDDLE, 8, 4), mix(c, EMBER, 0.05), ROUND)
+  for (const [a, to, wide] of STAR) head.add(lock(Array.from({ length: 6 }, (_, k): P3 => { const t = k / 5, f = lerp(0.03, to, t); return scalp(a + 0.12 * t * t * Math.sign(a), f, r + raise(f) + 0.004 + relief * 0.5 * smoothstep(f, 0.6, 1.2)) }), wide, 0.006, slim, MIDDLE, 9, 6), night, ROUND)
+  for (const path of COWLICK) head.add(lock(path.map(([x, y, z]): P3 => [x, y + raise(0), z]), 0.0105, 0.007, slim, [0, 0.06, 0], 9, 6), night, ROUND)
 }

@@ -15,7 +15,7 @@ Always test: beside the reference and beside the cottage; front, side and back; 
 
 ## Mistakes to avoid
 
-- Living things are one smooth surface, never balls and pills pushed together. Hair too: separate pointed pieces look like leaves.
+- Living things are one smooth surface, never balls and pills pushed together. Hair too: separate pointed pieces look like leaves. Give it volume, mixed sizes and thin strands.
 - Flat faces keep their own lighting. Compare old and new close up.
 - Count triangles for each part, and spend them where the eye goes.
 - Run `npm run meshes` after changing a shape.
