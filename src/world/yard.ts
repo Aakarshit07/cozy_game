@@ -1,14 +1,14 @@
 import * as THREE from 'three'
 import { dropEmpty } from '../../engine/perf/trim.three.ts'
 import { lambert, misty } from './mist'
-import { COTTAGE, fromYard, height, rng } from './terrain'
+import { COTTAGE, YARD, fromYard, height, rng } from './terrain'
 import { BLOCK, Bits, box, mesh, pick } from './bits'
 import { bloomMat, roseGeometry } from './house/blooms'
 import { sprigCard, sprigMaterial } from './leaves'
 import type { Circle } from './plants'
 
 const LEAVES = ['#6d9a4e', '#7fa850', '#5c8a4c', '#94b554']
-export const GATE = { x: 2.45, z: 7.5, w: 2.3 }
+export const GATE = { x: 2.45, z: YARD.front, w: 2.3 }
 
 type Rail = { from: { x: number; z: number }; to: { x: number; z: number } }
 
@@ -29,7 +29,7 @@ export function makeYard(lampGlass: THREE.Material) {
     const len = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), n = Math.round(len / 0.3), posts = 5
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, gy = y(x, z)
-      const blown = z0 === z1 && x < -4.1 && x > -5.9
+      const blown = z0 === F && z1 === F && x < -4.1 && x > -5.9
       if (i % posts === 0 || i === n) planks.add([x, gy + 0.42, z + (blown ? 0.15 : 0)], [blown ? 0.5 : (r() - 0.5) * 0.14, a + (r() - 0.5) * 0.4, (r() - 0.5) * 0.14], [0.17, 1.05 + r() * 0.16, 0.16], pick(r, TIMBER), 0.95 + r() * 0.1)
       if (i % posts === 0 && i < n) {
         const m = Math.min(posts, n - i), cx = x + (((x1 - x0) / n) * m) / 2, cz = z + (((z1 - z0) / n) * m) / 2
@@ -37,11 +37,13 @@ export function makeYard(lampGlass: THREE.Material) {
       }
     }
   }
-  const L = -7.4, R = 7.6, F = GATE.z, gl = GATE.x - GATE.w / 2, gr = GATE.x + GATE.w / 2
+  const { left: L, right: R, back: B } = YARD, F = GATE.z, gl = GATE.x - GATE.w / 2, gr = GATE.x + GATE.w / 2
   fence(L, F, gl, F)
   fence(gr, F, R, F)
-  fence(L, F, L, -1.5)
+  fence(L, F, L, B)
+  fence(L, B, R, B)
   fence(R, F, R, -0.5)
+  fence(R, -3.4, R, B)
 
   const archY = y(GATE.x, F)
   for (const s of [-1, 1]) for (const d of [-0.28, 0.28]) planks.add([GATE.x + s * (GATE.w / 2 - 0.05), archY + 1.05, F + d], [0, 0, (r() - 0.5) * 0.03], [0.13, 2.2, 0.13], '#8f7150')
@@ -77,8 +79,10 @@ export function makeYard(lampGlass: THREE.Material) {
     rock(x, z, [0.62 + r() * 0.16, 0.1, 0.5 + r() * 0.12], 0.0)
   }
 
-  const bx = -4.9, bz = 5.2
-  for (const [x, z, w, d] of [[bx, bz - 1.65, 3.7, 0.1], [bx, bz + 1.65, 3.7, 0.1], [bx - 1.85, bz, 0.1, 3.3], [bx + 1.85, bz, 0.1, 3.3]]) planks.add([x, y(x, z) + 0.05, z], [0, 0, 0], [w, 0.2, d], '#b98f62')
+  for (let i = 0; i < 9; i++) rock(4.35 + Math.sin(i * 2.1) * 0.14 - Math.max(0, i - 6) * 0.3, 2.7 - i * 0.84, [0.56 + r() * 0.14, 0.1, 0.46 + r() * 0.1])
+
+  const { x: bx, z: bz, wide, deep } = YARD.garden
+  for (const [x, z, w, d] of [[bx, bz - deep / 2, wide, 0.1], [bx, bz + deep / 2, wide, 0.1], [bx - wide / 2, bz, 0.1, deep], [bx + wide / 2, bz, 0.1, deep]]) planks.add([x, y(x, z) + 0.05, z], [0, 0, 0], [w, 0.2, d], '#b98f62')
 
   const logs = new Bits(new THREE.CylinderGeometry(0.13, 0.13, 0.75, 9).rotateZ(Math.PI / 2), lambert({ color: '#937a62' })), ends = new Bits(new THREE.CircleGeometry(0.115, 10), lambert({ color: '#e3c597' }))
   for (let row = 0; row < 5; row++) for (let i = 0; i < 9 - row; i++) {
@@ -119,7 +123,7 @@ export function makeYard(lampGlass: THREE.Material) {
   const spout = mesh(new THREE.CylinderGeometry(0.018, 0.03, 0.34, 8), tin, 0.22, 0.18, 0)
   spout.rotation.z = -0.85
   can.add(spout)
-  can.position.set(-2.75, y(-2.75, 4.3), 4.35)
+  can.position.set(bx + wide / 2 + 0.4, y(bx + wide / 2 + 0.4, bz + 1.2), bz + 1.2)
   can.rotation.y = 0.8
   g.add(can)
 

@@ -4,6 +4,7 @@ import { basin, blobShore, keepAshore } from '../../engine/water/index.ts'
 import { misty } from './mist'
 
 export const COTTAGE = { x: -7, z: 5, turn: 0.5 }
+export const YARD = { left: -7.4, right: 7.6, front: 7.5, back: -9.4, garden: { x: 2.8, z: -6.3, wide: 3.7, deep: 3.3 } }
 export const HEARTH = { x: 20, z: -36 }
 export const HEARTH_PLAN = {
   turn: -0.54,
@@ -27,7 +28,7 @@ export function toYard(x: number, z: number) {
   const c = Math.cos(COTTAGE.turn), s = Math.sin(COTTAGE.turn), dx = x - COTTAGE.x, dz = z - COTTAGE.z
   return { x: dx * c - dz * s, z: dx * s + dz * c }
 }
-export const inYard = (x: number, z: number) => { const p = toYard(x, z); return p.x > -7.6 && p.x < 7.8 && p.z > -3.5 && p.z < 7.8 }
+export const inYard = (x: number, z: number) => { const p = toYard(x, z); return p.x > YARD.left - 0.2 && p.x < YARD.right + 0.2 && p.z > YARD.back - 0.3 && p.z < YARD.front + 0.3 }
 
 const PATH = new THREE.CatmullRomCurve3(
   [[-4.4, 9.6], [1, 11], [8, 5], [7, -6], [12, -17], [14, -26], [20, -36]].map(([x, z]) => new THREE.Vector3(x, 0, z)),
@@ -65,7 +66,7 @@ export const stayAshore = (p: { x: number; z: number }) => keepAshore(p, shoreDi
 
 export function height(x: number, z: number) {
   let h = noise(x, z) * 1.5
-  h *= smooth(6, 15, Math.hypot(x - COTTAGE.x, z - COTTAGE.z))
+  h *= smooth(9, 17, Math.hypot(x - COTTAGE.x, z - COTTAGE.z))
   h += 3.6 * (1 - smooth(5.5, 20, Math.hypot(x - HEARTH.x, z - HEARTH.z)))
   const s = shoreDistance(x, z)
   if (s < 9) {

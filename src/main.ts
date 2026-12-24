@@ -113,7 +113,7 @@ function say(title: string, line: string, ms = 5500) {
   bannerOff = window.setTimeout(() => banner.classList.remove('on'), ms)
 }
 function currentGoal() {
-  if (lit) return farm.started() ? '' : 'Go back to the cottage and tend the garden.'
+  if (lit) return farm.started() ? '' : 'Go home and tend the garden behind the cottage.'
   if (laid >= WOOD_NEEDED) return 'Light the Hearth.'
   if (wood + laid >= WOOD_NEEDED) return 'Carry the wood up the path to the old Hearth.'
   return `Gather wood from the pale trees by the path. ${wood + laid} of ${WOOD_NEEDED}`

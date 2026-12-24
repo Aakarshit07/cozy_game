@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { solidCorners } from '../../engine/perf/index.ts'
 import { lambert, misty, plain, softLeaf } from './mist'
-import { COTTAGE, fromYard, height, rng } from './terrain'
+import { COTTAGE, YARD, fromYard, height, rng } from './terrain'
 
-const BED = { x: -4.9, z: 5.2, rows: [-1.05, -0.03, 0.99], step: 0.72, across: 4 }
+const BED = { x: YARD.garden.x, z: YARD.garden.z, rows: [-1.05, -0.03, 0.99], step: 0.72, across: 4 }
 export const PLOTS = BED.rows.flatMap((dz) => Array.from({ length: BED.across }, (_, i) => ({ x: BED.x + (i - (BED.across - 1) / 2) * BED.step, z: BED.z + dz })))
 const TOP = 0.17
 

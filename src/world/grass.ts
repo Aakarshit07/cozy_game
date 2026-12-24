@@ -1,12 +1,13 @@
 import * as THREE from 'three'
 import { eachTile } from '../../engine/perf/index.ts'
 import { misty, softLeaf } from './mist'
-import { HEARTH, PLAY, groundColor, height, inYard, isShore, noise, pathDistance, rng, toYard } from './terrain'
+import { HEARTH, PLAY, YARD, groundColor, height, inYard, isShore, noise, pathDistance, rng, toYard } from './terrain'
 
 const SPAN = 136
 const FADE = 20, THIN = 28
 
 function bake() {
+  const bed = YARD.garden
   const C = 512, H = 256, color = new Uint8Array(C * C * 4), h = new Float32Array(H * H), c = new THREE.Color(), r = rng(12)
   for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) {
     const x = PLAY.x + ((i + 0.5) / C - 0.5) * SPAN, z = PLAY.z + ((j + 0.5) / C - 0.5) * SPAN, k = (j * C + i) * 4
@@ -19,7 +20,7 @@ function bake() {
     if (inYard(x, z)) tall *= 0.62
     if (isShore(x, z)) tall = 0
     if (Math.abs(y.x) < 3.35 && Math.abs(y.z) < 2.45) tall = 0
-    if (Math.abs(y.x + 4.9) < 1.9 && Math.abs(y.z - 5.2) < 1.7) tall = 0
+    if (Math.abs(y.x - bed.x) < bed.wide / 2 + 0.05 && Math.abs(y.z - bed.z) < bed.deep / 2 + 0.05) tall = 0
     if (Math.hypot(x - HEARTH.x, z - HEARTH.z) < 3.6) tall = 0
     tall *= THREE.MathUtils.smoothstep(pathDistance(x, z) + Math.sin(x * 3.1 + z * 2.3) * 0.16, 0.7, 1.7)
     color[k + 3] = THREE.MathUtils.clamp(tall, 0, 1) * 255
