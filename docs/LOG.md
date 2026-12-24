@@ -4,6 +4,7 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-24
 
+- **The building kit.** Our cottage is now made from small named parts, a recipe of settings and a seed, and looks the same as before: 18 bricks moved by up to 3 cm. It costs the same to draw. A second recipe makes a different house with no new code; it is only a test and is not in the game. The roof and the shutter each have a damaged and a whole version, ready for repairs. Pictures in `docs/screenshots/kit`. Not in a released version yet, because nothing looks different.
 - **Version 5.7: play as the sister or the brother.** A new game asks who you will be and what you are called. A name is optional. Whoever is not chosen leaves the scene, because the owner has not decided whether they live in the valley too. Start over now asks again, so it also resets the clothes. The whole story was played as each of them with no errors.
 - **Clothes and hair no longer cut through each other in the mixes the reviewer found**: long hair with a kerchief over a mantle, long hair with a scarf, and an open jacket over the apron dress. Clothes now measure what is under them, in `src/game/layers.ts`, with tests. His sash follows his leg, her skirt falls round a raised knee, and her hair keeps its body in a run. Old outfits are unchanged. Left: a small dark patch at her hip in the deepest kneel, and a few pixels of jacket through his sash in some running frames.
 - The clothes screen always shows the piece you are wearing, also on a phone.
