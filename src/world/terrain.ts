@@ -2,6 +2,9 @@ import * as THREE from 'three'
 import { solidCorners } from '../../engine/perf/index.ts'
 import { basin, blobShore, keepAshore } from '../../engine/water/index.ts'
 import { misty } from './mist'
+import { planHouse } from './house/check'
+import { floorOf } from './house/measure'
+import { COTTAGE_RECIPE } from './house/recipe'
 
 export const COTTAGE = { x: -7, z: 5, turn: 0.5 }
 export const YARD = { left: -7.4, right: 7.6, front: 7.5, back: -9.4, garden: { x: 2.8, z: -6.3, wide: 3.7, deep: 3.3 } }
@@ -81,7 +84,13 @@ export function height(x: number, z: number) {
 }
 
 const HEARTH_FLOOR = height(HEARTH.x, HEARTH.z)
+const cottageFloor = floorOf(planHouse(COTTAGE_RECIPE))
+function atHome(x: number, z: number) {
+  const p = toYard(x, z)
+  return Math.max(height(x, z), Math.abs(p.x) < 4 && Math.abs(p.z) < 4 ? cottageFloor(p.x, p.z) : 0)
+}
 export function ground(x: number, z: number) {
+  if (Math.hypot(x - COTTAGE.x, z - COTTAGE.z) < 5.7) return atHome(x, z)
   const land = height(x, z), d = Math.hypot(x - HEARTH.x, z - HEARTH.z)
   if (d > HEARTH_PLAN.steps[0].r + HEARTH_PLAN.edge) return land
   let top = land

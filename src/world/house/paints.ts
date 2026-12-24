@@ -15,7 +15,7 @@ const FLAKING = `
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*1.35+.03, smoothstep(.63,.665,worn)*(1.-flake));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55,.42,.27)*(.75+.5*pn(vWp*vec3(4.,9.,4.))), flake);`
 
-function plasterPaint(color: string, weathered: boolean) {
+export function plasterPaint(color: string, weathered: boolean) {
   const m = new THREE.MeshLambertMaterial({ color })
   m.userData.paint = weathered ? FLAKING : BRUSHED
   return misty(m)
@@ -27,10 +27,10 @@ function underEaves(p: THREE.MeshLambertMaterialParameters) {
 }
 const glass = (color: string, emissive: string) => misty(new THREE.MeshLambertMaterial({ color, emissive, emissiveIntensity: 0 }))
 
-function leadLattice() {
+export function leadLattice(color = '#3a3438', thick = 6) {
   const lat = document.createElement('canvas'), x = lat.getContext('2d')!
   lat.width = lat.height = 128
-  x.lineWidth = 6
+  x.lineWidth = thick
   for (let i = -4; i <= 8; i++) for (const way of [100, -100]) { x.moveTo(i * 25.6, 0); x.lineTo(i * 25.6 + way, 128) }
   x.stroke()
   for (const [under, colour] of [['source-in', '#fff'], ['destination-over', '#000']] as const) {
@@ -38,7 +38,7 @@ function leadLattice() {
     x.fillStyle = colour
     x.fillRect(0, 0, 128, 128)
   }
-  const m = lambert({ color: '#3a3438', alphaTest: 0.4 })
+  const m = lambert({ color, alphaTest: 0.4 })
   m.alphaMap = new THREE.CanvasTexture(lat)
   return m
 }

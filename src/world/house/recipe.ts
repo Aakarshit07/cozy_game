@@ -27,7 +27,7 @@ export const kit = createKit({
     lantern: { on: 'wall', width: 0.16, from: 1.7, to: 2.12 },
     chimney: { on: 'roof', width: 0.865, depth: 0.865, spread: 1.12, sunk: 0.25, above: 0.7 },
   },
-  states: { roof: ['whole', 'torn'], window: ['whole', 'broken'] },
+  states: { roof: ['whole', 'torn'], window: ['whole', 'broken'], door: ['shut', 'open'] },
 })
 
 const COTTAGE_SEEDS = {

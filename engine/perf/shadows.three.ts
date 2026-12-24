@@ -6,6 +6,7 @@ export function cacheShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
   const root = () => Object.assign(new THREE.Group(), { matrixWorldAutoUpdate: false })
   const stillRoot = root(), movingRoot = root(), nothing: THREE.Object3D[] = []
   const known = new Set<THREE.Object3D>(), viewed: Viewed[] = [], seen = new THREE.Matrix4(), now = new THREE.Matrix4()
+  let unseen: THREE.Object3D[] = []
   let kept: THREE.WebGLRenderTarget | null = null, live: THREE.WebGLRenderTarget | null = null, stale = true, due = false, redraws = 0
   map.autoUpdate = false
   const pass = (lights: THREE.Light[], from: THREE.Object3D, camera: THREE.Camera) => {
@@ -27,7 +28,9 @@ export function cacheShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
       shadow.updateMatrices(light as never)
       for (const v of viewed) v.view(shadow.camera)
       shadow.map = kept
+      for (const x of unseen) x.visible = true
       pass(lights, stillRoot, camera)
+      for (const x of unseen) x.visible = false
       kept = shadow.map as THREE.WebGLRenderTarget
     }
     if (!live) {
@@ -50,6 +53,7 @@ export function cacheShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
     get redraws() { return redraws },
     frame() { due = true },
     refresh() { stale = true },
+    unseen(objects: THREE.Object3D[]) { unseen = objects.filter((x) => known.has(x)) },
     still(...objects: THREE.Object3D[]) {
       for (const x of objects) {
         x.updateWorldMatrix(true, true)

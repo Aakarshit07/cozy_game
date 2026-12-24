@@ -1,6 +1,6 @@
 import type { Group } from 'three'
 import { mist } from '../mist'
-import { assemble, drawSection } from './assemble'
+import { assemble, drawSection, sectionOf } from './assemble'
 import { planHouse } from './check'
 import { makeHeaps, makePaints } from './paints'
 import type { HouseRecipe } from './recipe'
@@ -15,15 +15,16 @@ export function makeHouse(recipe: HouseRecipe, swap: Swap) {
   const { pane, lampGlass } = paints
   mist.uEaves.value = recipe.size.height + EAVES_ABOVE_WALL
   return {
-    group: site.group, lampGlass,
+    group: site.group, lampGlass, site,
+    section: (name: string) => sections.get(name)!,
     smoke: site.house.parts.filter((p) => p.kind === 'chimney').map(smokeFrom),
     state: (name: string) => site.house.part(name)?.state,
     set(name: string, state: string) {
-      const next = { ...site.recipe, states: { ...site.recipe.states, [name]: state } }, house = planHouse(next), { kind } = house.part(name)!
+      const next = { ...site.recipe, states: { ...site.recipe.states, [name]: state } }, house = planHouse(next), section = sectionOf(house.part(name)!)
       if (site.house.part(name)!.state === state) return
       Object.assign(site, { house, recipe: next })
-      const old = sections.get(kind)!, fresh = drawSection(site, kind)
-      sections.set(kind, fresh)
+      const old = sections.get(section)!, fresh = drawSection(site, section)
+      sections.set(section, fresh)
       swap(old, fresh)
     },
     update(wake: number, night: number) {

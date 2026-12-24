@@ -1,10 +1,13 @@
 import * as THREE from 'three'
 import { place, type Part } from '../../../engine/kit/index.ts'
 import { box, mesh, pick } from '../bits.ts'
+import { DOORWAY, GLASS, STEP } from './measure.ts'
 import type { Site } from './site.ts'
 
 const ARCH = { radius: 0.79, y: 1.42, stones: 10, ivy: 34 }
-const WINDOW_Y = 1.55, WINDOW_OUT = 0.03
+const LEAF = { out: 0.05, thick: 0.06, open: 1.52 }
+const DOOR_FRAME = { y: 0.05, wide: 1.28, tall: 2.06, deep: 0.05 }
+const WINDOW_FRAME = { wide: 1.14, tall: 1.08, deep: 0.14, soft: 0.02 }
 const FLOWER_BOX = { sprigs: 74, green: 42, yellow: '#f6d068' }
 
 function hang({ group }: Site, part: Part, y: number, out: number) {
@@ -26,15 +29,38 @@ function arch(w: number, h: number, depth: number) {
   return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, curveSegments: 18 })
 }
 
+export function doorFrame(deep = DOOR_FRAME.deep, tighter = 0) {
+  const r = DOOR_FRAME.wide / 2, high = DOOR_FRAME.tall - r, inner = DOORWAY.wide / 2 - tighter, spring = DOORWAY.y + DOORWAY.tall - DOORWAY.wide / 2 - DOOR_FRAME.y, s = new THREE.Shape()
+  s.moveTo(-r, 0)
+  s.lineTo(-inner, 0)
+  s.lineTo(-inner, spring)
+  s.absarc(0, spring, inner, Math.PI, 0, true)
+  s.lineTo(inner, 0)
+  s.lineTo(r, 0)
+  s.lineTo(r, high)
+  s.absarc(0, high, r, 0, Math.PI, false)
+  s.closePath()
+  return new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1, curveSegments: 9 }).translate(0, DOOR_FRAME.y, 0)
+}
+
 export function door(site: Site, part: Part) {
   const { paints } = site, on = hang(site, part, 0, 0)
-  on.add(mesh(arch(1.28, 2.06, 0.05), paints.beam, 0, 0.05, 0), mesh(arch(1.12, 1.96, 0.06), paints.door, 0, 0.08, 0.05))
+  on.add(mesh(doorFrame(), paints.beam))
+  on.add(mesh(box(STEP.wide, STEP.tall, STEP.deep, 0.08), paints.step, 0, STEP.y, STEP.out), mesh(box(1.0, 0.03, 0.42, 0.01), paints.mat, 0, 0.165, 0.52))
+  doorStones(site, part)
+  doorIvy(site, part)
+}
+
+export function doorLeaf({ group, paints }: Pick<Site, 'group' | 'paints'>, part: Part) {
+  const edge = -DOORWAY.wide / 2, at = place(part, edge, LEAF.out), on = new THREE.Group()
+  group.position.set(at.x, 0, at.z)
+  group.rotation.y = part.turn + (part.state === 'open' ? LEAF.open : 0)
+  on.position.set(-edge, 0, -LEAF.out)
+  on.add(mesh(arch(DOORWAY.wide, DOORWAY.tall, LEAF.thick), paints.door, 0, DOORWAY.y, LEAF.out))
   for (const x of [-0.33, -0.11, 0.11, 0.33]) on.add(mesh(new THREE.BoxGeometry(0.018, 1.72 - Math.abs(x) * 0.4, 0.02), paints.groove, x, 0.98, 0.135))
   for (const y of [0.5, 1.4]) on.add(mesh(box(0.8, 0.07, 0.03, 0.01), paints.iron, -0.1, y, 0.145))
   on.add(mesh(new THREE.TorusGeometry(0.07, 0.016, 8, 18), paints.brass, 0.38, 1, 0.17))
-  on.add(mesh(box(1.7, 0.18, 0.72, 0.08), paints.step, 0, 0.06, 0.5), mesh(box(1.0, 0.03, 0.42, 0.01), paints.mat, 0, 0.165, 0.52))
-  doorStones(site, part)
-  doorIvy(site, part)
+  group.add(on)
 }
 
 function doorStones({ house, recipe: { colours }, heaps }: Site, part: Part) {
@@ -71,10 +97,21 @@ export function lantern(site: Site, part: Part) {
   group.add(lamp)
 }
 
+const square = (w: number, h: number) => [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => new THREE.Vector2(x / 2, y / 2))
+export function windowFrame({ wide, tall, deep, soft } = WINDOW_FRAME) {
+  const s = new THREE.Shape(square(wide - 2 * soft, tall - 2 * soft))
+  s.holes.push(new THREE.Path(square(GLASS.wide + 2 * soft - 0.02, GLASS.tall + 2 * soft - 0.02)))
+  return new THREE.ExtrudeGeometry(s, { depth: deep - 2 * soft, bevelEnabled: true, bevelSize: soft, bevelThickness: soft, bevelSegments: 1 }).translate(0, 0, soft - deep / 2)
+}
+function sheer(m: THREE.Mesh) {
+  m.castShadow = false
+  return m
+}
+
 export function window(site: Site, part: Part) {
-  const { paints: { beam, pane, lead, wood } } = site, on = hang(site, part, WINDOW_Y, WINDOW_OUT)
-  on.add(mesh(box(1.14, 1.08, 0.14, 0.04, 1), beam), mesh(box(0.92, 0.86, 0.16, 0.02, 1), pane, 0, 0, 0.01))
-  on.add(mesh(new THREE.PlaneGeometry(0.92, 0.86), lead, 0, 0, 0.1))
+  const { paints: { beam, pane, lead, wood } } = site, on = hang(site, part, GLASS.y, GLASS.out)
+  on.add(mesh(windowFrame(), beam), sheer(mesh(box(GLASS.wide, GLASS.tall, 0.16, 0.02, 1), pane, 0, 0, 0.01)))
+  on.add(sheer(mesh(new THREE.PlaneGeometry(GLASS.wide, GLASS.tall), lead, 0, 0, 0.1)))
   on.add(mesh(box(0.05, 0.86, 0.06, 0.015, 1), beam, 0, 0, 0.13), mesh(box(0.92, 0.05, 0.06, 0.015, 1), beam, 0, 0.08, 0.13))
   on.add(mesh(box(1.34, 0.12, 0.28, 0.04, 1), beam, 0, 0.6, 0.07), mesh(box(1.26, 0.25, 0.3, 0.04, 1), wood, 0, -0.68, 0.2))
   on.add(shutter(site, -1, false))
@@ -82,7 +119,7 @@ export function window(site: Site, part: Part) {
 }
 
 export function looseShutter(site: Site, part: Part) {
-  hang(site, part, WINDOW_Y, WINDOW_OUT).add(shutter(site, 1, part.state === 'broken'))
+  hang(site, part, GLASS.y, GLASS.out).add(shutter(site, 1, part.state === 'broken'))
 }
 
 function shutter({ paints }: Site, side: number, broken: boolean) {
