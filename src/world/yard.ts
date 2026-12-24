@@ -6,6 +6,7 @@ import { BLOCK, Bits, box, mesh, pick } from './bits'
 import { bloomMat, roseGeometry } from './house/blooms'
 import { sprigCard, sprigMaterial } from './leaves'
 import type { Circle } from './plants'
+import type { Mess, Piece } from './storm'
 
 const LEAVES = ['#6d9a4e', '#7fa850', '#5c8a4c', '#94b554']
 export const GATE = { x: 2.45, z: YARD.front, w: 2.3 }
@@ -23,17 +24,25 @@ export function makeYard(lampGlass: THREE.Material) {
   const rock = (x: number, z: number, s: [number, number, number], dy = 0) => stones.add([x, y(x, z) + dy, z], [0, r() * 6.28, 0], s, pick(r, ['#c9b592', '#b9a9a4', '#c4ae82', '#aba0aa']), 0.92 + r() * 0.16)
 
   const TIMBER = ['#8d7050', '#9a7a56', '#80664a', '#a38660']
-  const rails: Rail[] = []
+  const rails: Rail[] = [], messes: Record<string, Mess> = { fence: { broken: [], mended: [] }, roof: { broken: [], mended: [] } }
+  const piece = (p: Piece['p'], turn: Piece['r'], s: Piece['s'], color: string, shade = 1): Piece => ({ p, r: turn, s, color, shade })
   const fence = (x0: number, z0: number, x1: number, z1: number) => {
     rails.push({ from: fromYard(x0, z0), to: fromYard(x1, z1) })
     const len = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), n = Math.round(len / 0.3), posts = 5
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, gy = y(x, z)
       const blown = z0 === F && z1 === F && x < -4.1 && x > -5.9
-      if (i % posts === 0 || i === n) planks.add([x, gy + 0.42, z + (blown ? 0.15 : 0)], [blown ? 0.5 : (r() - 0.5) * 0.14, a + (r() - 0.5) * 0.4, (r() - 0.5) * 0.14], [0.17, 1.05 + r() * 0.16, 0.16], pick(r, TIMBER), 0.95 + r() * 0.1)
+      const put = (fallen: Piece, upright: Piece) => { if (blown) { messes.fence.broken.push(fallen); messes.fence.mended.push(upright) } else planks.add(upright.p, upright.r, upright.s, upright.color, upright.shade) }
+      if (i % posts === 0 || i === n) {
+        const lean = blown ? 0 : (r() - 0.5) * 0.14, turn = a + (r() - 0.5) * 0.4, roll = (r() - 0.5) * 0.14, size: Piece['s'] = [0.17, 1.05 + r() * 0.16, 0.16], color = pick(r, TIMBER), shade = 0.95 + r() * 0.1
+        put(piece([x, gy + 0.42, z + 0.15], [0.5, turn, roll], size, color, shade), piece([x, gy + 0.42, z], [lean, turn, roll], size, color, shade))
+      }
       if (i % posts === 0 && i < n) {
         const m = Math.min(posts, n - i), cx = x + (((x1 - x0) / n) * m) / 2, cz = z + (((z1 - z0) / n) * m) / 2
-        for (const ry of [0.36, 0.7]) planks.add([cx + 0.02, y(cx, cz) + (blown && ry > 0.5 ? 0.16 : ry) + (r() - 0.5) * 0.05, cz + 0.08 * Math.cos(a)], [(r() - 0.5) * 0.3, a, (r() - 0.5) * 0.09 + (blown ? 0.1 : 0)], [(len / n) * m + 0.22, 0.1 + r() * 0.03, 0.07], pick(r, TIMBER), 0.95 + r() * 0.12)
+        for (const ry of [0.36, 0.7]) {
+          const jog = (r() - 0.5) * 0.05, lean = (r() - 0.5) * 0.3, roll = (r() - 0.5) * 0.09, size: Piece['s'] = [(len / n) * m + 0.22, 0.1 + r() * 0.03, 0.07], color = pick(r, TIMBER), shade = 0.95 + r() * 0.12, by = y(cx, cz) + jog, bz = cz + 0.08 * Math.cos(a)
+          put(piece([cx + 0.02, by + (ry > 0.5 ? 0.16 : ry), bz], [lean, a, roll + 0.1], size, color, shade), piece([cx + 0.02, by + ry, bz], [lean, a, roll], size, color, shade))
+        }
       }
     }
   }
@@ -167,8 +176,8 @@ export function makeYard(lampGlass: THREE.Material) {
   gateLight.position.set(GATE.x, archY + 1.6, F + 0.7)
   g.add(gateLight)
 
-  for (const [x, z, a] of [[3.7, 4.4, 0.7], [4.3, 5, 1.4], [3.1, 5.3, -0.4]]) planks.add([x, y(x, z) + 0.07, z], [0.03, a, 0.05], [1.3, 0.07, 0.2], '#b0916c')
-  for (let i = 0; i < 16; i++) planks.add([2.2 + r() * 2.2, y(3, 4) + 0.06, 3.5 + r() * 1.9], [r() * 0.5, r() * 6, r() * 0.4], [0.26, 0.05, 0.3], pick(r, ['#c4704f', '#b5614a', '#cf8259']))
+  for (const [x, z, a] of [[3.7, 4.4, 0.7], [4.3, 5, 1.4], [3.1, 5.3, -0.4]]) messes.roof.broken.push(piece([x, y(x, z) + 0.07, z], [0.03, a, 0.05], [1.3, 0.07, 0.2], '#b0916c'))
+  for (let i = 0; i < 16; i++) messes.roof.broken.push(piece([2.2 + r() * 2.2, y(3, 4) + 0.06, 3.5 + r() * 1.9], [r() * 0.5, r() * 6, r() * 0.4], [0.26, 0.05, 0.3], pick(r, ['#c4704f', '#b5614a', '#cf8259'])))
   for (let i = 0; i < 46; i++) {
     const s = 0.12 + r() * 0.26, edge = i % 2
     const x = edge ? L + r() * (R - L) : -3.4 + r() * 6.8, z = edge ? F + (r() - 0.5) * 0.7 : 2.55 + r() * 0.2
@@ -187,5 +196,5 @@ export function makeYard(lampGlass: THREE.Material) {
   g.add(planks.build(BLOCK), stones.build(), leaves.build(), roses.build(false), logs.build(new THREE.CylinderGeometry(0.13, 0.13, 0.75, 6, 1, true).rotateZ(Math.PI / 2)), ends.build(false))
   g.position.set(COTTAGE.x, 0, COTTAGE.z)
   g.rotation.y = COTTAGE.turn
-  return { group: g, solids, rails, can, update: (wake: number, night: number) => { gateLight.intensity = wake * night * 11 } }
+  return { group: g, solids, rails, can, messes, update: (wake: number, night: number) => { gateLight.intensity = wake * night * 11 } }
 }

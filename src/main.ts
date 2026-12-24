@@ -27,6 +27,7 @@ import { POCKET, chosen, makeChoosing } from './game/choosing'
 import { save } from './game/save'
 import { makeSpeed } from './game/speed'
 import { makeIndoors } from './game/indoors'
+import { makeRepairs } from './game/repairs'
 
 const DAY_SECONDS = 20 * 60
 const WOOD_NEEDED = 4
@@ -86,7 +87,7 @@ const dressing = makeDressing(player, $('clothes'), $<HTMLButtonElement>('dress'
 const chopSolids = chops.map((c) => ({ x: c.x, z: c.z, r: 0.35, slip: false }))
 obstacles.push(...chopSolids)
 
-type Log = { mesh: THREE.Mesh; age: number }
+type Log = { mesh: THREE.Mesh; age: number; mends?: boolean }
 const logs: Log[] = []
 const logGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.8, 10).rotateZ(Math.PI / 2)
 const logMat = lambert({ color: '#c9b48f' })
@@ -117,8 +118,10 @@ function say(title: string, line: string, ms = 5500) {
   clearTimeout(bannerOff)
   bannerOff = window.setTimeout(() => banner.classList.remove('on'), ms)
 }
+const repairs = makeRepairs({ cottage, scenery, messes: yard.messes, sound, dust, say, drop: (x, z, turn) => dropLog(x, z, turn, true) })
+obstacles.push(...repairs.solids)
 function currentGoal() {
-  if (lit) return farm.started() ? '' : 'Go home and tend the garden behind the cottage.'
+  if (lit) return farm.started() ? repairs.goal() : 'Go home and tend the garden behind the cottage.'
   if (laid >= WOOD_NEEDED) return 'Light the Hearth.'
   if (wood + laid >= WOOD_NEEDED) return 'Carry the wood up the path to the old Hearth.'
   return `Gather wood from the pale trees by the path. ${wood + laid} of ${WOOD_NEEDED}`
@@ -137,7 +140,7 @@ function nearestAction(): Action | null {
     if (wood > 0) return { label: 'Lay the wood', run: lay }
   }
   if (Math.hypot(cat.x - player.pos.x, cat.z - player.pos.z) < 1.7) return { label: 'Pet the cat', run: () => { player.act('pet', cat); cat.pet(); sound.purr() } }
-  return farm.action(player)
+  return farm.action(player) ?? (lit ? repairs.action(player) : null)
 }
 let action: Action | null = null
 const use = () => {
@@ -163,15 +166,18 @@ function hit(c: (typeof chops)[number]) {
 
 function felled(i: number) { chops[i].stump.visible = true; chopSolids[i].r = 0; chopSolids[i].slip = true }
 
+function dropLog(x: number, z: number, turn: number, mends = false) {
+  const m = new THREE.Mesh(logGeo, logMat)
+  m.position.set(x, height(x, z) + 0.14, z)
+  m.rotation.y = turn
+  m.castShadow = true
+  scene.add(m)
+  logs.push({ mesh: m, age: 0, mends })
+}
 function dropLogs(c: (typeof chops)[number]) {
   for (let i = 0; i < WOOD_NEEDED / chops.length; i++) {
-    const m = new THREE.Mesh(logGeo, logMat), d = 1.1 + i * 0.9
-    const x = c.x + Math.sin(c.away) * d + (i - 0.5) * 0.4, z = c.z + Math.cos(c.away) * d
-    m.position.set(x, height(x, z) + 0.14, z)
-    m.rotation.y = c.away + 0.6 + i
-    m.castShadow = true
-    scene.add(m)
-    logs.push({ mesh: m, age: 0 })
+    const d = 1.1 + i * 0.9
+    dropLog(c.x + Math.sin(c.away) * d + (i - 0.5) * 0.4, c.z + Math.cos(c.away) * d, c.away + 0.6 + i)
   }
   for (let i = 0; i < 26; i++) dust.add(c.x + Math.sin(c.away) * 2.4 + (Math.random() - 0.5) * 2, height(c.x, c.z) + 0.4, c.z + Math.cos(c.away) * 2.4 + (Math.random() - 0.5) * 2, { v: [0, 0.7, 0], spread: 0.8, life: 1.5, size: 0.17, g: 0.7, color: '#a9ba52' })
 }
@@ -508,9 +514,9 @@ function step(dt: number, time: number) {
     if (l.age > 0.7 && d < 1.7) {
       scene.remove(l.mesh)
       logs.splice(i, 1)
-      wood++
-      player.carry(wood)
-      player.act('pickup')
+      if (l.mends) repairs.taken(player)
+      else player.carry(++wood)
+      if (!player.busy) player.act('pickup')
       sound.pickup()
       save.flush()
     }
@@ -578,6 +584,7 @@ if (story?.lit === true && !lit) {
   laid = WOOD_NEEDED
   for (const l of hearth.logs.children) l.visible = true
   chops.forEach((_, i) => fellBefore(i))
+  player.carry(repairs.wood)
   if (typeof story.clock === 'number' && story.clock >= 0 && story.clock < 1) clock = story.clock
   $('title').querySelector('p')!.textContent = `${chosen()?.name ? `Welcome back, ${chosen()!.name}. ` : ''}The valley is awake, and your garden has been growing.`
 }
@@ -608,7 +615,7 @@ moveCamera(0, 0, true)
 await scenery.prepare(camera, lookAt.target)
 let last = performance.now(), time = 0
 const pacer = createPacer(60)
-if (import.meta.env.DEV) Object.assign(window, { game: { cottage, indoors, dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { cottage, repairs, indoors, dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   if (speed.testing) { last = now; return }
   if (!pacer.due(now / 1000)) return
