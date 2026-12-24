@@ -67,10 +67,13 @@ export const shoreDistance = (x: number, z: number) =>
 export const isShore = (x: number, z: number) => shoreDistance(x, z) < 0.75
 export const stayAshore = (p: { x: number; z: number }) => keepAshore(p, shoreDistance, -0.12)
 
-export function height(x: number, z: number) {
+const LEVEL = { from: 4.6, to: 10 }
+function hills(x: number, z: number) {
   let h = noise(x, z) * 1.5
+  const near = Math.hypot(x - HEARTH.x, z - HEARTH.z)
+  if (near < LEVEL.to) h += (noise(HEARTH.x, HEARTH.z) * 1.5 - h) * (1 - smooth(LEVEL.from, LEVEL.to, near))
   h *= smooth(9, 17, Math.hypot(x - COTTAGE.x, z - COTTAGE.z))
-  h += 3.6 * (1 - smooth(5.5, 20, Math.hypot(x - HEARTH.x, z - HEARTH.z)))
+  h += 3.6 * (1 - smooth(5.5, 20, near))
   const s = shoreDistance(x, z)
   if (s < 9) {
     const slope = 0.34 + 0.14 * Math.sin(x * 0.31 + 0.8) * Math.cos(z * 0.27)
@@ -79,8 +82,12 @@ export function height(x: number, z: number) {
   }
   const out = Math.hypot(x - PLAY.x, z - PLAY.z)
   h += smooth(54, 130, out) * (15 + 9 * Math.sin(Math.atan2(z - PLAY.z, x - PLAY.x) * 5 + 1) + noise(x * 1.7, z * 1.7) * 5)
-  const f = Math.hypot(x - FAR_HEARTH.x, z - FAR_HEARTH.z)
-  return h + 9 * (1 - smooth(6, 45, f))
+  return h
+}
+const FAR_FLOOR = hills(FAR_HEARTH.x, FAR_HEARTH.z)
+export function height(x: number, z: number) {
+  const h = hills(x, z), f = Math.hypot(x - FAR_HEARTH.x, z - FAR_HEARTH.z)
+  return h + (FAR_FLOOR - h) * (1 - smooth(LEVEL.from, LEVEL.to, f)) + 9 * (1 - smooth(6, 45, f))
 }
 
 const HEARTH_FLOOR = height(HEARTH.x, HEARTH.z)

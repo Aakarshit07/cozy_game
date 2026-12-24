@@ -19,6 +19,8 @@ const GREY_NIGHT = new THREE.Color('#2f3b4b')
 
 const HUES = STOPS.map((s) => ({ top: new THREE.Color(s.top), low: new THREE.Color(s.low), air: new THREE.Color(s.air), sun: new THREE.Color(s.sun), ground: new THREE.Color(s.ground) }))
 
+const NOON = { sharp: 5, lean: 0.21 }
+
 export class Sky {
   group = new THREE.Group()
   sun = new THREE.DirectionalLight('#fff', 3)
@@ -52,9 +54,10 @@ export class Sky {
             c+=uSunCol*(pow(s,9.)*.16+pow(s,90.)*.35)*(1.-uNight*.6);
             c=mix(c,mix(vec3(1.,.97,.86),vec3(.93,.95,1.),uNight),smoothstep(.9988,.9992,s));
             vec2 p=d.xz/(d.y+.22)*1.5+uTime*.004;
-            float cl=n(p*1.6)*.55+n(p*3.6)*.3+n(p*8.)*.15;
-            cl=smoothstep(.52,.78,cl)*smoothstep(.02,.22,d.y);
-            c=mix(c,mix(uLow*1.08+.06,uLow*.9,uNight),cl*.75);
+            float cl=n(p*1.6)*.5+n(p*3.6+3.)*.27+n(p*8.+7.)*.13+n(p*17.)*.065+n(p*36.)*.035;
+            float body=smoothstep(.56,.8,cl);
+            cl=smoothstep(.5,.66,cl)*smoothstep(.02,.22,d.y);
+            c=mix(c,mix(mix(uLow*1.12+.1,uLow*.92+uTop*.06,body),uLow*.9,uNight),cl*.82);
             vec3 g=floor(d*150.); float st=step(.9975,h(g))*smoothstep(.05,.3,d.y);
             float tw=.6+.4*sin(uTime*2.+h(g+3.)*40.);
             c+=st*tw*uNight*smoothstep(.75,.1,length(fract(d*150.)-.5))*(1.-cl);
@@ -89,7 +92,8 @@ export class Sky {
     const col = (o: THREE.Color, x: THREE.Color, y: THREE.Color) => o.lerpColors(x, y, k)
 
     const ang = (t - 0.25) * Math.PI * 2
-    this.dir.set(Math.cos(ang), Math.sin(ang) * 0.56, 0.6).normalize()
+    const noon = Math.max(0, Math.sin(ang)) ** NOON.sharp
+    this.dir.set(Math.cos(ang), Math.sin(ang) * THREE.MathUtils.lerp(0.56, 1, noon), THREE.MathUtils.lerp(0.6, NOON.lean, noon)).normalize()
     const swap = THREE.MathUtils.smoothstep(Math.abs(this.dir.y + 0.03), 0, 0.07)
     if (this.dir.y < -0.03) this.dir.multiplyScalar(-1).setZ(0.5).normalize()
     this.dir.y = Math.max(this.dir.y, 0.13)

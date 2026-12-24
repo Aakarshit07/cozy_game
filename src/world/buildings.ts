@@ -56,8 +56,9 @@ export function makeHearth(x: number, z: number) {
     }
   }
   steps.forEach(({ r: rad, h, y }, i) => {
-    g.add(mesh(new THREE.CylinderGeometry(rad - 0.3, rad - 0.3, h, 30), dark, 0, y + h / 2 - 0.06, 0))
-    course(rad, y - 0.05, h, 0.62, [21, 17, 13][i])
+    const under = i ? 0 : 0.3
+    g.add(mesh(new THREE.CylinderGeometry(rad - 0.3, rad - 0.3, h + under, 30), dark, 0, y + (h - under) / 2 - 0.06, 0))
+    course(rad, y - 0.05 - under, h + under, 0.62, [21, 17, 13][i])
   })
   for (let i = 0; i < 4; i++) {
     const pillar = new THREE.Group()

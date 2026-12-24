@@ -156,7 +156,7 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
     },
     frame(camera: THREE.PerspectiveCamera, eye: THREE.Vector3, aim: THREE.Vector3, yaw: number, input: { lookY: number; zoom: number }) {
       pitch = THREE.MathUtils.clamp(pitch + input.lookY, VIEW.least, VIEW.most)
-      dist = THREE.MathUtils.clamp(dist + input.zoom, VIEW.close, VIEW.far)
+      dist = THREE.MathUtils.clamp(dist * Math.exp(input.zoom), VIEW.close, VIEW.far)
       const c = 1 - VIEW.middle, down = THREE.MathUtils.smoothstep(pitch, VIEW.least, VIEW.pitch), far = dist * Math.max(1, 1.15 / camera.aspect) * THREE.MathUtils.lerp(VIEW.nearer, 1, down)
       aim.set(COTTAGE.x + (player.pos.x - COTTAGE.x) * c, THREE.MathUtils.lerp(VIEW.lookUp, VIEW.up, down), COTTAGE.z + (player.pos.z - COTTAGE.z) * c)
       eye.set(aim.x + Math.sin(yaw) * Math.cos(pitch) * far, aim.y + Math.sin(pitch) * far, aim.z + Math.cos(yaw) * Math.cos(pitch) * far)

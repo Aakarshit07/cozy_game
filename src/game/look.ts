@@ -3,6 +3,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 
 const SHADE = { samples: 10, blur: 3, far: 70 }
 const BLUR = { most: 0.0082, least: 0.0016, from: 0.1, to: 0.42 }
+const FAR = { from: 2.2, to: 9, near: 20, end: 90, most: 0.42, sky: 380 }
 const GLOW = { threshold: 1.15, near: 0.31, halos: [{ width: 10, weight: 0.43 }, { width: 14, weight: 0.57 }, { width: 18, weight: 0.71 }, { width: 22, weight: 0.84 }] }
 const EDGE = { least: 0.035, part: 0.1, soften: 0.5, strides: [1, 2.5, 4.5, 7, 11] }
 const GAIN = { full: 1.06, packed: 1.066 }
@@ -21,7 +22,7 @@ const DEPTH = `
   float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }`
 const FOCUS = `
   uniform float uFocus;
-  float coc(float z){ float d=-z; float far=smoothstep(uFocus*1.25,uFocus*4.2,d), near=smoothstep(uFocus*.5,uFocus*.16,d); return max(far*.9,near); }
+  float coc(float z){ float d=-z; float far=smoothstep(max(uFocus*${n(FAR.from)},${n(FAR.near)}),max(uFocus*${n(FAR.to)},${n(FAR.end)}),d)*step(d,${n(FAR.sky)}), near=smoothstep(uFocus*.5,uFocus*.16,d); return max(far*${n(FAR.most)},near); }
   float weight(float c){ return smoothstep(0.,.25,c+.02); }`
 const TINT = 'vec3 shaded(vec3 c, float a){ return clamp(c,0.,50.)*mix(vec3(.32,.26,.36),vec3(1.),a); }'
 

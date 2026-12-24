@@ -3,7 +3,7 @@ import '@fontsource/alegreya/latin-500.css'
 import '@fontsource/alegreya/latin-700.css'
 import './style.css'
 import { mist, lambert } from './world/mist'
-import { toYard, COTTAGE, FAR_HEARTH, HEARTH, HEARTH_SOLIDS, PLAY, POND, WATER_Y, ground, height, wayPast, fromYard, makeTerrain, pathDistance } from './world/terrain'
+import { COTTAGE, FAR_HEARTH, HEARTH, HEARTH_SOLIDS, PLAY, POND, WATER_Y, ground, height, wayPast, fromYard, makeTerrain, pathDistance } from './world/terrain'
 import { Sky } from './world/sky'
 import { makeGrass } from './world/grass'
 import { makeLook } from './game/look'
@@ -98,7 +98,8 @@ let lit = false, wood = 0, laid = 0
 let clock = 0.4
 let skip = 0
 let wake = 0, wakeTime = 0, told = false
-let yaw = 0.3, pitch = 0.46, dist = 12, zoomTo = 12
+let yaw = 0.3, pitch = 0.46, dist = 12, zoomTo = 12, zoomSpeed = 0, arm = 12, raised = 0, lift = 0.46, turned = 0.3, following = 0
+const CAMERA = { close: 2.4, far: 22, low: -0.12, sky: -1.42, high: 1.15, zoom: 7, letOut: 3.5, pullIn: 14, climb: 9, descend: 5, turn: 14, settle: 0.8, steep: 1.42, spare: 0.02, feel: 0.75, feelers: 5, slope: 1.7 }
 
 const goal = $('goal'), prompt = $<HTMLButtonElement>('prompt'), banner = $('banner')
 function setGoal(text: string) {
@@ -108,7 +109,7 @@ function setGoal(text: string) {
 let bannerOff = 0
 const indoors = makeIndoors({
   scene, scenery, cottage, player, sky, light: farHearth.light, hidden: [dust.points], veil: $('veil'),
-  turn: (to, far) => { yaw = to; pitch = 0.3; dist = zoomTo = far },
+  turn: (to, far) => { yaw = to; pitch = 0.3; dist = zoomTo = arm = far; zoomSpeed = 0 },
 })
 function faceTowards(p: { x: number; z: number }) { yaw = Math.atan2(player.pos.x - p.x, player.pos.z - p.z) }
 function say(title: string, line: string, ms = 5500) {
@@ -325,23 +326,34 @@ function inCottage(x: number, y: number, z: number, eaves = true) {
   if (lx < HOME.width / 2 + 0.3 && lz < HOME.depth / 2 + 0.25) return y < roof
   return eaves && lx < HOME.width / 2 + 0.9 && lz < HOME.depth / 2 + 0.7 && y < roof && y > roof - 0.75
 }
-function besideView(from: THREE.Vector3, out: THREE.Vector3, far: number) {
-  const clear = clearView(from, out, far)
-  for (let s = 0.2; s <= clear; s += 0.2) {
-    const q = toYard(from.x + out.x * s, from.z + out.z * s)
-    if (Math.abs(q.x) < HOME.width / 2 + 0.45 && Math.abs(q.z) < HOME.depth / 2 + 0.45) return Math.max(0.6, s - 0.2)
-  }
-  return clear
+const towardsCamera = (turn: number, p: number, out: THREE.Vector3) => out.set(Math.sin(turn) * Math.cos(p), Math.sin(p), Math.cos(turn) * Math.cos(p))
+const ray = new THREE.Vector3()
+function reach(from: THREE.Vector3, out: THREE.Vector3, far: number) {
+  if (lift >= CAMERA.steep - 0.05 && !inCottage(from.x + out.x * far, from.y + out.y * far, from.z + out.z * far)) return far
+  return clearView(from, out, far, false)
 }
-function clearView(from: THREE.Vector3, out: THREE.Vector3, far: number) {
+function overHome(from: THREE.Vector3, low: number, eaves: boolean) {
+  if (Math.hypot(from.x - COTTAGE.x, from.z - COTTAGE.z) > dist + 6) return low
+  let best = low
+  for (let i = -CAMERA.feelers; i <= CAMERA.feelers; i++) {
+    const aside = (i / CAMERA.feelers) * CAMERA.feel, least = best + Math.abs(aside) * CAMERA.slope
+    if (least >= CAMERA.steep || clearView(from, towardsCamera(turned + aside, least, ray), dist, eaves) >= dist) continue
+    let a = least, b = CAMERA.steep
+    for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (clearView(from, towardsCamera(turned + aside, m, ray), dist, eaves) >= dist) b = m; else a = m }
+    best = b + CAMERA.spare - Math.abs(aside) * CAMERA.slope
+  }
+  return best
+}
+function clearView(from: THREE.Vector3, out: THREE.Vector3, far: number, eaves = true) {
   if (indoors.inside) return far
   for (let s = 0.2; s <= far; s += 0.2) {
-    if (inCottage(from.x + out.x * s, from.y + out.y * s, from.z + out.z * s, s > 2)) return Math.max(0.6, s - 0.4)
+    if (inCottage(from.x + out.x * s, from.y + out.y * s, from.z + out.z * s, eaves && s > 2)) return Math.max(0.6, s - 0.4)
   }
   return far
 }
 function moveCamera(dt: number, time: number, snap = false) {
-  let ease = 1 - Math.exp(-dt * 12)
+  let ease = 1 - Math.exp(-dt * 12), up = 0
+  if (stage !== 'play' || dressing.open || indoors.inside) following = 0
   if (stage === 'title') {
     const narrow = camera.aspect < 0.9
     eye.set(narrow ? 9 : 9.5 + Math.sin(time * 0.1) * 0.6, narrow ? 13 : 10.5, narrow ? 34 : 26)
@@ -368,31 +380,39 @@ function moveCamera(dt: number, time: number, snap = false) {
     indoors.frame(camera, eye, aim, yaw, input)
   } else {
     yaw -= input.lookX
-    pitch = THREE.MathUtils.clamp(pitch + input.lookY, -0.12, 1.15)
-    zoomTo = THREE.MathUtils.clamp(zoomTo + input.zoom, 3.5, 22)
-    dist += (zoomTo - dist) * (1 - Math.exp(-dt * 8))
+    pitch = THREE.MathUtils.clamp(pitch + input.lookY, CAMERA.sky, CAMERA.high)
+    zoomTo = THREE.MathUtils.clamp(zoomTo * Math.exp(input.zoom), CAMERA.close, CAMERA.far)
+    const w = CAMERA.zoom, gap = dist - zoomTo, push = (zoomSpeed + w * gap) * dt, fade = Math.exp(-w * dt), low = Math.max(pitch, CAMERA.low)
+    dist = zoomTo + (gap + push) * fade
+    zoomSpeed = (zoomSpeed - w * push) * fade
+    up = low - pitch
     aim.copy(player.pos).add(tmp.set(0, 1.5, 0))
-    const want = Math.min(dist, 2.8), out = tmp
-    const tilt = (p: number) => out.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p))
-    let best = pitch, room = clearView(aim, tilt(pitch), want)
-    for (let p = pitch + 0.06; room < want && p < 1.42; p += 0.06) {
-      const d = besideView(aim, tilt(p), want)
-      if (d > room + 0.05) { room = d; best = p }
-    }
-    tilt(best)
-    eye.copy(aim).addScaledVector(out, (best > pitch ? besideView : clearView)(aim, out, dist))
+    following = snap ? CAMERA.settle : Math.min(CAMERA.settle, following + dt)
+    turned = following < dt * 1.5 ? yaw : turned + (yaw - turned) * (snap ? 1 : 1 - Math.exp(-dt * CAMERA.turn))
+    if (following >= CAMERA.settle) { aim.lerpVectors(look, aim, snap ? 1 : ease); ease = 1 }
+    else ease = 1 - Math.exp((-dt * 12) / (1 - following / CAMERA.settle))
+    const least = overHome(aim, low, false), over = overHome(aim, least, true)
+    lift += (over - lift) * (snap ? 1 : 1 - Math.exp(-dt * (over > lift ? CAMERA.climb : CAMERA.descend)))
+    if (Math.abs(over - lift) < 0.001) lift = over
+    lift = Math.max(lift, least)
+    up = low - pitch + (lift - low) * THREE.MathUtils.smoothstep(low - pitch, 0, 0.3)
+    const out = towardsCamera(turned, lift, tmp), free = reach(aim, out, dist)
+    arm = free >= dist - 0.01 && arm >= dist - 0.3 ? dist : arm + (free - arm) * (1 - Math.exp(-dt * (free < arm ? CAMERA.pullIn : CAMERA.letOut)))
+    eye.copy(aim).addScaledVector(out, arm)
     eye.y = Math.max(eye.y, ground(eye.x, eye.z) + 0.35)
   }
   input.lookX = input.lookY = input.zoom = 0
   if (indoors.switched() || snap) ease = 1
   camera.position.lerp(eye, ease)
   look.lerp(aim, ease)
-  if (stage === 'play' && !indoors.inside) {
+  if (stage === 'play' && !indoors.inside && ease < 1) {
     const out = tmp.copy(camera.position).sub(aim), far = out.length()
-    camera.position.copy(aim).addScaledVector(out.divideScalar(far), clearView(aim, out, far))
+    camera.position.copy(aim).addScaledVector(out.divideScalar(far), reach(aim, out, far))
     camera.position.y = Math.max(camera.position.y, ground(camera.position.x, camera.position.z) + 0.3)
   }
   camera.lookAt(look)
+  raised += (up - raised) * ease
+  if (raised > 0.001) camera.rotateX(raised)
 }
 
 const LEVELS = [
@@ -479,7 +499,8 @@ function step(dt: number, time: number) {
       mist.uWave.value = 0
       faceTowards(COTTAGE)
       pitch = 0.3
-      dist = zoomTo = 8
+      dist = zoomTo = arm = 8
+      zoomSpeed = 0
     }
   }
 

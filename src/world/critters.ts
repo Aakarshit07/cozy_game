@@ -14,6 +14,7 @@ const part = (p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x: 
 }
 const ball = (r: number, x = 1, y = 1, z = 1, n = r < 0.05 ? 9 : r < 0.1 ? 11 : 16) => new THREE.SphereGeometry(r, n, Math.round(n * 0.72)).scale(x, y, z)
 
+const CAT = { x: 6, z: 4.9, turn: -0.5 }
 export function makeCat() {
   const g = new THREE.Group(), fur = plain({ color: '#e59a4f' }), pale = plain({ color: '#fff0dc' }), dark = plain({ color: '#3a2a22' }), pink = plain({ color: '#e88f86' }), stripe = plain({ color: '#c87a38' })
   const body = part(g, ball(0.17, 0.9, 1.1, 1), fur, 0, 0.17, -0.02)
@@ -34,9 +35,9 @@ export function makeCat() {
   const tail = new THREE.Group()
   for (let i = 0; i < 9; i++) part(tail, ball(0.036 - i * 0.0012), i > 6 ? pale : fur, Math.sin(i * 0.33) * 0.24, 0.035, -0.12 + i * 0.042)
   g.add(tail)
-  const w = fromYard(1.28, 2.95)
-  g.position.set(w.x, 0.16, w.z)
-  g.rotation.y = COTTAGE.turn + 0.25
+  const w = fromYard(CAT.x, CAT.z)
+  g.position.set(w.x, height(w.x, w.z) + 0.02, w.z)
+  g.rotation.y = COTTAGE.turn + CAT.turn
   g.scale.setScalar(1.15)
   let happy = 0
   return {

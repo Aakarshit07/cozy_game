@@ -10,6 +10,7 @@ export class Input {
   onKey: (k: string) => void = () => {}
   private stick?: { id: number; x: number; y: number }
   private look?: { id: number; x: number; y: number }
+  private pinch?: { id: number; x: number; y: number }
 
   constructor(el: HTMLElement) {
     addEventListener('keydown', (e) => {
@@ -23,18 +24,27 @@ export class Input {
     addEventListener('keyup', (e) => this.keys.delete(e.code))
     addEventListener('blur', () => {
       this.keys.clear()
-      this.stick = this.look = undefined
+      this.stick = this.look = this.pinch = undefined
       this.x = this.y = 0
     })
     el.addEventListener('contextmenu', (e) => e.preventDefault())
-    el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom += e.deltaY * 0.004 }, { passive: false })
+    el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom += Math.max(-0.35, Math.min(0.35, e.deltaY * (e.deltaMode ? 33 : 1) * (e.ctrlKey ? 0.012 : 0.0016))) }, { passive: false })
     el.addEventListener('pointerdown', (e) => {
       const p = { id: e.pointerId, x: e.clientX, y: e.clientY }
       if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.45 && !this.stick) this.stick = p
       else if (!this.look) this.look = p
+      else if (e.pointerType === 'touch') this.pinch = p
       try { el.setPointerCapture(e.pointerId) } catch { }
     })
     el.addEventListener('pointermove', (e) => {
+      const { look, pinch } = this, finger = pinch && look && [look, pinch].find((f) => f.id === e.pointerId)
+      if (look && pinch && finger) {
+        const apart = () => Math.hypot(look.x - pinch.x, look.y - pinch.y) + 1, was = apart()
+        finger.x = e.clientX
+        finger.y = e.clientY
+        this.zoom += Math.log(was / apart())
+        return
+      }
       if (this.look?.id === e.pointerId) {
         const k = e.pointerType === 'touch' ? 0.007 : 0.005
         this.lookX += (e.clientX - this.look.x) * k
@@ -47,7 +57,8 @@ export class Input {
       }
     })
     const end = (e: PointerEvent) => {
-      if (this.look?.id === e.pointerId) this.look = undefined
+      if (this.pinch?.id === e.pointerId) this.pinch = undefined
+      if (this.look?.id === e.pointerId) { this.look = this.pinch; this.pinch = undefined }
       if (this.stick?.id === e.pointerId) {
         this.stick = undefined
         this.x = this.y = 0
