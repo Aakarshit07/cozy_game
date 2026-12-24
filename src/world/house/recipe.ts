@@ -7,7 +7,7 @@ export type Colours = {
 export type Tear = { at: number; down: number; wide: number; tall: number; rafters: number[] }
 export type Bricks = { on: Side; at: number; y: number; tight?: boolean }
 export type Climber = { on: Side | 'roof'; from: number; spread: number; stems: number; reach: number; roses: number }
-export const QUIRKS = ['beams through the tiles', 'long rafters', 'straight chimney'] as const
+export const QUIRKS = ['straight chimney'] as const
 export type HouseRecipe = Recipe & {
   colours: Colours
   bricks?: Record<string, Bricks>
@@ -53,7 +53,7 @@ export const COTTAGE_RECIPE: HouseRecipe = {
     'back post': { kind: 'post', on: 'back', at: -1.05 },
     chimney: { kind: 'chimney', on: 'roof', x: -1.9, z: -0.85 },
   },
-  quirks: ['beams through the tiles', 'long rafters', 'straight chimney'],
+  quirks: ['straight chimney'],
   states: { roof: 'torn', 'bench window': 'broken' },
   tear: { at: 1.9138, down: 1.885, wide: 0.8534, tall: 1.2316, rafters: [1.45, 1.95, 2.45] },
   colours: {

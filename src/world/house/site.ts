@@ -15,5 +15,4 @@ export type Draw = (site: Site, part: Part) => void
 
 const TUCK = { deep: 0.24, more: 0.09 }
 export const hasQuirk = (recipe: HouseRecipe, quirk: (typeof QUIRKS)[number]) => !!recipe.quirks?.includes(quirk)
-export const tuckOf = (recipe: HouseRecipe) =>
-  (hasQuirk(recipe, 'beams through the tiles') ? 0 : (TUCK.deep * recipe.size.rise) / recipe.size.depth + TUCK.more)
+export const tuckOf = ({ size }: HouseRecipe) => (TUCK.deep * size.rise) / size.depth + TUCK.more

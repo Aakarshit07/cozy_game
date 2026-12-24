@@ -7,11 +7,11 @@ const HOUSES = {
   varied: { from: '/tools/varied-house.ts', name: 'variedHouse', views: ROUND },
   second: { from: '/tools/second-house.ts', name: 'SECOND_HOUSE', views: ['front', 'left', 'right', 'back', 'door', 'far'] },
   whole: { from: '/src/world/house/recipe.ts', name: 'COTTAGE_RECIPE', states: {}, views: ['front', 'roof', 'window'] },
-  torn: { from: '/src/world/house/recipe.ts', name: 'COTTAGE_RECIPE', views: ['front', 'roof', 'window'] },
+  torn: { from: '/src/world/house/recipe.ts', name: 'COTTAGE_RECIPE', views: ['front', 'left', 'right', 'back', 'roof', 'eaves', 'foot'] },
 }
 const VIEWS = {
   front: [[4, 4.2, 13], [0, 2.4, 0]], left: [[-11, 4.5, 6.5], [0, 2.4, 0]], right: [[11.5, 4, 3.5], [0, 2.4, 0]], back: [[-4.6, 3.6, -9.2], [0.4, 2.2, 0]],
-  door: [[-1.6, 1.9, 7.4], [-1.4, 1.6, 2.4]], far: [[16, 9, 24], [0, 2, 0]], roof: [[2.4, 6.4, 6.2], [1.8, 4.2, 1]], window: [[-2.4, 1.8, 6], [-2, 1.5, 2.3]],
+  door: [[-1.6, 1.9, 7.4], [-1.4, 1.6, 2.4]], far: [[16, 9, 24], [0, 2, 0]], roof: [[2.4, 6.4, 6.2], [1.8, 4.2, 1]], eaves: [[-0.6, 5.6, 6.4], [-0.4, 3.3, 2.3]], foot: [[5.6, 1.5, 5.2], [3.1, 0.6, 2.3]], window: [[-2.4, 1.8, 6], [-2, 1.5, 2.3]],
 }
 const [kind, seed] = which.split('-')
 mkdirSync(out, { recursive: true })

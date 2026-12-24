@@ -9,9 +9,8 @@ const CAP = { apart: 0.395, size: [0.43, 0.17, 0.36], up: 0.18 } as const
 const SAG = 0.11
 const RAGGED = 0.181
 const RAFTER = { thick: 0.11, lift: 0.06, under: 0.1 }
-const LONG_RAFTER = { length: 2.6, up: 0.14, out: 0.12 }
-const BOARD = { thick: 0.05, narrower: 0.4, shorter: 0.25, down: 0.02, out: 0.04 }
-const EDGE = { wide: 0.1, tall: 0.24, longer: 0.1, inside: 0.03, out: 0.08 }
+const BOARD = { thick: 0.05, narrower: 0.4, from: -0.03, short: 0.12, lift: 0.017, down: 0.02 }
+const EDGE = { wide: 0.1, tall: 0.24, longer: 0.1, inside: 0.03, out: 0.08, down: 0.07 }
 const FLUE = { stone: 0.43, middle: 0.22, tall: [0.2, 0.05], shift: 0.1 } as const
 const TOP = { wide: 1.12, tall: 0.14, up: 0.06 }
 const POT = { apart: 0.24, up: 0.3, tall: 0.42, top: 0.14, foot: 0.18, lower: 0.05, smoke: 0.65 }
@@ -58,11 +57,9 @@ function ridge({ house: { roof, size }, recipe: { colours }, heaps }: Site, r: R
   }
 }
 
-function rafter({ house: { roof, size }, recipe, group, paints }: Site, tear: Tear, x: number) {
+function rafter({ house: { roof }, group, paints }: Site, tear: Tear, x: number) {
   const reach = tear.tall * Math.sqrt(1 - ((x - tear.at) / tear.wide) ** 2) + RAFTER.under, spot = roof.at(tear.down, RAFTER.lift)
-  const long = hasQuirk(recipe, 'long rafters'), length = long ? LONG_RAFTER.length : reach * 2
-  const y = long ? size.height + size.rise / 2 + LONG_RAFTER.up : spot.y, z = long ? size.depth / 4 + LONG_RAFTER.out : spot.out
-  const beam = mesh(box(RAFTER.thick, RAFTER.thick, length, 0.03, 1), paints.beam, x, y, z)
+  const beam = mesh(box(RAFTER.thick, RAFTER.thick, reach * 2, 0.03, 1), paints.beam, x, spot.y, spot.out)
   beam.rotation.x = roof.slope
   group.add(beam)
 }
@@ -70,10 +67,11 @@ function rafter({ house: { roof, size }, recipe, group, paints }: Site, tear: Te
 export function boards({ house: { roof, size: { width, depth, height, rise, eaves } }, group, paints }: Site) {
   const y = height + rise / 2 - BOARD.down, side = width / 2 + eaves - EDGE.inside
   for (const s of [1, -1]) {
-    const under = box(roof.width - BOARD.narrower, BOARD.thick, roof.length - BOARD.shorter)
+    const long = roof.length - BOARD.short - BOARD.from, middle = roof.at(BOARD.from + long / 2, BOARD.lift)
+    const under = box(roof.width - BOARD.narrower, BOARD.thick, long)
     const edge = box(EDGE.wide, EDGE.tall, roof.length + EDGE.longer, 0.04, 1)
-    const all = [mesh(under, paints.boards, 0, y, s * (depth / 4 + BOARD.out))]
-    for (const x of [-side, side]) all.push(mesh(edge, paints.wood, x, y + sag(width, width / 2), s * (depth / 4 + EDGE.out)))
+    const all = [mesh(under, paints.boards, 0, middle.y, s * middle.out)]
+    for (const x of [-side, side]) all.push(mesh(edge, paints.wood, x, y - EDGE.down + sag(width, width / 2), s * (depth / 4 + EDGE.out)))
     for (const board of all) board.rotation.x = s * roof.slope
     group.add(...all)
   }
