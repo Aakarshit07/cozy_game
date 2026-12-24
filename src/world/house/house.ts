@@ -1,5 +1,4 @@
 import type { Group } from 'three'
-import { mist } from '../mist'
 import { assemble, drawSection, sectionOf } from './assemble'
 import { planHouse } from './check'
 import { makeHeaps, makePaints } from './paints'
@@ -7,13 +6,11 @@ import type { HouseRecipe } from './recipe'
 import { smokeFrom } from './roof'
 import { hasQuirk } from './site'
 
-const EAVES_ABOVE_WALL = 0.2
 export type Swap = (from: Group, to: Group) => void
 
 export function makeHouse(recipe: HouseRecipe, swap: Swap) {
   const paints = makePaints(recipe.colours, hasQuirk(recipe, 'weathered')), { site, sections } = assemble(recipe, paints, makeHeaps())
   const { pane, lampGlass } = paints
-  mist.uEaves.value = recipe.size.height + EAVES_ABOVE_WALL
   return {
     group: site.group, lampGlass, site,
     section: (name: string) => sections.get(name)!,

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { createPool } from '../../engine/perf/index.ts'
 import { GLOW } from '../world/buildings'
+import { mist } from '../world/mist'
 
 type P = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; size: number; grow: number; g: number; c: THREE.Color; a: number }
 
@@ -15,9 +16,10 @@ export class Particles {
     this.geo.setAttribute('size', new THREE.BufferAttribute(new Float32Array(max), 1))
     this.points = new THREE.Points(this.geo, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-      uniforms: { map: { value: GLOW }, uH: { value: 700 } },
-      vertexShader: `attribute vec4 tint; attribute float size; varying vec4 vT; uniform float uH;
-        void main(){ vT=tint; vec4 p=modelViewMatrix*vec4(position,1.); gl_PointSize=size*uH/-p.z; gl_Position=projectionMatrix*p; }`,
+      uniforms: { map: { value: GLOW }, uH: { value: 700 }, uSee: mist.uSee },
+      vertexShader: `attribute vec4 tint; attribute float size; varying vec4 vT; uniform float uH, uSee;
+        void main(){ vT=tint; vec4 p=modelViewMatrix*vec4(position,1.); float far=max(-p.z,.01);
+        vT.a*=smoothstep(size*1.5,size*5.,far)*(1.-smoothstep(uSee-1.,uSee-2.,far)*smoothstep(.3,.18,(length(p.xy)-size*.5)/far)); gl_PointSize=size*uH/-p.z; gl_Position=projectionMatrix*p; }`,
       fragmentShader: `uniform sampler2D map; varying vec4 vT; void main(){ gl_FragColor=vec4(vT.rgb,vT.a*texture2D(map,gl_PointCoord).a);
         #include <colorspace_fragment>
       }`,

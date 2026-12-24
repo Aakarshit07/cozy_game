@@ -49,6 +49,7 @@ Take this part along when a new game starts.
 
 | What went wrong | Why | Do this instead | Guard |
 |---|---|---|---|
+| The view swung over the roof by itself while walking | The camera dodged the house. It was tested turning on the spot, not walking | The player owns the angle. Fade what is in the way, never move the camera | Check: `tools/walk.mjs` walks seven routes |
 | Legs crossed in fast turns | The whole body turned at once and left the feet behind | Head and shoulders lead, the feet step round | Test: legs never cross |
 | Feet sank into the Hearth steps | The new ground was not tried at every spot | Try many random standing places on anything that can be climbed | Rule |
 | Carried wood was lost on reload | It was not part of the save | Everything the player holds is saved | Rule |

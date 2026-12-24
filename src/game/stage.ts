@@ -8,7 +8,7 @@ const PLAIN = lambert({}).customProgramCacheKey()
 export function alike(m: THREE.Material) {
   if (!(m instanceof THREE.MeshLambertMaterial) || m.map || m.alphaMap || m.transparent || m.alphaTest || m.flatShading || m.emissive.getHex()) return null
   const key = m.customProgramCacheKey()
-  const known = key === PLAIN || (m.userData.plain && key.replace('true', 'false') === PLAIN) || m.userData.seeThrough === 'eaves' && !m.userData.paint
+  const known = key === PLAIN || (m.userData.plain && key.replace('true', 'false') === PLAIN) || m.userData.seeThrough === 'home' && !m.userData.paint
   return known ? key + m.side + (m.userData.seeThrough ?? '') : null
 }
 

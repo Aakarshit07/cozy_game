@@ -20,11 +20,6 @@ export function plasterPaint(color: string, weathered: boolean) {
   m.userData.paint = weathered ? FLAKING : BRUSHED
   return misty(m)
 }
-function underEaves(p: THREE.MeshLambertMaterialParameters) {
-  const m = lambert(p)
-  m.userData.seeThrough = 'eaves'
-  return m
-}
 const glass = (color: string, emissive: string) => misty(new THREE.MeshLambertMaterial({ color, emissive, emissiveIntensity: 0 }))
 
 export function leadLattice(color = '#3a3438', thick = 6) {
@@ -43,18 +38,21 @@ export function leadLattice(color = '#3a3438', thick = 6) {
   return m
 }
 
-export const makePaints = (c: Colours, weathered: boolean) => ({
+export const homely = <M extends THREE.Material>(m: M) => { m.userData.seeThrough = 'home'; return m }
+export const allHomely = <T extends Record<string, THREE.Material>>(all: T) => { Object.values(all).forEach(homely); return all }
+
+export const makePaints = (c: Colours, weathered: boolean) => allHomely({
   plaster: plasterPaint(c.plaster, weathered), beam: lambert({ color: c.beam }), wood: lambert({ color: c.wood }), door: lambert({ color: c.door }),
   iron: lambert({ color: '#4a4a4c' }), brass: lambert({ color: '#e5b956' }), groove: lambert({ color: '#6f4e33' }), clay: lambert({ color: '#c0714e' }),
-  step: lambert({ color: '#b3a995' }), mat: lambert({ color: '#a9695a' }), boards: underEaves({ color: '#3b2c25' }),
+  step: lambert({ color: '#b3a995' }), mat: lambert({ color: '#a9695a' }), boards: lambert({ color: '#3b2c25' }),
   pane: glass('#46546e', '#ffab48'), lampGlass: glass('#f5dfae', '#ffb14e'), lead: leadLattice(),
 }) satisfies Paints
 
 export const makeHeaps = (): Heaps => ({
-  stones: new Bits(box(1, 1, 1, 0.13, 1), lambert({})),
-  tiles: new Bits(box(1, 1, 1, 0.16), underEaves({})),
-  leaves: new Bits(sprigCard(0.3), sprigMaterial('ivy', SWAY(0.01), false, true)),
-  vine: new Bits(vineLeaf(), softLeaf(misty(clearing(), SWAY(0.015)), 'vine')),
-  stems: new Bits(new THREE.CylinderGeometry(0.8, 1, 1, 5), lambert({})),
-  roses: new Bits(roseGeometry(), bloomMat()),
+  stones: new Bits(box(1, 1, 1, 0.13, 1), homely(lambert({}))),
+  tiles: new Bits(box(1, 1, 1, 0.16), homely(lambert({}))),
+  leaves: new Bits(sprigCard(0.3), homely(sprigMaterial('ivy', SWAY(0.01), false, true))),
+  vine: new Bits(vineLeaf(), homely(softLeaf(misty(clearing(), SWAY(0.015)), 'vine'))),
+  stems: new Bits(new THREE.CylinderGeometry(0.8, 1, 1, 5), homely(lambert({}))),
+  roses: new Bits(roseGeometry(), homely(bloomMat())),
 })

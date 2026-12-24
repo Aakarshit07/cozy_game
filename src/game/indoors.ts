@@ -4,6 +4,7 @@ import type { makeCottage } from '../world/cottage'
 import { makeInside } from '../world/house/inside'
 import { COTTAGE_ROOM } from '../world/house/inside/room'
 import { isInside, makePassage, makeWalk, type Way } from '../world/house/inside/walk'
+import { homely } from '../world/house/paints'
 import { doorstep, hang } from '../world/house/openings'
 import type { Sky } from '../world/sky'
 import { COTTAGE, fromYard, toYard } from '../world/terrain'
@@ -66,7 +67,7 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
   function darkness() {
     const { recipe: { tear }, house: { roof: slope } } = site
     if (!tear) return null
-    const { y, out } = slope.at(tear.down, DARK.lift), it = new THREE.Mesh(new THREE.PlaneGeometry(tear.wide * 2 + DARK.around, tear.tall * 2 + DARK.around), lambert({ color: DARK.color }))
+    const { y, out } = slope.at(tear.down, DARK.lift), it = new THREE.Mesh(new THREE.PlaneGeometry(tear.wide * 2 + DARK.around, tear.tall * 2 + DARK.around), homely(lambert({ color: DARK.color })))
     it.position.set(tear.at, y, out)
     it.rotation.x = slope.slope - Math.PI / 2
     it.receiveShadow = true

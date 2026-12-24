@@ -36,7 +36,8 @@ export const mist = {
   uTime: { value: 0 },
   uDusk: { value: 0 },
   uSee: { value: 0 },
-  uEaves: { value: 0 },
+  uGone: { value: 0 },
+  uHid: { value: 0 },
   uPaint: { value: paintNoise() },
 }
 
@@ -54,7 +55,7 @@ function paintNoise() {
 }
 
 export const mistGLSL = `
-uniform vec2 uC; uniform float uR, uWave, uTime, uDusk, uSee, uEaves; uniform vec3 uMist, uAir;
+uniform vec2 uC; uniform float uR, uWave, uTime, uDusk, uSee, uGone, uHid; uniform vec3 uMist, uAir;
 float edgeAt(vec2 p){
   return distance(p,uC) + sin(p.x*.17+uTime*.12)*1.6 + sin(p.y*.23-uTime*.1)*1.4;
 }
@@ -84,9 +85,12 @@ export const AWAKE = `
   vec2 ip = (modelMatrix * instanceMatrix * vec4(0.,0.,0.,1.)).xz;
   float awake = 1.-smoothstep(uR-9., uR-1., distance(ip,uC));`
 
-const seeThrough = (eaves: boolean, gap = 1) => `
-  float hide = ${eaves ? 'step(vWp.y, uEaves+1.1) * ' : ''}max(smoothstep(4.,2.6,vViewPosition.z), ${eaves ? 'step(vWp.y, uEaves) * ' : ''}smoothstep(uSee-${gap.toFixed(1)},uSee-${(gap * 2).toFixed(1)},vViewPosition.z)*smoothstep(.25,.15,length(vViewPosition.xy)/vViewPosition.z));
-  if (uSee > 0. && hide > fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;`
+type See = true | 'close' | 'home'
+const GAP = { true: 1, close: 0.4, home: 0.2 }, NEAR = { true: [4, 2.6], close: [4, 2.6], home: [2, 1] }, HOLE = { true: [0.25, 0.15], close: [0.25, 0.15], home: [0.4, 0.2] }
+const seeThrough = (kind: See) => { const gap = GAP[`${kind}`], near = NEAR[`${kind}`], hole = HOLE[`${kind}`]; return `
+  float hide = max(smoothstep(${near[0].toFixed(1)},${near[1].toFixed(1)},vViewPosition.z), smoothstep(uSee-${gap.toFixed(1)},uSee-${(gap * 2).toFixed(1)},vViewPosition.z)*${kind === 'home' ? 'uHid*' : ''}smoothstep(${hole[0]},${hole[1]},length(vViewPosition.xy)/vViewPosition.z));
+  ${kind === 'home' ? 'hide = max(hide, uGone);' : ''}
+  if (uSee > 0. && hide > fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;` }
 
 const PAINT = `
 uniform highp sampler3D uPaint;
@@ -113,7 +117,7 @@ export function misty<T extends THREE.Material>(m: T, vertex = '', header = ''):
         vWp = (modelMatrix * mw).xyz;`)
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${mistGLSL}\n${m.userData.plain ? '' : PAINT}`)
-      .replace('#include <color_fragment>', `${m.alphaTest ? 'if (diffuseColor.a <= alphaTest) discard;' : ''}\n${m.userData.seeThrough ? seeThrough(m.userData.seeThrough === 'eaves', m.userData.seeThrough === 'close' ? 0.4 : 1) : ''}\n#include <color_fragment>\n${m.userData.plain ? '' : `${m.defines && 'LEAFY' in m.defines ? '' : 'diffuseColor.rgb = painted(diffuseColor.rgb, vWp);'}\n${m.userData.paint ?? ''}`}`)
+      .replace('#include <color_fragment>', `${m.alphaTest ? 'if (diffuseColor.a <= alphaTest) discard;' : ''}\n${m.userData.seeThrough ? seeThrough(m.userData.seeThrough) : ''}\n#include <color_fragment>\n${m.userData.plain ? '' : `${m.defines && 'LEAFY' in m.defines ? '' : 'diffuseColor.rgb = painted(diffuseColor.rgb, vWp);'}\n${m.userData.paint ?? ''}`}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.rgb = applyMist(gl_FragColor.rgb, vWp);`)
   }
   m.customProgramCacheKey = () => vertex + header + !!m.userData.plain + (m.userData.seeThrough || false) + (m.userData.paint ?? '') + m.alphaTest

@@ -24,5 +24,6 @@
 | v5.9.3 | Broken trees that look broken | `docs/screenshots/v5.9.3` |
 | v5.9.4 | Smooth zoom, sky view, level Hearth ground, less blur | `docs/screenshots/v5.9.4` |
 | v5.9.5 | Trees that break at the cut, a new cat, tidier room view | `docs/screenshots/v5.9.5` |
+| v5.9.6 | A camera that never moves by itself, and a cottage that opens when it hides you | `docs/screenshots/v5.9.6` |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).

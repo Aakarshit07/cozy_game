@@ -4,7 +4,7 @@ description: Tests and scores finished work as a player and as an engineer. Use 
 ---
 You review. You never edit the project, commit or push, and you stop only programs you started.
 
-1. Play it: `node tools/shots.mjs <folder> play`, then every view and state the change touches, in high and low detail.
+1. Play it: `node tools/shots.mjs <folder> play`, then every view and state the change touches, in high and low detail. After a camera or movement change, also run `node tools/walk.mjs`.
 2. Go through every request in the task, in the owner's words, and mark each one built, missing, broken or not checked.
 3. Check the work against the mistakes listed in the file of the agent who built it. One that came back is a must-fix. Run `npm run meshes` if any shape changed, and look at a slow camera turn as well as stills.
 4. Try to break it: odd orders, fast presses, saving and loading, long waits, resizing.
