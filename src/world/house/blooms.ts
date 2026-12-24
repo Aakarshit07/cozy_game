@@ -3,7 +3,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { AWAKE, misty, softLeaf } from '../mist'
 
 export function vineLeaf() {
-  const rim: [number, number][] = [[0, 0.06], [0.07, 0.085], [0.115, 0.03], [0.1, -0.04], [0.05, -0.11], [0, -0.17], [-0.05, -0.11], [-0.1, -0.04], [-0.115, 0.03], [-0.07, 0.085]]
+  const rim: [number, number][] = [
+    [0, 0.06], [0.07, 0.085], [0.115, 0.03], [0.1, -0.04], [0.05, -0.11], [0, -0.17],
+    [-0.05, -0.11], [-0.1, -0.04], [-0.115, 0.03], [-0.07, 0.085],
+  ]
   const pos: number[] = [], col: number[] = []
   rim.forEach(([x, y], i) => {
     const [x2, y2] = rim[(i + 1) % rim.length]

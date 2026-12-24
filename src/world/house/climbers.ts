@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Random } from '../../../engine/kit/index.ts'
 import { pick } from '../bits.ts'
 import type { Climber } from './recipe.ts'
-import { sag } from './roof.ts'
+import { overTear, sag } from './roof.ts'
 import type { Site } from './site.ts'
 
 const STEP = 0.075
@@ -12,19 +12,19 @@ const UP = new THREE.Vector3(0, 1, 0)
 type Trellis = { normal: THREE.Vector3; at: (u: number, v: number) => THREE.Vector3 | null }
 
 export function climbers(site: Site) {
-  for (const [name, climber] of Object.entries(site.recipe.climbers)) {
+  for (const [name, climber] of Object.entries(site.recipe.climbers ?? {})) {
     const r = site.house.random(name), on = trellis(site, climber.on)
     for (let i = 0; i < climber.stems; i++) stem(site, climber, on, r)
   }
 }
 
-function trellis({ house }: Site, on: Climber['on']): Trellis {
+function trellis({ house, recipe: { tear } }: Site, on: Climber['on']): Trellis {
   const { size: { width, depth }, roof } = house, w = width / 2, d = depth / 2
   if (on === 'roof') return {
     normal: new THREE.Vector3(0, Math.cos(roof.slope), Math.sin(roof.slope)),
     at(x, v) {
       const down = roof.length - v, { y, out } = roof.at(down)
-      return down < 0.4 || Math.abs(x) > w + 0.5 ? null : new THREE.Vector3(x, y + 0.14 + sag(width, x), out + 0.1)
+      return down < 0.4 || Math.abs(x) > w + 0.5 || (tear && overTear(tear, x, down)) ? null : new THREE.Vector3(x, y + 0.14 + sag(width, x), out + 0.1)
     },
   }
   const long = on === 'front' || on === 'back', s = on === 'front' || on === 'right' ? 1 : -1

@@ -49,9 +49,12 @@ for (const { x, down } of shingles(house.roof.width, house.roof.length, 0.3, 0.3
   `at` is `x` on the front and back, and `z` on the left and right.
 - **Parts**: four walls (`front wall`), four corners (`front left corner`) and the `roof` come with every house. Yours are
   added under the names you give them. `place(part, across, out)` is a point beside a part, seen from outside.
-- **Kinds**: `width`, `from` and `to` are the room a part needs. `spread` is a wider room, such as open shutters, kept only
-  from others that have one. `hole` is where nothing else may be laid; a part can set its own in the recipe.
-- **States**: change one name in `states` and plan again.
+- **Kinds**: `width`, `from` and `to` are the room a part needs. `spread` is a wider room, such as open shutters or a
+  chimney's cap. `hole` is where nothing else may be laid; a part can set its own in the recipe. A part with `tight: true`
+  asks only for its `width` and may stand close to a corner or a neighbour.
+- **States**: change one name in `states` and plan again. Every other part keeps its place and its numbers.
+- **Bad recipes**: `problems` lists every reason, for missing parts, text in place of numbers and unknown names too. Pass the
+  names of your own extras as a second argument, so that they may have a seed: `kit.problems(barn, ['ivy'])`.
 - **Seeds**: every name has its own numbers, so changing one part never reshuffles another. `seeds` fixes the number for one name.
 - **Laying**: `layers`, `courses` and `shingles` leave no gaps. The first two take their numbers as they go, so use the same
   `r` inside the loop for tilt and colour.

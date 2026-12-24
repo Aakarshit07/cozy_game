@@ -48,7 +48,7 @@ const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(36, 1, 0.3, 600)
 
 const sky = new Sky()
-const cottage = makeCottage()
+const cottage = makeCottage((from, to) => scenery.swap(from, to))
 const yard = makeYard(cottage.lampGlass), cat = makeCat(), birds = makeBirds(), pond = makePond()
 const hearth = makeHearth(HEARTH.x, HEARTH.z)
 const farHearth = makeHearth(FAR_HEARTH.x, FAR_HEARTH.z)
@@ -593,7 +593,7 @@ moveCamera(0, 0, true)
 await scenery.prepare(camera, lookAt.target)
 let last = performance.now(), time = 0
 const pacer = createPacer(60)
-if (import.meta.env.DEV) Object.assign(window, { game: { dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { cottage, dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   if (speed.testing) { last = now; return }
   if (!pacer.due(now / 1000)) return

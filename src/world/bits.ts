@@ -14,6 +14,7 @@ export class Bits {
     this.o.rotation.order = 'YXZ'
   }
   get count() { return this.m.length }
+  empty() { return new Bits(this.geo, this.mat) }
   add(p: [number, number, number], r: [number, number, number] = [0, 0, 0], s: number | [number, number, number] = 1, color = '#ffffff', shade = 1) {
     this.o.position.set(...p)
     this.o.rotation.set(r[0], r[1], r[2])

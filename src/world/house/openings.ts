@@ -4,7 +4,7 @@ import { box, mesh, pick } from '../bits.ts'
 import type { Site } from './site.ts'
 
 const ARCH = { radius: 0.79, y: 1.42, stones: 10, ivy: 34 }
-const WINDOW_Y = 1.55
+const WINDOW_Y = 1.55, WINDOW_OUT = 0.03
 const FLOWER_BOX = { sprigs: 74, green: 42, yellow: '#f6d068' }
 
 function hang({ group }: Site, part: Part, y: number, out: number) {
@@ -63,7 +63,8 @@ function doorIvy({ house, recipe: { colours }, heaps }: Site, part: Part) {
 
 export function lantern(site: Site, part: Part) {
   const { group, paints: { lampGlass, iron }, lamps } = site, on = hang(site, part, 1.82, 0.3)
-  on.add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 8), lampGlass), mesh(new THREE.ConeGeometry(0.13, 0.12, 8), iron, 0, 0.16, 0), mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 8), iron, 0, -0.11, 0), mesh(box(0.03, 0.03, 0.3, 0.01), iron, 0, 0.26, -0.12))
+  on.add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 8), lampGlass), mesh(new THREE.ConeGeometry(0.13, 0.12, 8), iron, 0, 0.16, 0))
+  on.add(mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 8), iron, 0, -0.11, 0), mesh(box(0.03, 0.03, 0.3, 0.01), iron, 0, 0.26, -0.12))
   const lamp = new THREE.PointLight('#ffb765', 0, 10, 1.5), p = place(part, 0.52, 1.5)
   lamp.position.set(p.x, 1.75, p.z)
   lamps.push(lamp)
@@ -71,13 +72,17 @@ export function lantern(site: Site, part: Part) {
 }
 
 export function window(site: Site, part: Part) {
-  const { paints: { beam, pane, lead, wood } } = site, on = hang(site, part, WINDOW_Y, 0.03)
+  const { paints: { beam, pane, lead, wood } } = site, on = hang(site, part, WINDOW_Y, WINDOW_OUT)
   on.add(mesh(box(1.14, 1.08, 0.14, 0.04, 1), beam), mesh(box(0.92, 0.86, 0.16, 0.02, 1), pane, 0, 0, 0.01))
   on.add(mesh(new THREE.PlaneGeometry(0.92, 0.86), lead, 0, 0, 0.1))
   on.add(mesh(box(0.05, 0.86, 0.06, 0.015, 1), beam, 0, 0, 0.13), mesh(box(0.92, 0.05, 0.06, 0.015, 1), beam, 0, 0.08, 0.13))
   on.add(mesh(box(1.34, 0.12, 0.28, 0.04, 1), beam, 0, 0.6, 0.07), mesh(box(1.26, 0.25, 0.3, 0.04, 1), wood, 0, -0.68, 0.2))
-  on.add(shutter(site, -1, false), shutter(site, 1, part.state === 'broken'))
+  on.add(shutter(site, -1, false))
   flowerBox(site, part, on.matrix)
+}
+
+export function looseShutter(site: Site, part: Part) {
+  hang(site, part, WINDOW_Y, WINDOW_OUT).add(shutter(site, 1, part.state === 'broken'))
 }
 
 function shutter({ paints }: Site, side: number, broken: boolean) {

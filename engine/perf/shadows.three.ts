@@ -53,8 +53,8 @@ export function cacheShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
     still(...objects: THREE.Object3D[]) {
       for (const x of objects) {
         x.updateWorldMatrix(true, true)
+        if (!within(x)) stillRoot.children.push(x)
         known.add(x)
-        stillRoot.children.push(x)
         x.traverse((y) => {
           const shade = y.userData.shade as THREE.Object3D | undefined
           if (!shade) return
@@ -72,6 +72,10 @@ export function cacheShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
       stillRoot.children = stillRoot.children.filter((x) => x !== object && !under(x, object))
       stale = true
     },
+  }
+  function within(x: THREE.Object3D) {
+    for (let p = x.parent; p; p = p.parent) if (known.has(p)) return true
+    return false
   }
   function under(shade: THREE.Object3D, owner: THREE.Object3D) {
     let found = false

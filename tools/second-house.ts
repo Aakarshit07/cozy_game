@@ -6,9 +6,9 @@ export const SECOND_HOUSE: HouseRecipe = {
   parts: {
     door: { kind: 'door', on: 'front', at: -1.9 },
     lantern: { kind: 'lantern', on: 'front', at: -2.95 },
-    'middle window': { kind: 'window', on: 'front', at: 0.5 },
-    'end window': { kind: 'window', on: 'front', at: 2.9 },
-    'front post': { kind: 'post', on: 'front', at: 1.7 },
+    'middle window': { kind: 'window', on: 'front', at: 0.4 },
+    'end window': { kind: 'window', on: 'front', at: 2.6 },
+    'front post': { kind: 'post', on: 'front', at: -0.84 },
     'right window': { kind: 'window', on: 'right', at: 0.6 },
     'left window': { kind: 'window', on: 'left', at: -0.4 },
     'back door': { kind: 'door', on: 'back', at: 2 },
@@ -25,7 +25,7 @@ export const SECOND_HOUSE: HouseRecipe = {
     roses: ['#f4d58a', '#fbeccb', '#eebf6a', '#fff4e2'],
   },
   bricks: {
-    'bricks by the post': { on: 'front', at: 1.7, y: 1.2 },
+    'bricks over the windows': { on: 'front', at: 1.5, y: 2.35 },
     'bricks at the back': { on: 'back', at: 0.3, y: 1.6 },
   },
   climbers: {

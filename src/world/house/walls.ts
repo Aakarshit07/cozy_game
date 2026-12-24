@@ -1,72 +1,90 @@
 import * as THREE from 'three'
-import { courses, layers, place, type Part } from '../../../engine/kit/index.ts'
+import { courses, isLong, layers, place, type Part } from '../../../engine/kit/index.ts'
 import { box, mesh, pick } from '../bits.ts'
-import { tuckOf } from './recipe.ts'
-import type { Site } from './site.ts'
+import { tuckOf, type Site } from './site.ts'
 
-const BASE = { front: 0.72, side: 0.8 }
-const RAGGED = 0.3
-const BEAM_LEAN = 0.006, POST_LEAN = 0.02
-const BRACE = { out: 0.3696, up: 0.2769, wide: 0.2222, tall: 0.224 }
-const BRICKS = { count: 9, width: 0.75, rows: 3, rowHeight: 0.13 }
+const BASE = { front: 0.72, side: 0.8, ragged: 0.3, start: -0.05 }
+const BASE_STONE = { tall: [0.2, 0.08], wide: [0.26, 0.3], deep: 0.24, more: 0.08 } as const
+const CORNER = { from: 0.1, below: 0.1, over: 0.31, tall: [0.25, 0.06], long: 0.6, short: 0.36, shift: 0.12 } as const
+const WALL_BEAM = { past: 0.5, tall: 0.2, deep: 0.24, down: 0.02, lean: 0.006 }
+const GABLE_BEAM = { past: 0.4, thick: 0.2 }
+const KING_POST = { wide: 0.18, deep: 0.2, foot: 0.025, below: 0.225 }
+const BRACE = { thick: 0.15, foot: 0.1474, lift: 0.1375, sink: 1.2, head: 0.5456, through: 0.0464 }
+const POST = { wide: 0.17, deep: 0.2, foot: 0.7, lean: 0.02 }
+const BRICKS = { count: 9, width: 0.75, rows: 3, rowHeight: 0.13, size: [0.27, 0.11, 0.07], out: 0.015 } as const
 
 export function shell({ house: { size: { width, depth, height, rise } }, group, paints }: Site) {
-  const half = depth / 2, outline = new THREE.Shape([[-half, 0], [half, 0], [half, height], [0, height + rise], [-half, height]].map(([z, y]) => new THREE.Vector2(z, y)))
-  group.add(mesh(new THREE.ExtrudeGeometry(outline, { depth: width, bevelEnabled: false }).translate(0, 0, -width / 2).rotateY(Math.PI / 2), paints.plaster))
+  const half = depth / 2, outline = [[-half, 0], [half, 0], [half, height], [0, height + rise], [-half, height]]
+  const body = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([z, y]) => new THREE.Vector2(z, y))), { depth: width, bevelEnabled: false })
+  group.add(mesh(body.translate(0, 0, -width / 2).rotateY(Math.PI / 2), paints.plaster))
 }
 
 export function wall(site: Site, part: Part) {
   baseStones(site, part)
-  if (part.side === 'front' || part.side === 'back') wallBeam(site, part)
+  if (isLong(part.side!)) wallBeam(site, part)
   else gable(site, part)
 }
 
-function baseStones({ house, recipe, heaps }: Site, part: Part) {
+function baseStones({ house, recipe: { colours }, heaps }: Site, part: Part) {
   const r = house.random(part.name), top = part.side === 'front' ? BASE.front : BASE.side
-  for (const { y, h, u, w } of courses(r, part.width, 0, top, [0.2, 0.08], [0.26, 0.3], -0.05)) {
+  for (const { y, h, u, w } of courses(r, part.width, 0, top, [...BASE_STONE.tall], [...BASE_STONE.wide], BASE.start)) {
     const p = place(part, u - part.width / 2)
-    if (house.inHole(part.side!, { ...p, y }) || (y > top - RAGGED && r() < 0.5)) continue
-    heaps.stones.add([p.x, y + h / 2, p.z], [(r() - 0.5) * 0.08, part.turn, (r() - 0.5) * 0.07], [w * 0.97, h * 0.96, 0.24 + r() * 0.08], pick(r, recipe.colours.stones), 0.9 + r() * 0.2)
+    if (house.inHole(part.side!, { ...p, y }) || (y > top - BASE.ragged && r() < 0.5)) continue
+    const turn: [number, number, number] = [(r() - 0.5) * 0.08, part.turn, (r() - 0.5) * 0.07]
+    const size: [number, number, number] = [w * 0.97, h * 0.96, BASE_STONE.deep + r() * BASE_STONE.more]
+    heaps.stones.add([p.x, y + h / 2, p.z], turn, size, pick(r, colours.stones), 0.9 + r() * 0.2)
   }
 }
 
 function wallBeam({ recipe, group, paints }: Site, part: Part) {
-  const beam = mesh(box(part.width + 0.5, 0.2, 0.24, 0.04, 1), paints.beam, part.x, part.top - 0.02 - tuckOf(recipe), part.z)
-  beam.rotation.z = BEAM_LEAN
+  const y = part.top - WALL_BEAM.down - tuckOf(recipe)
+  const beam = mesh(box(part.width + WALL_BEAM.past, WALL_BEAM.tall, WALL_BEAM.deep, 0.04, 1), paints.beam, part.x, y, part.z)
+  beam.rotation.z = WALL_BEAM.lean
   group.add(beam)
 }
 
-function gable({ house: { size: { depth, height, rise } }, recipe, group, paints }: Site, part: Part) {
-  const half = depth / 2, tuck = tuckOf(recipe), tall = rise * BRACE.tall, wide = half * BRACE.wide
-  group.add(mesh(box(0.2, 0.2, depth + 0.4 - tuck, 0.04, 1), paints.beam, part.x, height - tuck, 0), mesh(box(0.18, rise - 0.25, 0.2, 0.04, 1), paints.beam, part.x, height + rise / 2 - 0.1, 0))
-  for (const s of [-1, 1]) {
-    const lean = Math.atan2(wide, tall), brace = mesh(box(0.15, Math.hypot(tall, wide) * 2 - tuck, 0.15, 0.04, 1), paints.beam, part.x, height + rise * BRACE.up - (Math.cos(lean) * tuck) / 2, s * (half * BRACE.out - (Math.sin(lean) * tuck) / 2))
-    brace.rotation.x = s * lean
-    group.add(brace)
-  }
+function gable(site: Site, part: Part) {
+  const { house: { size: { depth, height }, roof }, recipe, group, paints } = site, tuck = tuckOf(recipe)
+  const beam = box(GABLE_BEAM.thick, GABLE_BEAM.thick, depth + GABLE_BEAM.past - tuck, 0.04, 1)
+  const foot = height - tuck + KING_POST.foot, top = roof.ridge - KING_POST.below
+  const post = box(KING_POST.wide, top - foot, KING_POST.deep, 0.04, 1)
+  group.add(mesh(beam, paints.beam, part.x, height - tuck, 0), mesh(post, paints.beam, part.x, (top + foot) / 2, 0))
+  for (const s of [-1, 1]) brace(site, part.x, s)
+}
+
+function brace({ house: { size: { depth, height, rise } }, recipe, group, paints }: Site, x: number, s: number) {
+  const half = depth / 2, tuck = tuckOf(recipe), through = tuck ? 0 : BRACE.through
+  const foot = { z: half * BRACE.foot, y: height + BRACE.lift - tuck * BRACE.sink }
+  const head = { z: half * (BRACE.head + through), y: height + rise * (1 - BRACE.head + through) }
+  const long = Math.hypot(head.z - foot.z, head.y - foot.y)
+  const beam = mesh(box(BRACE.thick, long, BRACE.thick, 0.04, 1), paints.beam, x, (foot.y + head.y) / 2, (s * (foot.z + head.z)) / 2)
+  beam.rotation.x = s * Math.atan2(head.z - foot.z, head.y - foot.y)
+  group.add(beam)
 }
 
 export function corner({ house, recipe, heaps }: Site, part: Part) {
-  const r = house.random(part.name), sx = Math.sign(part.x), sz = Math.sign(part.z), tuck = tuckOf(recipe), top = part.top - 0.1 - tuck
-  for (const { y, h: tall, row } of layers(r, 0.1, top, [0.25, 0.06])) {
-    const long = row % 2, h = Math.min(tall, top + 0.31 - tuck - y)
-    heaps.stones.add([part.x - sx * (long ? 0.12 : 0), y + h / 2, part.z - sz * (long ? 0 : 0.12)], [0, (r() - 0.5) * 0.08, 0], [long ? 0.6 : 0.36, h * 0.96, long ? 0.36 : 0.6], pick(r, recipe.colours.stones), 0.92 + r() * 0.18)
+  const r = house.random(part.name), sx = Math.sign(part.x), sz = Math.sign(part.z), tuck = tuckOf(recipe), top = part.top - CORNER.below - tuck
+  for (const { y, h: tall, row } of layers(r, CORNER.from, top, [...CORNER.tall])) {
+    const across = row % 2, h = Math.min(tall, top + CORNER.over - tuck - y)
+    const x = part.x - sx * (across ? CORNER.shift : 0), z = part.z - sz * (across ? 0 : CORNER.shift)
+    const size: [number, number, number] = [across ? CORNER.long : CORNER.short, h * 0.96, across ? CORNER.short : CORNER.long]
+    heaps.stones.add([x, y + h / 2, z], [0, (r() - 0.5) * 0.08, 0], size, pick(r, recipe.colours.stones), 0.92 + r() * 0.18)
   }
 }
 
-export function post({ house: { size: { height } }, recipe, group, paints }: Site, part: Part) {
-  const tuck = tuckOf(recipe), beam = mesh(box(0.17, height - 0.72 - tuck, 0.2, 0.04, 1), paints.beam, part.x, (height - tuck) / 2 + 0.34, part.z)
-  beam.rotation.set(0, part.turn, POST_LEAN * Math.cos(part.turn))
+export function post({ recipe, group, paints }: Site, part: Part) {
+  const top = recipe.size.height - WALL_BEAM.down - tuckOf(recipe)
+  const beam = mesh(box(POST.wide, top - POST.foot, POST.deep, 0.04, 1), paints.beam, part.x, (top + POST.foot) / 2, part.z)
+  beam.rotation.set(0, part.turn, POST.lean * Math.cos(part.turn))
   group.add(beam)
 }
 
-export function bareBricks({ house, recipe, heaps }: Site) {
-  for (const [name, patch] of Object.entries(recipe.bricks)) {
+export function bareBricks({ house, recipe: { bricks = {}, colours }, heaps }: Site) {
+  for (const [name, patch] of Object.entries(bricks)) {
     const r = house.random(name), face = house.part(`${patch.on} wall`)!, along = patch.on === 'back' || patch.on === 'right' ? -1 : 1
     for (let i = 0; i < BRICKS.count; i++) {
-      const p = place(face, along * patch.at + (r() - 0.5) * BRICKS.width, 0.015), y = patch.y + ((r() * BRICKS.rows) | 0) * BRICKS.rowHeight
-      heaps.stones.add([p.x, y, p.z], [0, face.turn, (r() - 0.5) * 0.1], [0.27, 0.11, 0.07], pick(r, recipe.colours.stones.slice(0, 3)))
+      const p = place(face, along * patch.at + (r() - 0.5) * BRICKS.width, BRICKS.out), y = patch.y + ((r() * BRICKS.rows) | 0) * BRICKS.rowHeight
+      heaps.stones.add([p.x, y, p.z], [0, face.turn, (r() - 0.5) * 0.1], [...BRICKS.size], pick(r, colours.stones.slice(0, 3)))
     }
   }
 }
-

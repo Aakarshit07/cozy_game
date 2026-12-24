@@ -16,14 +16,18 @@ const catalog: Catalog = {
 const kit = createKit(catalog)
 const barn = (): Recipe => ({
   seed: 3, size: { width: 6, depth: 4, height: 2.5, rise: 2, eaves: 0.5 },
-  parts: { gate: { kind: 'gate', on: 'front', at: 0 }, hatch: { kind: 'hatch', on: 'front', at: 2 }, vent: { kind: 'vent', on: 'roof', x: 1, z: -0.5 } },
+  parts: {
+    gate: { kind: 'gate', on: 'front', at: 0 }, hatch: { kind: 'hatch', on: 'front', at: 2 },
+    vent: { kind: 'vent', on: 'roof', x: 1, z: -0.5 },
+  },
 })
 const wrong = (change: (r: Recipe) => void) => { const r = barn(); change(r); return kit.problems(r).join() }
 
 test('every house has walls, corners and a roof, and its parts are found by name', () => {
   const house = kit.plan(barn())
   assert.equal(house.parts.length, 12)
-  for (const name of ['front wall', 'back wall', 'left wall', 'right wall', 'front left corner', 'back right corner', 'roof', 'gate', 'vent']) assert.equal(house.part(name)?.name, name)
+  const names = ['front wall', 'back wall', 'left wall', 'right wall', 'front left corner', 'back right corner', 'roof', 'gate', 'vent']
+  for (const name of names) assert.equal(house.part(name)?.name, name)
   assert.equal(house.part('cellar'), undefined)
 })
 test('a part is whole until the recipe says otherwise', () => {
@@ -32,7 +36,7 @@ test('a part is whole until the recipe says otherwise', () => {
   assert.deepEqual(states({ ...barn(), states: { roof: 'open', hatch: 'stuck' } }), ['open', 'stuck', 'whole'])
 })
 test('bad recipes are refused with the reason', () => {
-  assert.match(wrong((r) => { r.size.width = 40 }), /width must be from 4 to 10, not 40/)
+  assert.match(wrong((r) => { r.size.width = 40 }), /width must be a number from 4 to 10, not 40/)
   assert.match(wrong((r) => { r.size.rise = NaN }), /rise must be/)
   assert.match(wrong((r) => { r.parts.gate = { kind: 'moat', on: 'front', at: 0 } }), /gate is an unknown kind of part: moat/)
   assert.match(wrong((r) => { r.parts.gate = { kind: 'toString', on: 'front', at: 0 } }), /unknown kind/)
@@ -47,6 +51,15 @@ test('bad recipes are refused with the reason', () => {
   assert.match(wrong((r) => { r.states = { moat: 'dry' } }), /there is no moat to be dry/)
   assert.match(wrong((r) => { r.states = { roof: 'purple' } }), /roof cannot be purple, only whole or open/)
   assert.match(wrong((r) => { r.seeds = { roof: 1.5 } }), /seed of roof must be a whole number/)
+  assert.match(wrong((r) => { r.seeds = { rooof: 1 } }), /there is no rooof to have a seed/)
+  assert.match(wrong((r) => { r.size.width = '6' as unknown as number }), /width must be a number/)
+  assert.match(wrong((r) => { r.parts.gate = null as unknown as Recipe['parts'][string] }), /gate is empty/)
+  assert.match(wrong((r) => { r.parts = undefined as unknown as Recipe['parts'] }), /no parts/)
+  assert.match(wrong((r) => { r.parts.gate = { kind: 'gate', on: 'front', at: 0, hole: { width: NaN } } }), /hole of gate has no size/)
+  assert.match(wrong((r) => { r.parts.gate = { kind: 'gate', on: 'front', at: 0, hole: { width: 50 } } }), /hole of gate does not fit/)
+  assert.match(wrong((r) => { r.parts.other = { kind: 'vent', on: 'roof', x: 1.2, z: -0.5 } }), /vent and other are too close on the roof/)
+  assert.deepEqual(kit.problems({ ...barn(), seeds: { ivy: 1 } }, ['ivy']), [])
+  assert.deepEqual(kit.problems(null as unknown as Recipe), ['there is no recipe'])
   assert.throws(() => kit.plan({ ...barn(), seed: NaN }), /kit: the seed of house/)
 })
 test('parts at different heights may share a place', () => {

@@ -29,10 +29,21 @@ export function makeStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun
           shadows.still(s.group)
           viewed.push({ layers: s.group.layers, it: s })
         }
-        mergeStill(o, { alike })
+        const changing: THREE.Object3D[] = []
+        o.traverse((x) => { if (x.userData.changes) changing.push(x) })
+        mergeStill(o, { alike, keep: changing })
+        for (const x of changing) mergeStill(x, { alike })
         o.traverse((x) => { if (x.userData.viewed) viewed.push({ layers: x.layers, it: x.userData.viewed }) })
       }
       shadows.still(...objects)
+    },
+    swap(from: THREE.Object3D, to: THREE.Object3D) {
+      from.parent!.add(to)
+      mergeStill(to, { alike })
+      shadows.forget(from)
+      shadows.still(to)
+      from.removeFromParent()
+      free(from)
     },
     async prepare(camera: THREE.Camera, target: THREE.WebGLRenderTarget) {
       const before = renderer.getRenderTarget(), parallel = renderer.extensions.has('KHR_parallel_shader_compile')
@@ -48,4 +59,13 @@ export function makeStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun
     for (let p: THREE.Object3D | null = x; p; p = p.parent) if (p.userData.viewed) return true
     return false
   }
+}
+
+function free(o: THREE.Object3D) {
+  o.traverse((x) => {
+    if (x instanceof THREE.InstancedMesh) {
+      x.dispose()
+      x.userData.shade?.dispose()
+    } else if (x instanceof THREE.Mesh) x.geometry.dispose()
+  })
 }
