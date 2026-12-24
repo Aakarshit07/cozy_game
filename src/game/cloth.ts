@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { dropEmpty } from '../../engine/perf/trim.three.ts'
 import { misty } from '../world/mist'
+import { HEAD_Y } from './faces'
 import type { Ring } from './layers'
 
 export type { Ring }
@@ -12,6 +13,20 @@ const MOVES = { cape: 1, tail: 2, skirt: 3, hair: 4, gown: 5, sash: 6 }
 
 export type Sway = { go: { value: number }; show: { value: number }; legs: { readonly value: THREE.Vector2 }; joints: { readonly value: THREE.Vector3[] }; arms: { readonly value: THREE.Vector2 }; head: { readonly value: THREE.Matrix3 } }
 type Extra = { key: string; uniforms: Record<string, { readonly value: unknown }>; header: string; main: string; lit?: string }
+
+const STRANDS = `
+        const float HEAD = ${HEAD_Y.toFixed(3)};
+        vec3 strands(vec3 c, vec3 p, float depth) {
+          vec2 way = p.xz/max(.02,length(p.xz));
+          float grain = length(fwidth(way)), down = atan(length(p.xz),p.y);
+          float wide = cn(vec3(way*13.,p.y*3.+5.)), thin = cn(vec3(way*34.,p.y*5.+9.)), hairs = cn(vec3(way*78.,p.y*4.+2.));
+          float seen = smoothstep(.12,.4,down), near = 1.-smoothstep(.006,.02,grain), mid = 1.-smoothstep(.015,.05,grain);
+          c *= 1.+(wide-.5)*.5*seen;
+          c *= 1.-smoothstep(.6,.76,thin)*2.6*depth*seen*mid;
+          c *= 1.+(hairs-.5)*2.4*depth*seen*near;
+          float at = down-.86-(thin-.5)*.34*mid, dash = smoothstep(.09,.05,abs(at))*smoothstep(.36,.56,wide*.5+hairs*.5*near+.25*(1.-near));
+          return mix(c, c*1.25+vec3(.17,.11,.1), dash*.62*smoothstep(.22,.5,abs(way.x)));
+        }`
 
 export function clothMaterial(sway: Sway, extra?: Extra) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
@@ -138,13 +153,15 @@ export function clothMaterial(sway: Sway, extra?: Extra) {
         float ch(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
         float cn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
           return mix(mix(mix(ch(i),ch(i+vec3(1,0,0)),f.x),mix(ch(i+vec3(0,1,0)),ch(i+vec3(1,1,0)),f.x),f.y),
-                     mix(mix(ch(i+vec3(0,0,1)),ch(i+vec3(1,0,1)),f.x),mix(ch(i+vec3(0,1,1)),ch(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
+                     mix(mix(ch(i+vec3(0,0,1)),ch(i+vec3(1,0,1)),f.x),mix(ch(i+vec3(0,1,1)),ch(i+vec3(1,1,1)),f.x),f.y),f.z); }
+        ${STRANDS}`)
       .replace('#include <lights_lambert_fragment>', `
         float brush = cn(vLocal*vec3(13.,6.,13.)+20.)*.6+cn(vLocal*31.+20.)*.4-.5;
         float turn = atan(vLocal.x,vLocal.z);
-        float thread = vCloth.x < 0. ? .5-cn(vec3(abs(turn)*15.,vLocal.y*5.,3.)) : sin(vLocal.y*420.)*sin(turn*70.);
+        float thread = vCloth.x < 0. ? 0. : sin(vLocal.y*420.)*sin(turn*70.);
         float edge = pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),2.);
         diffuseColor.rgb *= (1.+brush*.6+thread*vCloth.x)*mix(vec3(1.),vec3(1.06,1.,.92),brush+.5);
+        if (vCloth.x < 0.) diffuseColor.rgb = strands(diffuseColor.rgb, vLocal-vec3(0.,step(.55,vLocal.y)*HEAD,-.012), -vCloth.x);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*1.5+.04, edge*vCloth.y);
         ${extra?.main ?? ''}
         #include <lights_lambert_fragment>`)
