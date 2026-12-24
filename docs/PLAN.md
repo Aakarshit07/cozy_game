@@ -2,7 +2,7 @@
 
 One thing now, two things next, everything else waits. Finished work moves to [LOG.md](LOG.md).
 
-**Status:** version 5.9.1 is released with the room inside, the repairs and the fixes from two reviews.
+**Status:** version 5.9.2 is released with the room inside, the repairs, the fixes from two reviews and new hair for the brother.
 
 **Waiting for the owner**
 - Test high detail on the Windows laptop. Version 5.5 gave 33 to 42 frames a second there, and 26 to 34 ms a picture

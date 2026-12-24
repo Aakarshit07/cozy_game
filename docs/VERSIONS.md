@@ -20,5 +20,6 @@
 | v5.8.3 | The brother's hair rebuilt from his character sheet, clearer shine for both | `docs/screenshots/v5.8.3` |
 | v5.9 | A room inside the cottage, fallen trees and three repairs | `docs/screenshots/v5.9` |
 | v5.9.1 | Fixes from the 5.8 and 5.9 reviews | `docs/screenshots/v5.9.1` |
+| v5.9.2 | The brother's hair, new from scratch | `docs/screenshots/v5.9.2` |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).

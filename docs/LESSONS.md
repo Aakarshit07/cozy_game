@@ -31,7 +31,7 @@ Take this part along when a new game starts.
 | A lighter board shape gave posts dark ends | Neighbouring faces shared their lighting | Flat faces keep their own lighting. Compare old and new close up | Rule: compare pictures |
 | A stump showed through a living tree | Both states of the object existed from the start | Show a later state only when it happens | Rule |
 | Clothes that looked right alone cut through each other in mixes | Each piece had fixed sizes and did not know what was under it | Give every piece an outline, and build the next layer from the outlines below it. Try random mixes, also kneeling | Test: `layers.test.ts` for the rule, pictures for the look |
-| Hair looked like a wig of leaves | Many separate pointed pieces, each shaded like a leaf | Make hair one joined surface; shape locks with grooves and an uneven edge | Rule for the character builder |
+| Hair looked like a wig of leaves | Many separate pointed pieces, each shaded like a leaf | Grow long layered locks from the crown to the edge, with fine strands along each one. Fade a second colour along the locks; never lay a dark piece on top | Rule for the character builder |
 | Random houses had four chimneys and lanterns anywhere | A generator made for testing was shown as a design tool. It only asked what is allowed, not what looks right | Give every part a place first, then vary the choice inside it, like eyes on a face | Test: `house.test.ts`, 500 designed houses |
 | 200 random houses passed, yet allowed settings still made broken ones | The random test never used the odd settings, such as a torn roof | Random tests use every setting, right up to its limits | Test: `house.test.ts` |
 

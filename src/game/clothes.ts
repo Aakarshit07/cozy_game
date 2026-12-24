@@ -7,7 +7,8 @@ import * as body from './pieces/body'
 import * as head from './pieces/head'
 import * as legs from './pieces/legs'
 import { painted } from './pieces/faces'
-import { longHair, tousled } from './pieces/hair'
+import { longHair } from './pieces/hair'
+import { tousled } from './pieces/tousled'
 import * as travel from './pieces/travel'
 
 export type Bolts = {
