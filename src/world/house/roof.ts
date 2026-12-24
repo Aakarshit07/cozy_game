@@ -8,6 +8,7 @@ const TILE = { wide: 0.2586, tall: 0.2513, stagger: 0.22, lift: 0.13, lean: 0.1,
 const CAP = { apart: 0.395, size: [0.43, 0.17, 0.36], up: 0.18 } as const
 const SAG = 0.11
 const RAGGED = 0.181
+const RAGGED_POINTS = 30
 const RAFTER = { thick: 0.11, lift: 0.06, under: 0.1 }
 const BOARD = { thick: 0.05, narrower: 0.4, from: -0.03, short: 0.12, lift: 0.017, down: 0.02 }
 const EDGE = { wide: 0.1, tall: 0.24, longer: 0.1, inside: 0.03, out: 0.08, down: 0.07 }
@@ -25,6 +26,8 @@ export function cover(site: Site, part: Part) {
   tiles(site, 1, r, tear, torn)
   tiles(site, -1, r)
   ridge(site, r)
+  underTiles(site, 1, torn ? tear : undefined)
+  underTiles(site, -1)
   if (tear && torn) for (const x of tear.rafters) rafter(site, tear, x)
   else if (tear) mend(site, tear)
 }
@@ -64,16 +67,30 @@ function rafter({ house: { roof }, group, paints }: Site, tear: Tear, x: number)
   group.add(beam)
 }
 
-export function boards({ house: { roof, size: { width, depth, height, rise, eaves } }, group, paints }: Site) {
-  const y = height + rise / 2 - BOARD.down, side = width / 2 + eaves - EDGE.inside
-  for (const s of [1, -1]) {
-    const long = roof.length - BOARD.short - BOARD.from, middle = roof.at(BOARD.from + long / 2, BOARD.lift)
-    const under = box(roof.width - BOARD.narrower, BOARD.thick, long)
-    const edge = box(EDGE.wide, EDGE.tall, roof.length + EDGE.longer, 0.04, 1)
-    const all = [mesh(under, paints.boards, 0, middle.y, s * middle.out)]
-    for (const x of [-side, side]) all.push(mesh(edge, paints.wood, x, y - EDGE.down + sag(width, width / 2), s * (depth / 4 + EDGE.out)))
-    for (const board of all) board.rotation.x = s * roof.slope
-    group.add(...all)
+function underTiles({ house, group, paints }: Site, s: number, tear?: Tear) {
+  const { roof } = house, long = roof.length - BOARD.short - BOARD.from, half = BOARD.from + long / 2, wide = roof.width - BOARD.narrower
+  const middle = roof.at(half, BOARD.lift), board = mesh(tear ? tornBoard(house, tear, wide, long, half) : box(wide, BOARD.thick, long), paints.boards, 0, middle.y, s * middle.out)
+  board.rotation.x = s * roof.slope
+  group.add(board)
+}
+export function tearEdge(r: Random, tear: Tear, grow = 0) {
+  return Array.from({ length: RAGGED_POINTS }, (_, i) => {
+    const a = (i / RAGGED_POINTS) * Math.PI * 2, far = 1 + grow - (i % 2 ? r() * 0.09 : 0)
+    return new THREE.Vector2(tear.at + Math.cos(a) * tear.wide * far, tear.down + Math.sin(a) * tear.tall * far)
+  })
+}
+function tornBoard(house: Site['house'], tear: Tear, wide: number, long: number, half: number) {
+  const s = new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => new THREE.Vector2((x * wide) / 2, (y * long) / 2)))
+  s.holes.push(new THREE.Path(tearEdge(house.random('torn boards'), tear).map((p) => p.setY(p.y - half))))
+  return new THREE.ExtrudeGeometry(s, { depth: BOARD.thick, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, BOARD.thick / 2, 0)
+}
+
+export function edges({ house: { roof, size: { width, depth, height, rise, eaves } }, group, paints }: Site) {
+  const y = height + rise / 2 - BOARD.down, side = width / 2 + eaves - EDGE.inside, edge = box(EDGE.wide, EDGE.tall, roof.length + EDGE.longer, 0.04, 1)
+  for (const s of [1, -1]) for (const x of [-side, side]) {
+    const board = mesh(edge, paints.wood, x, y - EDGE.down + sag(width, width / 2), s * (depth / 4 + EDGE.out))
+    board.rotation.x = s * roof.slope
+    group.add(board)
   }
 }
 

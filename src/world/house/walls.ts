@@ -1,6 +1,6 @@
-import * as THREE from 'three'
 import { courses, isLong, layers, place, type Part } from '../../../engine/kit/index.ts'
 import { box, mesh, pick } from '../bits.ts'
+import { shellPieces } from './shell.ts'
 import { hasQuirk, tuckOf, type Site } from './site.ts'
 
 const BASE = { front: 0.72, side: 0.8, ragged: 0.3, start: -0.15, inset: 0.1 }
@@ -13,10 +13,8 @@ const BRACE = { thick: 0.15, foot: 0.1474, lift: 0.1375, sink: 1.2, head: 0.5456
 const POST = { wide: 0.17, deep: 0.2, foot: 0.7, lean: 0.02 }
 const BRICKS = { count: 9, width: 0.75, rows: 3, rowHeight: 0.13, size: [0.27, 0.11, 0.07], out: 0.015 } as const
 
-export function shell({ house: { size: { width, depth, height, rise } }, group, paints }: Site) {
-  const half = depth / 2, outline = [[-half, 0], [half, 0], [half, height], [0, height + rise], [-half, height]]
-  const body = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([z, y]) => new THREE.Vector2(z, y))), { depth: width, bevelEnabled: false })
-  group.add(mesh(body.translate(0, 0, -width / 2).rotateY(Math.PI / 2), paints.plaster))
+export function shell({ house, group, paints }: Site) {
+  for (const { geometry } of shellPieces(house)) group.add(mesh(geometry, paints.plaster))
 }
 
 export function wall(site: Site, part: Part) {
