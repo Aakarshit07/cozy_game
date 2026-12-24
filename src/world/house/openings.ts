@@ -77,20 +77,23 @@ function doorStones({ house, recipe: { colours }, heaps }: Site, part: Part) {
 
 function doorIvy({ house, recipe: { colours }, heaps }: Site, part: Part) {
   const r = house.random(`${part.name} ivy`), up = new THREE.Vector3(0, 1, 0), long = part.side === 'front' || part.side === 'back'
+  const lamps = house.parts.filter((p) => p.kind === 'lantern' && p.side === part.side).map((p) => place(p, 0, 0.3))
   for (let i = 0; i < ARCH.ivy; i++) {
     const a = r() * Math.PI * 0.95 + 0.1, away = 0.97 + (r() - 0.5) * 0.24, y = 1.44 + Math.sin(a) * away
     const spot = place(part, Math.cos(a) * away, 0.24 + r() * 0.1), p = new THREE.Vector3(spot.x, y, spot.z)
     const n = new THREE.Vector3((r() - 0.5) * 0.8, 0.4, 1).normalize().applyAxisAngle(up, part.turn)
     if (long && y > house.roof.heightAt(p.z) - 0.12) continue
+    if (lamps.some((l) => Math.hypot(l.x - p.x, l.z - p.z) < 0.34 && Math.abs(LAMP.y - p.y) < LAMP.room)) continue
     heaps.leaves.stick(p, n, r() * 6.28, 0.75 + r() * 0.6, pick(r, colours.leaves), 0.85 + r() * 0.35)
     if (r() < 0.3) heaps.roses.stick(p.addScaledVector(n, 0.07), n, r() * 6, 0.9 + r() * 0.7, pick(r, colours.roses))
   }
 }
 
+const LAMP = { y: 1.86, room: 0.38 }
 export function lantern(site: Site, part: Part) {
   const { group, paints: { lampGlass, iron }, lamps } = site, on = hang(site, part, 1.82, 0.3)
   on.add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 8), lampGlass), mesh(new THREE.ConeGeometry(0.13, 0.12, 8), iron, 0, 0.16, 0))
-  on.add(mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 8), iron, 0, -0.11, 0), mesh(box(0.03, 0.03, 0.3, 0.01), iron, 0, 0.26, -0.12))
+  on.add(mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 8), iron, 0, -0.11, 0), mesh(box(0.03, 0.03, 0.3, 0.01), iron, 0, 0.26, -0.12), mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.07, 6), iron, 0, 0.235, 0), mesh(box(0.09, 0.16, 0.03, 0.01), iron, 0, 0.24, -0.27))
   const lamp = new THREE.PointLight('#ffb765', 0, 10, 1.5), p = place(part, 0.52, 1.5)
   lamp.position.set(p.x, 1.75, p.z)
   lamps.push(lamp)

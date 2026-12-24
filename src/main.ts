@@ -3,7 +3,7 @@ import '@fontsource/alegreya/latin-500.css'
 import '@fontsource/alegreya/latin-700.css'
 import './style.css'
 import { mist, lambert } from './world/mist'
-import { COTTAGE, FAR_HEARTH, HEARTH, HEARTH_SOLIDS, PLAY, POND, WATER_Y, ground, height, wayPast, fromYard, makeTerrain, pathDistance } from './world/terrain'
+import { toYard, COTTAGE, FAR_HEARTH, HEARTH, HEARTH_SOLIDS, PLAY, POND, WATER_Y, ground, height, wayPast, fromYard, makeTerrain, pathDistance } from './world/terrain'
 import { Sky } from './world/sky'
 import { makeGrass } from './world/grass'
 import { makeLook } from './game/look'
@@ -319,6 +319,14 @@ function inCottage(x: number, y: number, z: number, eaves = true) {
   if (lx < HOME.width / 2 + 0.3 && lz < HOME.depth / 2 + 0.25) return y < roof
   return eaves && lx < HOME.width / 2 + 0.9 && lz < HOME.depth / 2 + 0.7 && y < roof && y > roof - 0.75
 }
+function besideView(from: THREE.Vector3, out: THREE.Vector3, far: number) {
+  const clear = clearView(from, out, far)
+  for (let s = 0.2; s <= clear; s += 0.2) {
+    const q = toYard(from.x + out.x * s, from.z + out.z * s)
+    if (Math.abs(q.x) < HOME.width / 2 + 0.45 && Math.abs(q.z) < HOME.depth / 2 + 0.45) return Math.max(0.6, s - 0.2)
+  }
+  return clear
+}
 function clearView(from: THREE.Vector3, out: THREE.Vector3, far: number) {
   if (indoors.inside) return far
   for (let s = 0.2; s <= far; s += 0.2) {
@@ -358,15 +366,15 @@ function moveCamera(dt: number, time: number, snap = false) {
     zoomTo = THREE.MathUtils.clamp(zoomTo + input.zoom, 3.5, 22)
     dist += (zoomTo - dist) * (1 - Math.exp(-dt * 8))
     aim.copy(player.pos).add(tmp.set(0, 1.5, 0))
-    const want = Math.min(dist, 5), out = tmp
+    const want = Math.min(dist, 2.8), out = tmp
     const tilt = (p: number) => out.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p))
     let best = pitch, room = clearView(aim, tilt(pitch), want)
     for (let p = pitch + 0.06; room < want && p < 1.42; p += 0.06) {
-      const d = clearView(aim, tilt(p), want)
+      const d = besideView(aim, tilt(p), want)
       if (d > room + 0.05) { room = d; best = p }
     }
     tilt(best)
-    eye.copy(aim).addScaledVector(out, clearView(aim, out, dist))
+    eye.copy(aim).addScaledVector(out, (best > pitch ? besideView : clearView)(aim, out, dist))
     eye.y = Math.max(eye.y, ground(eye.x, eye.z) + 0.35)
   }
   input.lookX = input.lookY = input.zoom = 0

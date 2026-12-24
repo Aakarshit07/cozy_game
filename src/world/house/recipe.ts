@@ -6,7 +6,7 @@ export type Colours = {
 }
 export type Tear = { at: number; down: number; wide: number; tall: number; rafters: number[] }
 export type Bricks = { on: Side; at: number; y: number; tight?: boolean }
-export type Climber = { on: Side | 'roof'; from: number; spread: number; stems: number; reach: number; roses: number }
+export type Climber = { on: Side | 'roof'; from: number; spread: number; stems: number; reach: number; roses: number; neat?: boolean }
 export const QUIRKS = ['straight chimney', 'weathered'] as const
 export type HouseRecipe = Recipe & {
   colours: Colours

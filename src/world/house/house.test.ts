@@ -275,3 +275,15 @@ test('a designed house has every part in its own place, for 500 seeds', () => {
   }
   assert.ok(seen.size > 100, `${seen.size} clearly different houses`)
 })
+test('nothing grows over the lantern or the windows of a designed house', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const { site, recipe } = (() => { const recipe = designHouse(seed); return { recipe, site: build(recipe) } })()
+    const front = recipe.size.depth / 2, at = (kind: string, on: string) => Object.values(recipe.parts).filter((p) => p.kind === kind && 'on' in p && p.on === on) as { at: number }[]
+    const lamp = at('lantern', 'front')[0].at
+    for (const heap of ['leaves', 'roses', 'vine'] as const) for (const m of pieces(site.heaps[heap])) {
+      const p = new THREE.Vector3().setFromMatrixPosition(m)
+      if (p.z > front - 0.05) assert.ok(Math.hypot(p.x - lamp, p.y - 1.86) > 0.2, `seed ${seed}: ${heap} on the lantern`)
+      for (const w of at('window', 'front')) if (heap === 'vine' && p.z > front - 0.05) assert.ok(Math.abs(p.x - w.at) > 0.55 || p.y < 0.95 || p.y > 1.95, `seed ${seed}: ${heap} on a window`)
+    }
+  }
+})

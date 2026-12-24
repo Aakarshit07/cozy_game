@@ -117,7 +117,7 @@ export function clothMaterial(sway: Sway, extra?: Extra) {
       return drapedOver(from+above*max(0.,KNEE-dot(from-knee,above))*smoothstep(.02,.14,knee.x), knee, KNEE, fall, down);
     }
     vec4 gownOver(vec3 p, float fall, vec2 down) {
-      float wide = WAIST.x+fall*.22, facing = p.z/wide, lean = .6*max(0.,atan(down.x,-down.y))*smoothstep(.2,-.6,facing)*smoothstep(0.,.16,fall);
+      float wide = WAIST.x+fall*.22, facing = p.z/wide, lean = .6*max(0.,atan(down.x/max(.05,-down.y)))*smoothstep(.2,-.6,facing)*smoothstep(0.,.16,fall);
       vec2 rest = vec2(wide,p.y), under = p.zy-vec2(-WAIST.x,WAIST.y);
       vec4 sum = vec4(0.);
       float most = 0.;

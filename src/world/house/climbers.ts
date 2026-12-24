@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { Random } from '../../../engine/kit/index.ts'
+import { place, type Random } from '../../../engine/kit/index.ts'
 import { pick } from '../bits.ts'
 import type { Climber } from './recipe.ts'
 import { overTear, sag } from './roof.ts'
@@ -8,17 +8,18 @@ import type { Site } from './site.ts'
 const STEP = 0.075
 const STEM = 0.026
 const UNDER_EAVES = 0.25
+const WINDOW = { half: 1.2, from: 0.5, to: 2.35 }
 const UP = new THREE.Vector3(0, 1, 0)
 type Trellis = { normal: THREE.Vector3; at: (u: number, v: number) => THREE.Vector3 | null }
 
 export function climbers(site: Site) {
   for (const [name, climber] of Object.entries(site.recipe.climbers ?? {})) {
-    const r = site.house.random(name), on = trellis(site, climber.on)
+    const r = site.house.random(name), on = trellis(site, climber)
     for (let i = 0; i < climber.stems; i++) stem(site, climber, on, r)
   }
 }
 
-function trellis({ house, recipe: { tear } }: Site, on: Climber['on']): Trellis {
+function trellis({ house, recipe: { tear } }: Site, { on, neat }: Climber): Trellis {
   const { size: { width, depth }, roof } = house, w = width / 2, d = depth / 2
   if (on === 'roof') return {
     normal: new THREE.Vector3(0, Math.cos(roof.slope), Math.sin(roof.slope)),
@@ -28,12 +29,14 @@ function trellis({ house, recipe: { tear } }: Site, on: Climber['on']): Trellis 
     },
   }
   const long = on === 'front' || on === 'back', s = on === 'front' || on === 'right' ? 1 : -1
+  const windows = neat ? house.parts.filter((p) => p.kind === 'window' && p.side === on).map((p) => place(p, 0, 0)) : []
+  const overWindow = (p: THREE.Vector3) => p.y > WINDOW.from && p.y < WINDOW.to && windows.some((w) => Math.hypot(w.x - p.x, w.z - p.z) < WINDOW.half)
   return {
     normal: long ? new THREE.Vector3(0, 0, s) : new THREE.Vector3(s, 0, 0),
     at(u, y) {
       const p = long ? new THREE.Vector3(u, y, s * (d + 0.1)) : new THREE.Vector3(s * (w + 0.1), y, u)
       const past = long ? u < -w - 0.05 || u > w || y > roof.heightAt(d + UNDER_EAVES) : Math.abs(u) > d || y > roof.heightAt(u) - 0.25
-      return past || house.inHole(on, p) ? null : p
+      return past || house.inHole(on, p) || overWindow(p) ? null : p
     },
   }
 }

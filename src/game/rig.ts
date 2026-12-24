@@ -62,13 +62,13 @@ export function makeRig(): Rig {
   mesh(axe, tool.sew())
 
   const logs = [0, 1, 2, 3].map((i) => {
-    const l = mesh(carried, single(new THREE.CylinderGeometry(0.066, 0.07, 0.56, 9).rotateZ(Math.PI / 2 + (i % 2 ? 0.05 : -0.04)), '#7a5a40', LEATHER), 0, 0.92 + ((i / 2) | 0) * 0.125, -0.335 - (i % 2) * 0.12)
+    const l = mesh(carried, single(new THREE.CylinderGeometry(0.066, 0.07, 0.56, 9).rotateZ(Math.PI / 2 + (i % 2 ? 0.05 : -0.04)), '#7a5a40', LEATHER), 0, 0.92 + ((i / 2) | 0) * 0.125, -0.27 - (i % 2) * 0.12)
     l.visible = false
     return l
   })
   const ropes = new Bolt()
   for (const x of [-0.13, 0.13]) {
-    const loop = new THREE.CatmullRomCurve3(Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return new THREE.Vector3(x * (1 - Math.max(0, Math.cos(a)) * 0.25), 1.0 + Math.sin(a) * 0.19, -0.155 + Math.cos(a) * 0.385) }), true)
+    const loop = new THREE.CatmullRomCurve3(Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return new THREE.Vector3(x * (1 - Math.max(0, Math.cos(a)) * 0.25), 1.0 + Math.sin(a) * 0.19, -0.14 + Math.cos(a) * 0.325) }), true)
     ropes.add(new THREE.TubeGeometry(loop, 40, 0.012, 6, true), '#a98c5f', { ...KNIT, fuzz: 0.3 })
   }
   mesh(carried, ropes.sew())

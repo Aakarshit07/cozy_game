@@ -80,7 +80,7 @@ export const longHair: Make = ({ head, body }, { dyes: [c], covered, over, grow 
   if (!hood && !flat) for (const [a, from, to] of FLYAWAYS) head.add(lock(Array.from({ length: 5 }, (_, k): P3 => { const t = k / 4; return scalp(a + 0.1 * t * t, lerp(from, to, t), r + 0.01 + 0.004 * t) }), 0.0028, 0.0022, slim, MIDDLE, 8, 4), mix(c, GLOW, 0.06), SOFT)
   if (!hood) for (const s of [-1, 1]) {
     const x = (k: number) => s * k
-    head.add(lock([scalp(s * 0.6, 0.5, r - 0.016), scalp(s * 0.84, 1.1, r + 0.003), [x(0.142), -0.02, 0.1], [x(0.15), -0.085, 0.094], [x(0.143), -0.135, 0.1], [x(0.128), -0.178, 0.112]], frame, frame * 0.5, pointed, MIDDLE, 10, 7), silk(c, DEEP, GLOW, s + 3), SOFT)
+    head.add(lock([scalp(s * 0.6, 0.5, r - 0.016), scalp(s * 0.84, 1.1, r + 0.003), [x(0.142), -0.02, 0.1], [x(0.15), -0.085, 0.094], [x(0.139), -0.128, 0.086]], frame, frame * 0.5, pointed, MIDDLE, 10, 7), silk(c, DEEP, GLOW, s + 3), SOFT)
   }
 }
 

@@ -59,8 +59,8 @@ export function designHouse(seed: number): HouseRecipe {
   if (layout.back.length === 2) parts['back post'] = { kind: 'post', on: 'back', at: 0 }
 
   const climbers: Record<string, Climber> = {
-    'door rose': { on: 'front', from: door - inward * BY_DOOR.rose, spread: -inward * 0.1, stems: 4, reach: 2.2, roses: 0.12 },
+    'door rose': { on: 'front', from: door - inward * BY_DOOR.rose, spread: -inward * 0.1, stems: 4, reach: 2.2, roses: 0.12, neat: true },
   }
-  if (r() < 0.7) climbers['side ivy'] = { on: chimneySide > 0 ? 'right' : 'left', from: -depth / 2 + 0.15, spread: 0.7, stems: 7, reach: 3.4, roses: 0.03 }
+  if (r() < 0.7) climbers['side ivy'] = { on: chimneySide > 0 ? 'right' : 'left', from: -depth / 2 + 0.15, spread: 0.7, stems: 7, reach: 3.4, roses: 0.03, neat: true }
   return { seed, size, colours, parts, climbers }
 }
