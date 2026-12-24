@@ -11,7 +11,7 @@ export const SOLE: Finish = { fuzz: 0.1 }, SKIN: Finish = { fuzz: 0.15 }, HAIR: 
 const MOVES = { cape: 1, tail: 2, skirt: 3, hair: 4, gown: 5, sash: 6 }
 
 export type Sway = { go: { value: number }; show: { value: number }; legs: { readonly value: THREE.Vector2 }; joints: { readonly value: THREE.Vector3[] }; arms: { readonly value: THREE.Vector2 }; head: { readonly value: THREE.Matrix3 } }
-type Extra = { key: string; uniforms: Record<string, { readonly value: unknown }>; header: string; main: string }
+type Extra = { key: string; uniforms: Record<string, { readonly value: unknown }>; header: string; main: string; lit?: string }
 
 export function clothMaterial(sway: Sway, extra?: Extra) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
@@ -149,6 +149,7 @@ export function clothMaterial(sway: Sway, extra?: Extra) {
         ${extra?.main ?? ''}
         #include <lights_lambert_fragment>`)
       .replace('gl_FragColor.rgb = applyMist(gl_FragColor.rgb, vWp);', `
+        ${extra?.lit ?? ''}
         float key = dot(normal,normalize(vec3(-.5,.6,.65)))*.5+.5;
         gl_FragColor.rgb = mix(applyMist(gl_FragColor.rgb, vWp), diffuseColor.rgb*mix(vec3(.3,.31,.34),vec3(1.2,1.18,1.13),key*key), uShow);`)
   }
@@ -163,7 +164,8 @@ type Triple = [number, number, number]
 export class Bolt {
   private parts: Part[] = []
   private from: THREE.Vector3
-  constructor(from: Triple = [0, 0, 0]) { this.from = new THREE.Vector3(...from) }
+  private grow?: (p: THREE.Vector3) => THREE.Vector3
+  constructor(from: Triple = [0, 0, 0], grow?: (p: THREE.Vector3) => THREE.Vector3) { this.from = new THREE.Vector3(...from); this.grow = grow }
   add(g: THREE.BufferGeometry, paint: Paint, finish: Finish = {}, p: Triple = [0, 0, 0], r: Triple = [0, 0, 0]) {
     this.parts.push({ g, paint, finish, at: new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...r)).setPosition(p[0] - this.from.x, p[1] - this.from.y, p[2] - this.from.z) })
   }
@@ -178,7 +180,9 @@ export class Bolt {
       nm.getNormalMatrix(at)
       for (let i = 0; i < P.count; i++) {
         const k = o + i
-        v.fromBufferAttribute(P, i).applyMatrix4(at).toArray(pos, k * 3)
+        v.fromBufferAttribute(P, i).applyMatrix4(at)
+        this.grow?.(v)
+        v.toArray(pos, k * 3)
         cloth[k * 4] = weave
         cloth[k * 4 + 1] = fuzz
         cloth[k * 4 + 2] = move
@@ -247,9 +251,10 @@ export type P3 = [number, number, number]
 const curve = (points: P3[], closed = false) => new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), closed)
 export const cord = (points: P3[], r: number, closed = false, n = points.length * 5, sides = 7) => new THREE.TubeGeometry(curve(points, closed), n, r, sides, closed)
 const taper = (t: number) => Math.sin(Math.PI * Math.min(1, 0.25 + 0.75 * t))
-export function lock(points: P3[], width: number, thick: number, shape: (t: number) => number = taper, from: P3 = [0, 0, 0], rows = 9, cols = 8) {
+export function lock(points: P3[], width: number, thick: number, shape: (t: number) => number = taper, from: P3 = [0, 0, 0], rows = 9, cols = 8, pace = (t: number) => t) {
   const c = curve(points), p = new THREE.Vector3(), T = new THREE.Vector3(), O = new THREE.Vector3(), S = new THREE.Vector3(), o = new THREE.Vector3(...from)
-  return skinned(cols, rows, true, (u, t, v) => {
+  return skinned(cols, rows, true, (u, along, v) => {
+    const t = pace(along)
     c.getPoint(t, p)
     c.getTangent(t, T)
     S.crossVectors(T, O.copy(p).sub(o)).normalize()

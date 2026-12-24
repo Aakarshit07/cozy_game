@@ -1,7 +1,8 @@
 import { createWardrobe, type Catalog, type Dye, type Piece, type Shown } from '../../engine/wardrobe/index.ts'
-import type { BufferGeometry } from 'three'
+import type { BufferGeometry, Vector3 } from 'three'
 import type { Bolt } from './cloth'
 import { coatOver, girthOf, kerchiefOver, type Girth, type Ring } from './layers'
+import { growth } from './faces'
 import * as body from './pieces/body'
 import * as head from './pieces/head'
 import * as legs from './pieces/legs'
@@ -16,6 +17,7 @@ export type Bolts = {
 export type Fit = {
   dyes: string[]; skin: string; hair: string
   covered: (area: string) => boolean
+  grow: (p: Vector3) => Vector3
   outline: Ring[]
   girth: Girth; over: Girth
   bagOn: () => BufferGeometry[]; pins: boolean
@@ -94,6 +96,7 @@ const OUTLINE: Record<string, (girth: Girth) => Ring[]> = { ...fixed(body.OUTLIN
 const pieces = new Map(PIECES.map((p) => [p.id, p]))
 export function sewOutfit(bolts: Bolts, look: Shown[]) {
   const skin = look.find((l) => l.slot === 'skin')!.colors[0], hair = look.find((l) => l.slot === 'hair')!.colors[0]
+  const grow = growth(look.find((l) => l.slot === 'skin')!.piece)
   const worn = new Map<string, Ring[]>(), under: Ring[][] = [], outermost: Ring[][] = []
   for (const slot of LAYERS) for (const { piece } of look.filter((l) => l.slot === slot && OUTLINE[l.piece])) {
     const rings = OUTLINE[piece](girthOf(under))
@@ -104,5 +107,5 @@ export function sewOutfit(bolts: Bolts, look: Shown[]) {
   }
   const girth = girthOf(under), over = girthOf([...under, ...outermost])
   const beneath = look.filter((l) => pieces.get(l.piece)!.bag !== 'under'), bagOn = () => beneath.flatMap((l) => SHELL[l.piece]?.(worn.get(l.piece)!) ?? []), pins = look.some((l) => pieces.get(l.piece)!.bag === 'pinned')
-  for (const l of look) pieces.get(l.piece)!.make(bolts, { dyes: l.colors, skin, hair, outline: worn.get(l.piece) ?? [], girth, over, bagOn, pins, covered: (area) => l.covered.includes(area) })
+  for (const l of look) pieces.get(l.piece)!.make(bolts, { dyes: l.colors, skin, hair, outline: worn.get(l.piece) ?? [], girth, over, bagOn, pins, grow, covered: (area) => l.covered.includes(area) })
 }

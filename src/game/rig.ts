@@ -3,7 +3,7 @@ import type { Shown } from '../../engine/wardrobe/index.ts'
 import { box } from '../world/bits'
 import { Bolt, FLAT, KNIT, LEATHER, METAL, clothMaterial, type Paint } from './cloth'
 import { sewOutfit, wardrobe, type Bolts } from './clothes'
-import { EXPRESSIONS, FACES, makeFeatures, type Mood } from './faces'
+import { EXPRESSIONS, FACES, growth, makeFeatures, type Mood } from './faces'
 import { eye } from './pieces/head'
 
 export type Rig = {
@@ -74,9 +74,8 @@ export function makeRig(): Rig {
   mesh(carried, ropes.sew())
 
   const dress = (look: Shown[]) => {
-    const two = () => [new Bolt(), new Bolt()], bolts: Bolts = { body: new Bolt(), head: new Bolt(), face: new Bolt(), scarf: new Bolt(), legs: two(), shins: two(), arms: two(), feet: two().map(() => new Bolt(ankle())), elbows: two().map((_, i) => new Bolt(bend(i))) }
+    const face = look.find((l) => l.slot === 'skin')!.piece, drawn = face in FACES, two = () => [new Bolt(), new Bolt()], bolts: Bolts = { body: new Bolt(), head: new Bolt(undefined, growth(face)), face: new Bolt(), scarf: new Bolt(), legs: two(), shins: two(), arms: two(), feet: two().map(() => new Bolt(ankle())), elbows: two().map((_, i) => new Bolt(bend(i))) }
     sewOutfit(bolts, look)
-    const face = look.find((l) => l.slot === 'skin')!.piece, drawn = face in FACES
     for (const e of eyes) e.visible = !drawn
     if (drawn) features.wear(face, look.find((l) => l.slot === 'hair')!.colors[0])
     const swap = (m: THREE.Mesh, b: Bolt) => { m.geometry.dispose(); m.geometry = b.sew(); m.visible = m.geometry.attributes.position.count > 0 }

@@ -1,92 +1,105 @@
 import * as THREE from 'three'
-import { HAIR, lock, mix, part, skinned, type Finish } from '../cloth'
+import { lock, mix, part, skinned, type Finish, type P3 } from '../cloth'
 import type { Make } from '../clothes'
+import { HEAD_Y } from '../faces'
 import { HAIR as HAIR_LIES, restOver } from '../layers'
 import { scalp } from './head'
 
 const { smoothstep, lerp } = THREE.MathUtils
-const HEAD_Y = 1.44, FACE = 0.84, SPLIT = 1.62, HEM = -0.7, DEPTH = 0.085
+const HEM = -0.7, DEPTH = 0.085, MIDDLE: P3 = [0, 0, -0.012]
 const hang = (p: THREE.Vector3) => 1 - smoothstep(p.y, 1.13, 1.37)
-const BEHIND: Finish = { weave: -0.16, fuzz: 0.25, move: 'hair', sway: hang }, AHEAD: Finish = { ...BEHIND, layer: 5 }, DRAPED: Finish = { ...BEHIND, layer: 7 }, LINING: Finish = { ...BEHIND, layer: 2 }, SLEEK: Finish = { weave: -0.16, fuzz: 0.25 }
-const wave = (a: number) => Math.sin(a * 6 + 0.4) * 0.0016 + Math.sin(a * 13 + 1) * 0.0007
-const LINES = [0.98, 1.16, 1.44, 1.86, 2.3, 2.52, 2.98]
-const sheen = (c: string) => (a: number, f: number) => {
-  const turn = Math.abs(a > Math.PI ? a - Math.PI * 2 : a), line = LINES.reduce((n, l) => Math.max(n, 1 - Math.abs(turn - l) / 0.05), 0) * smoothstep(f, 0.25, 0.7)
-  const lit = Math.exp(-(((f - 0.92 - 0.04 * Math.sin(turn * 5)) / 0.17) ** 2)) * 0.13
-  return mix(mix(c, '#ffd3ea', Math.round(lit * 160) / 160), '#1c0a1e', Math.round((line * 0.2 + smoothstep(f, 1.5, 4) * 0.08) * 50) / 50)
+const SOFT: Finish = { weave: -0.14, fuzz: 0.32 }, BEHIND: Finish = { ...SOFT, move: 'hair', sway: hang }, AHEAD: Finish = { ...BEHIND, layer: 5 }, DRAPED: Finish = { ...BEHIND, layer: 7 }, LINING: Finish = { ...BEHIND, layer: 2 }
+const step = (k: number, n = 40) => Math.round(k * n) / n
+const wobble = (i: number, n: number) => Math.sin(i * n + n)
+
+type Strand = { a: number; from: number; to: number; turn?: number; wide: number; thick?: number; lift?: number; flick?: number; ink?: number }
+const pointed = (t: number) => Math.min(1, 0.16 + t * 2.6) * Math.pow(Math.max(0, 1 - Math.pow(t, 2.6)), 0.8)
+const blunt = (t: number) => Math.min(1, 0.36 + t * 1.15) * Math.pow(Math.max(0, 1 - Math.max(0, (t - 0.88) / 0.12) ** 3), 0.5)
+const late = (t: number) => 1 - Math.pow(1 - t, 1.9)
+const combed = ({ a, from, to, turn = 0, wide, thick = wide * 0.42, lift = 0, flick = 0 }: Strand, r: number, shape: (t: number) => number, rows = 8, cols = 7, pace?: (t: number) => number) =>
+  lock(Array.from({ length: 6 }, (_, i): P3 => { const t = i / 5; return scalp(a + turn * t * t, lerp(from, to, t), r + lift * Math.sin(Math.PI * Math.min(1, t * 1.15)) + flick * t * t * t - 0.012 * Math.pow(1 - t, 5)) }), wide, thick, shape, MIDDLE, rows, cols, pace)
+
+const STYLE = { n: 9, wide: 0.0295, thick: 0.012, relief: 0.0105, frame: 0.025 }
+const DEEP = '#22103a', GLOW = '#f0b4e4'
+const silk = (c: string, dark: string, light: string, i: number) => (a: number, t: number) => {
+  const edge = Math.pow(Math.abs(Math.cos(a)), 3), ring = Math.exp(-(((t - 0.5 - 0.05 * wobble(i, 3)) / 0.16) ** 2)) * Math.max(0, Math.sin(a))
+  return mix(mix(c, light, step(0.05 + ring * 0.2 + 0.05 * (i % 3) + 0.08 * t)), dark, step(edge * 0.34 + 0.22 * (1 - smoothstep(t, 0, 0.45))))
 }
 
-export const longHair: Make = ({ head, body }, { dyes: [c], covered, over }) => {
-  const flat = covered('crown'), hood = covered('nape') && !flat, r = flat ? (covered('nape') ? 0.164 : 0.168) : 0.176
-  const paint = sheen(c), CROWN = 9, SIDE = 5, rows = CROWN + SIDE + (hood ? 0 : 11), around = (a: number, f: number, out: number) => { const p = scalp(a, f, out); p[1] += HEAD_Y; return p }
+const EACH = 7, FORE = [0.84, 1.13, 1.62], REAR = [1.65, 1.92, 2.4, 2.66, 3.06, 3.3, 3.84, 4.2, Math.PI * 2 - 1.65], SHALLOW = 0.45
+export const longHair: Make = ({ head, body }, { dyes: [c], covered, over, grow }) => {
+  const flat = covered('crown'), hood = covered('nape') && !flat, r = flat ? (covered('nape') ? 0.164 : 0.168) : 0.176, FACE = FORE[0], SPLIT = FORE[2], relief = STYLE.relief * (flat || hood ? 0.5 : 1)
+  const CROWN = 9, SIDE = 5, FALL = hood ? 0 : 12, rows = CROWN + SIDE + FALL, FRONT = (FORE.length - 1) * EACH, BACK = (REAR.length - 1) * EACH, cols = FRONT * 2 + BACK + 2
+  const among = (cuts: number[], k: number, first: number) => { const i = Math.min(cuts.length - 2, Math.floor(k / EACH)), s = k / EACH - i; return { i: first + i, turn: lerp(cuts[i], cuts[i + 1], s), full: lerp(Math.pow(Math.sin(Math.PI * Math.pow(s, 0.78)), 0.75), 1, (0.5 + 0.5 * wobble(Math.round(s) + i + first, 2.6)) * SHALLOW) } }
+  const at = (k: number) => {
+    if (k <= FRONT) return among(FORE, k, 0)
+    if (k >= cols - FRONT) { const q = among(FORE, cols - k, 20); return { ...q, turn: -q.turn } }
+    return among(REAR, k - FRONT - 1, 4)
+  }
+  const around = (a: number, f: number, out: number) => { const p = grow(new THREE.Vector3(...scalp(a, f, out))); return [p.x, p.y + HEAD_Y, p.z] }
   const throat = covered('throat'), cape = covered('chest'), ahead = cape ? HAIR_LIES.frontOverCape : HAIR_LIES.front
   const behind = (x: number, y: number) => -restOver(over, x, y, throat ? HAIR_LIES.behindThick : HAIR_LIES.behind)
   const front = (x: number, y: number) => restOver(over, x, y, throat ? { ...ahead, floor: lerp(0.12, 0.152, smoothstep(y, 0.98, 1.14)) + ahead.gap } : ahead)
-  const FRONT = 11, BACK = 42, cols = FRONT * 2 + BACK + 2
-  const turnAt = (k: number) => (k <= FRONT ? lerp(FACE, SPLIT, k / FRONT) : k >= cols - FRONT ? lerp(-SPLIT, -FACE, (k - cols + FRONT) / FRONT) : lerp(SPLIT + 0.03, Math.PI * 2 - SPLIT - 0.03, (k - FRONT - 1) / BACK))
-  const fAt = (t: number) => { const down = t * rows; return down <= CROWN ? (down / CROWN) * 1.66 : 1.66 + ((down - CROWN) / (rows - CROWN)) * 2.4 }
+  const isFore = (k: number) => k <= FRONT || k >= cols - FRONT
   const sheet = skinned(cols, rows, false, (u, t, v) => {
-    const k = Math.round(u * cols), raw = turnAt(k), turn = raw > Math.PI ? raw - Math.PI * 2 : raw, s = Math.sign(turn) || 1, w = Math.abs(turn), fore = k <= FRONT || k >= cols - FRONT, down = Math.round(t * rows)
-    const rim = Math.pow(1 - smoothstep(w, FACE, FACE + 0.16), 2), out = r + (flat ? 0.009 * (1 - smoothstep(w, 1.2, 1.7)) : 0) + wave(w) - rim * 0.004 * (hood ? 0.4 : 1)
-    if (down <= CROWN) { v.set(...around(turn, lerp(0, 1.66, down / CROWN), out + 0.0015 * Math.min(1, down / 3))); return }
-    const top = around(turn, 1.66, out), low = HEAD_Y + (hood ? (fore ? -0.11 : -0.07) : -0.262), i = Math.min(1, (down - CROWN) / SIDE), j = Math.max(0, down - CROWN - SIDE) / 11
-    const side = (Math.PI - w) / (Math.PI - SPLIT), across = fore ? (w - FACE) / (SPLIT - FACE) : 0, end = HEAD_Y + (fore ? -0.56 + 0.03 * across + 0.006 * Math.sin(across * 9) : HEM + 0.03 * side * side + 0.007 * Math.sin(w * 7)), y = j > 0 ? lerp(low, end, j) : lerp(top[1], low, i)
+    const k = Math.round(u * cols), { i, turn: raw, full } = at(k), turn = raw > Math.PI ? raw - Math.PI * 2 : raw, s = Math.sign(turn) || 1, w = Math.abs(turn), fore = isFore(k), down = Math.round(t * rows)
+    const rim = k === 0 || k === cols ? 1 : 0, bulge = (f: number) => relief * (full - (fore ? 0.15 : 0.35)) * smoothstep(f, 0.3, 1.2), out = r + (flat ? 0.009 * (1 - smoothstep(w, 1.2, 1.7)) : 0) - rim * 0.005 * (hood ? 0.4 : 1)
+    if (down <= CROWN) { const f = lerp(0, 1.66, down / CROWN); v.set(...around(turn, f, out + bulge(f)) as P3); return }
+    const top = around(turn, 1.66, out + bulge(1.66)), low = HEAD_Y + (hood ? (fore ? -0.11 : -0.07) : -0.262), p = Math.min(1, (down - CROWN) / SIDE), j = FALL ? Math.max(0, down - CROWN - SIDE) / FALL : 0
+    const side = (Math.PI - w) / (Math.PI - SPLIT), across = fore ? (w - FACE) / (SPLIT - FACE) : 0
+    const notch = 0.075 * Math.pow(1 - full, 1.6) + 0.022 * wobble(i, 2.3), end = HEAD_Y + (fore ? -0.55 + 0.05 * across : HEM + 0.03 * side * side) + notch, y = j > 0 ? lerp(low, end, j) : lerp(top[1], low, p)
     if (hood) { v.set(top[0], y, top[2]); return }
-    const near = Math.exp(-(((w - SPLIT) / 0.5) ** 2)), fall = 1 - smoothstep(y - HEAD_Y, lerp(-0.33, -0.345, near), lerp(-0.08, -0.25, near))
-    const x = s * (fore ? lerp(0.072, cape ? 0.142 : 0.156, across) * (1 - 0.08 * j) : Math.sin(side * Math.PI / 2) * lerp(0.152, 0.142, j))
-    const z = fore ? front(x, y) + wave(w) * 2 - rim * 0.006 - 0.006 * across ** 4 : behind(x, y) - wave(w) * 2 - Math.cos(side * Math.PI / 2) * 0.026 * Math.sin(Math.min(1, 0.3 + j) * Math.PI * 0.6)
-    v.set(lerp(top[0], x, fall), y, lerp(top[2] * lerp(1, 0.85, near * i), z, fall))
+    const near = Math.exp(-(((w - SPLIT) / 0.5) ** 2)), fall = 1 - smoothstep(y - HEAD_Y, lerp(-0.33, -0.345, near), lerp(-0.08, -0.25, near)), curl = relief * (full - 0.45) * (1 - 0.35 * j)
+    const drift = 0.007 * Math.sin((y - 0.7) * 11 + i * 1.9) * j, x = s * (fore ? lerp(0.078, cape ? 0.146 : 0.164, across) * (1 - 0.06 * j) : Math.sin(side * Math.PI / 2) * lerp(0.176, 0.158, j)) + drift
+    const z = fore ? front(x, y) + curl - rim * 0.008 - 0.006 * across ** 4 : behind(x, y) - curl - Math.cos(side * Math.PI / 2) * 0.026 * Math.sin(Math.min(1, 0.3 + j) * Math.PI * 0.6)
+    v.set(lerp(top[0], x, fall), y, lerp(top[2] * lerp(1, 0.85, near * p), z, fall))
   })
-  const seam = (k: number, row: number) => row >= CROWN + SIDE && (k === FRONT || k === cols - FRONT - 1), tone = (a: number, t: number) => paint(turnAt(Math.round((a / (Math.PI * 2)) * cols)), fAt(t)), isAhead = (k: number) => k <= FRONT || k >= cols - FRONT - 1
-  body.add(part(sheet, cols, (k, row) => !isAhead(k) && !seam(k, row)), tone, BEHIND)
+  const tone = (a: number, t: number) => {
+    const { i, full, turn } = at(Math.round((a / (Math.PI * 2)) * cols)), down = t * rows, f = down <= CROWN ? down / CROWN : 1, fallen = Math.max(0, (down - CROWN) / (rows - CROWN))
+    const ring = Math.exp(-(((f - 0.56 - 0.03 * Math.sin(turn * 7)) / 0.13) ** 2)) * (1 - fallen) * full
+    return mix(mix(c, GLOW, step(0.05 + 0.2 * ring + 0.05 * (i % 3) * full + 0.1 * fallen * full)), DEEP, step(0.4 * Math.pow(1 - full, 1.4) * smoothstep(f, 0.25, 0.7) + 0.1 * (1 - full) * fallen))
+  }
+  const seam = (k: number, row: number) => row >= CROWN + SIDE && (k === FRONT || k === cols - FRONT - 1), isAhead = (k: number) => k <= FRONT || k >= cols - FRONT - 1
+  body.add(part(sheet, cols, (k, row) => (!isAhead(k) || k === FRONT || k === cols - FRONT - 1) && !seam(k, row)), tone, BEHIND)
   body.add(part(sheet, cols, (k, row) => isAhead(k) && !seam(k, row)), tone, cape ? DRAPED : AHEAD)
   if (!hood) body.add(skinned(16, 9, false, (u, t, v) => {
-    const q = u * 2 - 1, y = lerp(HEAD_Y - 0.3, HEAD_Y + HEM + 0.032, t), x = Math.sin(q * Math.PI / 2) * lerp(0.136, 0.134, t), round = Math.sqrt(Math.max(0, 1 - q * q))
+    const q = u * 2 - 1, y = lerp(HEAD_Y - 0.3, HEAD_Y + HEM + 0.05, t), x = Math.sin(q * Math.PI / 2) * lerp(0.156, 0.146, t), round = Math.sqrt(Math.max(0, 1 - q * q))
     v.set(x, y, behind(x, y) + round * lerp(DEPTH, DEPTH * 0.6, t * t) * Math.min(1, t * 5))
-  }), mix(c, '#1c0a1e', 0.3), LINING)
+  }), mix(c, DEEP, 0.4), LINING)
 
-  const CUTS = [-0.66, -0.58, -0.27, 0.21, 0.29, 0.62], reach = 1.06, hem = flat ? 1.29 : 1.27, wideCut = 0.02
-  const angles = [...Array.from({ length: 29 }, (_, i) => lerp(-reach, reach, i / 28)).filter((a) => CUTS.every((q) => Math.abs(a - q) > wideCut * 1.6)), ...CUTS.flatMap((q) => [q - wideCut, q - wideCut * 0.45, q, q + wideCut * 0.45, q + wideCut])].sort((a, b) => a - b), n = angles.length - 1
-  const cut = (a: number) => CUTS.reduce((m, q, i) => Math.max(m, Math.max(0, 1 - Math.abs(a - q) / wideCut) * [0.14, 0.09, 0.16, 0.15, 0.1, 0.13][i]), 0)
-  head.add(skinned(n, 11, false, (u, t, v) => {
-    const a = angles[Math.round(u * n)], k = Math.min(1, t / 0.9), near = 1 - smoothstep(Math.abs(a), FACE - 0.08, reach), dip = CUTS.reduce((m, q) => Math.max(m, 1 - Math.abs(a - q) / 0.07), 0)
-    const out = r - 0.006 * (1 - near) + wave(a) * Math.min(1, k * 3) * 0.6 + near * 0.008 * Math.sin(k * 2.7) - 0.0022 * dip * dip * smoothstep(k, 0.5, 0.95)
-    v.set(...scalp(a, lerp(-0.16, hem - cut(a) - 0.02 * Math.abs(a) ** 3, k), out - (t > 0.95 ? 0.01 : 0) - 0.018 * (1 - smoothstep(k, 0, 0.32))))
-  }), (a, t) => { const g = angles[Math.round((a / (Math.PI * 2)) * n)], dip = CUTS.reduce((m, q) => Math.max(m, 1 - Math.abs(g - q) / 0.035), 0); return mix(paint(0.5, t * 1.4 - 0.16), '#1c0a1e', Math.round(dip * smoothstep(t, 0.35, 0.8) * 20) / 90) }, SLEEK)
-}
-
-type Tip = [from: number, tip: number, notch: number, drift: number, flick: number]
-const mirror = (half: Tip[], end: number): Tip[] => [...half, ...half.map((h, i): Tip => [Math.PI * 2 - (half[i + 1]?.[0] ?? end) + (i < half.length - 1 ? 0.05 * Math.sin(i * 5) : 0), h[1] + 0.05 * Math.sin(i * 7 + 2), (half[i + 1]?.[2] ?? h[2]) + 0.03 * Math.sin(i * 3), -h[3], h[4] * (1 + 0.4 * Math.sin(i * 4)) ]).reverse()]
-const LOW: Tip[] = [
-  [-0.17, 1.5, 0.94, 0.03, 0.006], [0.17, 1.36, 0.96, 0.12, 0.012], [0.42, 1.42, 1.13, 0.08, 0.012], [0.68, 1.5, 1.2, 0.05, 0.012],
-  ...mirror([[0.94, 1.74, 1.42, 0.05, 0.016], [1.18, 1.86, 1.56, 0.1, 0.028], [1.44, 1.9, 1.62, 0.12, 0.034], [1.7, 2.06, 1.72, 0.12, 0.028], [1.98, 2.24, 1.9, 0.08, 0.018], [2.28, 2.4, 2.08, 0.06, 0.012], [2.58, 2.5, 2.2, 0.02, 0.01], [2.87, 2.54, 2.24, -0.04, 0.01]], Math.PI),
-  [Math.PI * 2 - 0.94, 1.5, 1.38, -0.05, 0.012], [Math.PI * 2 - 0.68, 1.4, 1.2, -0.09, 0.012], [Math.PI * 2 - 0.42, 1.33, 1.15, -0.13, 0.012],
-]
-const HIGH: Tip[] = [
-  [-0.2, 0.86, 0.5, 0.04, 0.012], [0.2, 0.98, 0.52, 0.16, 0.016], [0.62, 1.16, 0.66, 0.2, 0.024],
-  ...mirror([[1.02, 1.34, 0.8, 0.16, 0.034], [1.42, 1.42, 0.92, 0.18, 0.034], [1.84, 1.5, 0.98, 0.12, 0.032], [2.26, 1.62, 1.06, 0.1, 0.03], [2.7, 1.68, 1.12, -0.08, 0.028]], Math.PI),
-  [Math.PI * 2 - 1.02, 1.2, 0.8, -0.18, 0.026], [Math.PI * 2 - 0.62, 0.95, 0.62, -0.2, 0.016],
-]
-const EACH = 8, GROOVE = 0.15
-const tuft = (tips: Tip[], u: number) => {
-  const k = Math.round(u * tips.length * EACH), i = Math.floor(k / EACH) % tips.length, s = (k % EACH) / EACH, [from, tip, notch, drift, flick] = tips[i], next = tips[(i + 1) % tips.length], to = i === tips.length - 1 ? next[0] + Math.PI * 2 : next[0]
-  const q = Math.pow(1 - Math.abs(s * 2 - 1), 1.3)
-  return { i, a: lerp(from, to, s), q, end: lerp(s < 0.5 ? notch : next[2], tip, q), drift: drift * q, flick: flick * q, round: Math.sin(s * Math.PI) }
-}
-const point = (t: number) => Math.min(1, 0.55 + t * 1.6) * Math.pow(Math.max(0, 1 - Math.pow(t, 2.4)), 0.75)
-export const tousled: Make = ({ head }, { dyes: [c], covered }) => {
-  const flat = covered('crown'), hood = covered('nape') && !flat, r = flat ? 0.17 : hood ? 0.168 : 0.165, night = mix(c, '#140b10', 0.88)
-  const mass = (tips: Tip[], start: number, r: number, rows: number, dark: boolean) => {
-    const reach = (q: number, end: number, t: number) => lerp(start, end, Math.min(1, t * (rows / (rows - 1)))) - (t > 0.99 ? 0.05 + 0.05 * q : 0)
-    head.add(skinned(tips.length * EACH, rows, true, (u, t, v) => {
-      const { a, q, end, drift, flick, round } = tuft(tips, u), k = Math.min(1, t * (rows / (rows - 1))), f = reach(q, end, t), body = smoothstep(f, 0.2, 1) * (hood || flat ? 0 : 0.006) + (dark && !hood ? 0.011 * Math.exp(-((f / 0.75) ** 2)) : 0)
-      v.set(...scalp(a + drift * k * k, f, r + body + (round * 0.6 + GROOVE) * 0.0075 * smoothstep(k, 0.1, 0.75) + (hood || flat ? 0 : flick * k * k * k) - (t > 0.99 ? 0.009 : 0)))
-    }), (a, t) => {
-      const { i, q, end } = tuft(tips, a / (Math.PI * 2)), f = reach(q, end, t), ink = dark ? 1 - smoothstep(f, 0.3 + (i === 0 ? 0.85 : 0.42) * q, 0.48 + (i === 0 ? 0.9 : 0.56) * q)  : i === 0 ? 1 - smoothstep(f, 0.55 + 0.5 * q, 0.85 + 0.45 * q) : 0, shade = 0.16 * (1 - q) * smoothstep(t, 0.2, 0.7)
-      return mix(mix(mix(c, '#ffb27a', Math.round(100 * Math.exp(-(((f - 0.98) / 0.16) ** 2)) * q * 0.16 + (i % 3) * 2) / 100), '#2a0c0c', Math.round(shade * 50) / 50), night, Math.round(ink * 20) / 20)
-    }, { weave: -0.18, fuzz: 0 })
+  head.add(skinned(16, 6, false, (u, t, v) => { const a = lerp(-1.02, 1.02, u); v.set(...scalp(a, lerp(0, 1.16, t), r - 0.007 - 0.004 * t)) }), mix(c, DEEP, 0.35), SOFT)
+  const { n, wide, thick, frame } = STYLE
+  for (let i = 0; i < n; i++) {
+    const a = lerp(-0.98, 0.98, i / (n - 1)) + 0.03 * wobble(i, 2.1), long = (flat ? 1.41 : 1.4) + 0.022 * wobble(i, 1.7) + 0.09 * a * a
+    head.add(combed({ a, from: flat ? 0.7 : 0.16, to: long, turn: 0.04 * wobble(i, 4.1), wide: wide * (1 + 0.12 * wobble(i, 3.3)), thick, lift: flat || hood ? 0 : 0.008, flick: -0.004 }, r - 0.004 + 0.003 * (i % 2) + 0.009 * a * a, blunt, 11, 8, late), silk(c, DEEP, GLOW, i), SOFT)
   }
-  mass(LOW, flat ? 0.6 : 0.3, r, 9, false)
-  if (!flat) mass(HIGH, 0, r + 0.005, 10, true)
-  if (!flat && !hood) for (const s of [-1, 1]) head.add(lock([[s * 0.006, 0.166, 0.024], [s * 0.022, 0.193, 0.046], [s * 0.046, 0.194, 0.074], [s * 0.064, 0.175, 0.098]], 0.0105, 0.006, point, [0, 0.08, 0], 7, 6), night, HAIR)
+  if (!hood) for (const s of [-1, 1]) {
+    const x = (k: number) => s * k
+    head.add(lock([scalp(s * 0.6, 0.5, r - 0.016), scalp(s * 0.84, 1.1, r + 0.003), [x(0.142), -0.02, 0.1], [x(0.15), -0.085, 0.094], [x(0.143), -0.135, 0.1], [x(0.128), -0.178, 0.112]], frame, frame * 0.5, pointed, MIDDLE, 10, 7), silk(c, DEEP, GLOW, s + 3), SOFT)
+  }
+}
+
+const INK = '#241016', EMBER = '#ff9a78'
+const mirrored = (n: number, from: number, f: (i: number, a: number) => Strand) => Array.from({ length: n }, (_, i) => f(i, lerp(from, Math.PI * 2 - from, i / (n - 1))))
+const NAPE = mirrored(9, 1.72, (i, a) => ({ a, from: 1.3, to: 2.32 + 0.12 * wobble(i, 2.7) - 0.16 * Math.abs(Math.cos(a) + 1), turn: 0.16 * wobble(i, 1.3), wide: 0.034, flick: 0.02 + 0.01 * wobble(i, 3.1) }))
+const MID = mirrored(11, 1.02, (i, a) => ({ a, from: 0.72, to: 1.8 + 0.14 * wobble(i, 2.2), turn: 0.2 * wobble(i, 1.9), wide: 0.039, lift: 0.006, flick: 0.032 + 0.014 * wobble(i, 2.4) }))
+const TOP = mirrored(11, 0.78, (i, a) => ({ a, from: 0.12, to: 1.24 + 0.2 * wobble(i, 2.9), turn: 0.3 * wobble(i, 1.6), wide: 0.038, lift: 0.018, flick: 0.036 + 0.014 * wobble(i, 1.1), ink: 0.4 }))
+const FRINGE: Strand[] = [
+  { a: -0.98, from: 0.4, to: 1.7, turn: -0.2, wide: 0.026, flick: 0.012 }, { a: -0.7, from: 0.3, to: 1.4, turn: -0.2, wide: 0.032 }, { a: -0.42, from: 0.2, to: 1.52, turn: -0.12, wide: 0.029 }, { a: -0.2, from: 0.2, to: 1.32, turn: -0.12, wide: 0.026 },
+  { a: 0.72, from: 0.3, to: 1.44, turn: 0.24, wide: 0.032 }, { a: 1.0, from: 0.4, to: 1.66, turn: 0.2, wide: 0.026, flick: 0.012 }, { a: 0.42, from: 0.2, to: 1.38, turn: 0.26, wide: 0.031 }, { a: 0.18, from: 0.2, to: 1.5, turn: 0.18, wide: 0.027 }, { a: -0.03, from: 0.1, to: 1.6, turn: -0.03, wide: 0.026, ink: 0.95 },
+].map((s) => ({ flick: 0.002, ...s, lift: 0.015 }))
+const BURNS: Strand[] = [-1, 1].map((s) => ({ a: s * 1.2, from: 1.0, to: 1.98, turn: -s * 0.08, wide: 0.021, thick: 0.011 }))
+const COWLICK: P3[][] = [[[0.0, 0.168, 0.02], [0.022, 0.196, 0.032], [0.056, 0.208, 0.05], [0.094, 0.194, 0.066]], [[0.0, 0.168, 0.02], [-0.02, 0.192, 0.036], [-0.05, 0.198, 0.058], [-0.08, 0.18, 0.078]]]
+export const tousled: Make = ({ head }, { dyes: [c], covered }) => {
+  const flat = covered('crown'), hood = covered('nape') && !flat, tight = flat || hood, r = flat ? 0.165 : hood ? 0.167 : 0.167, night = mix(c, INK, 0.86), dark = mix(c, INK, 0.4)
+  const fire = ({ ink = 0 }: Strand, i: number) => { const base = silk(c, mix(c, INK, 0.75), EMBER, i); return (a: number, t: number) => mix(base(a, t), night, step(1 - smoothstep(t, ink * 0.5, ink * 0.5 + 0.35)) * Math.min(1, ink * 3)) }
+  const edge = (a: number) => { const front = Math.max(0, Math.cos(a)), back = Math.max(0, -Math.cos(a)); return 1.5 - 0.42 * Math.pow(front, 1.2) + 0.44 * Math.pow(back, 0.5) }
+  head.add(skinned(30, 7, true, (u, t, v) => { const a = u * Math.PI * 2; v.set(...scalp(a, edge(a) * lerp(flat ? 0.45 : 0, 1, t), r - (t > 0.99 ? 0.008 : 0.002))) }), (_, t) => mix(dark, night, step(1 - smoothstep(t, 0.2, 0.55))), SOFT)
+  const rows = flat ? [NAPE, MID, BURNS, FRINGE] : [NAPE, MID, TOP, BURNS, FRINGE]
+  let i = 0
+  for (const row of rows) for (const s of row) {
+    const kept = tight ? { ...s, from: Math.max(s.from, flat ? 0.85 : 0.2), lift: 0, flick: Math.min(0.006, s.flick ?? 0), thick: s.wide * 0.25 } : s
+    head.add(combed(kept, r + (tight ? 0.001 + 0.008 * Math.max(0, Math.cos(s.a)) : 0.003) + 0.002 * (i % 2), pointed), fire(s, i++), SOFT)
+  }
+  if (!tight) for (const path of COWLICK) head.add(lock(path, 0.0165, 0.01, pointed, [0, 0.06, 0], 8, 7), silk(night, INK, c, 1), SOFT)
 }

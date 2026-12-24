@@ -7,6 +7,7 @@ export type Expression = {
   mouth: { wide: number; curve: number; open: number }
 }
 export type Face = {
+  grow: number; lift: number
   rings: Ring[]
   cheek: number
   nose: { y: number; out: number }
@@ -19,25 +20,31 @@ export type Face = {
   rest: Expression
 }
 
+const HER: Ring[] = [[0.172, 0.001, 0.001], [0.158, 0.064, 0.064], [0.115, 0.118, 0.118], [0.055, 0.152, 0.151], [0, 0.163, 0.158], [-0.045, 0.165, 0.151, 0.004], [-0.085, 0.155, 0.137, 0.014], [-0.118, 0.127, 0.116, 0.024], [-0.142, 0.086, 0.088, 0.032], [-0.156, 0.045, 0.05, 0.028], [-0.161, 0.046, 0.05, -0.002], [-0.19, 0.05, 0.05, -0.012], [-0.25, 0.058, 0.056, -0.012]]
+const HIM: Ring[] = [[0.172, 0.001, 0.001], [0.158, 0.064, 0.064], [0.115, 0.118, 0.118], [0.055, 0.15, 0.15], [0, 0.159, 0.157], [-0.045, 0.158, 0.15, 0.006], [-0.09, 0.143, 0.133, 0.016], [-0.128, 0.111, 0.11, 0.027], [-0.153, 0.072, 0.08, 0.035], [-0.167, 0.038, 0.046, 0.03], [-0.171, 0.046, 0.05, 0], [-0.2, 0.054, 0.055, -0.01], [-0.25, 0.062, 0.06, -0.01]]
+
 export const FACES: Record<string, Face> = {
   'round-face': {
-    rings: [[0.171, 0.001, 0.001], [0.158, 0.062, 0.062], [0.115, 0.115, 0.115], [0.06, 0.148, 0.148], [0, 0.159, 0.157], [-0.05, 0.157, 0.148, 0.004], [-0.095, 0.141, 0.126, 0.01], [-0.13, 0.109, 0.1, 0.014], [-0.152, 0.071, 0.071, 0.01], [-0.162, 0.054, 0.056, -0.004], [-0.2, 0.05, 0.052, -0.01], [-0.25, 0.058, 0.056, -0.01]],
-    cheek: 0.006, nose: { y: -0.036, out: 0.0085 },
-    eye: { x: 0.062, y: -0.004, wide: 0.031, high: 0.027, slant: 0.12 },
-    iris: { r: 0.0212, dark: '#3a1a63', light: '#b56fe0' }, lash: { thick: 1.4, wing: 1 },
-    brow: { x: 0.06, y: 0.043, wide: 0.026, thick: 0.002 },
-    mouth: { y: -0.082, wide: 0.0145 }, blush: 0.34,
-    rest: { brow: { lift: 0, tilt: 0.02, arch: 0.004 }, lid: { open: 0.95, tilt: 0, low: 0 }, mouth: { wide: 1, curve: 0.001, open: 0 } },
+    grow: 1.22, lift: -0.012, rings: HER, cheek: 0.007, nose: { y: -0.054, out: 0.006 },
+    eye: { x: 0.066, y: -0.026, wide: 0.036, high: 0.035, slant: 0.1 },
+    iris: { r: 0.0275, dark: '#3d1c6b', light: '#c27cf0' }, lash: { thick: 1.25, wing: 0.8 },
+    brow: { x: 0.064, y: 0.026, wide: 0.022, thick: 0.0024 }, mouth: { y: -0.095, wide: 0.0145 }, blush: 0.5,
+    rest: { brow: { lift: 0, tilt: -0.04, arch: 0.004 }, lid: { open: 0.95, tilt: 0, low: 0 }, mouth: { wide: 1, curve: 0.0042, open: 0 } },
   },
   'long-face': {
-    rings: [[0.171, 0.001, 0.001], [0.158, 0.062, 0.062], [0.115, 0.115, 0.115], [0.06, 0.147, 0.148], [0, 0.155, 0.157], [-0.05, 0.144, 0.146, 0.006], [-0.1, 0.119, 0.12, 0.02], [-0.142, 0.085, 0.09, 0.033], [-0.168, 0.058, 0.064, 0.018], [-0.178, 0.054, 0.058, -0.002], [-0.21, 0.056, 0.057, -0.01], [-0.25, 0.062, 0.06, -0.01]],
-    cheek: 0, nose: { y: -0.04, out: 0.016 },
-    eye: { x: 0.059, y: -0.006, wide: 0.027, high: 0.0205, slant: 0.05 },
-    iris: { r: 0.0165, dark: '#3d2013', light: '#b0743c' }, lash: { thick: 1.05, wing: 0 },
-    brow: { x: 0.06, y: 0.034, wide: 0.027, thick: 0.0032 },
-    mouth: { y: -0.094, wide: 0.024 }, blush: 0.16,
-    rest: { brow: { lift: 0.002, tilt: -0.05, arch: 0.004 }, lid: { open: 0.95, tilt: 0, low: 0.05 }, mouth: { wide: 1, curve: 0.0055, open: 0 } },
+    grow: 1.17, lift: -0.002, rings: HIM, cheek: 0.004, nose: { y: -0.056, out: 0.0085 },
+    eye: { x: 0.064, y: -0.026, wide: 0.032, high: 0.029, slant: 0.02 },
+    iris: { r: 0.0235, dark: '#43220f', light: '#cf8a45' }, lash: { thick: 1, wing: 0 },
+    brow: { x: 0.064, y: 0.02, wide: 0.024, thick: 0.0036 }, mouth: { y: -0.103, wide: 0.021 }, blush: 0.36,
+    rest: { brow: { lift: 0.004, tilt: -0.16, arch: 0.004 }, lid: { open: 0.95, tilt: 0, low: 0 }, mouth: { wide: 1, curve: 0.0058, open: 0 } },
   },
+}
+
+const { smoothstep, lerp } = THREE.MathUtils
+export const HEAD_Y = 1.44
+export function growth(id: string) {
+  const { grow, lift } = FACES[id] ?? { grow: 1, lift: 0 }
+  return (p: THREE.Vector3) => { const k = smoothstep(p.y, -0.26, -0.15); return p.multiplyScalar(lerp(1, grow, k)).setY(p.y + lift * k) }
 }
 
 export const EXPRESSIONS = {
@@ -47,16 +54,20 @@ export const EXPRESSIONS = {
 export type Mood = keyof typeof EXPRESSIONS
 
 const HEADER = `
-  uniform vec4 uEye, uBrow, uMouth; uniform vec3 uCheek, uLid, uFrown, uIrisDark, uIrisLight, uInk, uBrowInk; uniform vec2 uLash; uniform float uIris, uBlink;
+  uniform vec4 uEye, uBrow, uMouth; uniform vec3 uCheek, uLid, uFrown, uIrisDark, uIrisLight, uInk, uBrowInk; uniform vec2 uLash; uniform float uIris; uniform vec2 uGrow, uGaze; uniform float uBlink, uNose;
   float fill(float d, float soft){ return 1.-smoothstep(-soft, soft, d); }`
 const MAIN = `
-  vec2 at = vec2(atan(vLocal.x, vLocal.z)*.15, vLocal.y-1.44);
-  float soft = max(length(fwidth(vLocal))*.55, .0005);
+  vec2 at = vec2(atan(vLocal.x, vLocal.z)*.15, (vLocal.y-1.44-uGrow.y)/uGrow.x);
+  float soft = max(length(fwidth(vLocal))*.5/uGrow.x, .0005);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb, .75);
   if (vLocal.z > .02 && at.y > -.16) {
-    vec3 paint = mix(diffuseColor.rgb, vColor.rgb, .75);
+    vec3 paint = diffuseColor.rgb;
     float side = at.x < 0. ? -1. : 1.;
-    vec2 warm = vec2(abs(at.x)-.088, at.y-uCheek.y)/vec2(.03,.02);
-    paint = mix(paint, paint*vec3(1.02,.52,.5), uCheek.x*exp(-dot(warm,warm)));
+    vec2 warm = vec2(abs(at.x)-.094, at.y-uCheek.y)/vec2(.036,.022);
+    paint = mix(paint, paint*vec3(1.04,.56,.54), uCheek.x*exp(-dot(warm,warm)));
+    vec2 tip = vec2(at.x, at.y-uNose);
+    paint = mix(paint, paint*vec3(.98,.68,.62), .42*exp(-dot(tip/vec2(.011,.0075),tip/vec2(.011,.0075))));
+    paint = mix(paint, vec3(1.05,.95,.88), .3*exp(-dot((tip-vec2(-.002,.0045))/.0042,(tip-vec2(-.002,.0045))/.0042)));
 
     vec2 e = vec2(abs(at.x)-uEye.x, at.y-uEye.y);
     float across = e.x/uEye.z, s = clamp(across,-1.,1.), corner = uEye.w*uCheek.z*s;
@@ -68,7 +79,7 @@ const MAIN = `
     float seen = fill(max(max(e.y-top, low-e.y), abs(e.x)-uEye.z), soft);
     if (seen > 0.) {
       vec3 ball = vec3(.93,.9,.9);
-      vec2 q = vec2(e.x+.0022, e.y-uEye.w*.04)/vec2(uIris, uIris*1.2);
+      vec2 q = (vec2(e.x+.0022, e.y-uEye.w*.04)-vec2(uGaze.x*side,uGaze.y))/vec2(uIris, uIris*1.22);
       float r = length(q), blur = soft/uIris;
       vec3 iris = mix(uIrisDark, uIrisLight, smoothstep(.35,-.85,q.y));
       iris = mix(iris, uIrisDark*.55, smoothstep(.74,.96,r)*.8);
@@ -97,16 +108,23 @@ const MAIN = `
       float lip = uMouth.x+uMouth.z*(m*m-.4), chin = lip-uMouth.w*max(0.,1.-m*m), tidy = smoothstep(1.08,.86,abs(m));
       vec3 inner = mix(vec3(.24,.035,.045), vec3(.62,.16,.17), smoothstep(uMouth.w*.35,uMouth.w*.8,lip-at.y));
       paint = mix(paint, inner, tidy*step(.0005,uMouth.w)*fill(max(at.y-lip, chin-at.y), soft));
-      paint = mix(paint, paint*vec3(.4,.2,.2), .88*tidy*fill(abs(at.y-lip)-.0017*(1.-.5*m*m), soft));
-      paint = mix(paint, paint*vec3(.75,.55,.55), .5*tidy*exp(-pow((at.y-chin+.008)/.0035,2.))*(1.-m*m*.8));
+      paint = mix(paint, paint*vec3(.4,.2,.2), .88*tidy*fill(abs(at.y-lip)-.0021*(1.-.5*m*m), soft));
+      paint = mix(paint, paint*vec3(.9,.72,.7), .35*tidy*exp(-pow((at.y-chin+.0085)/.004,2.))*(1.-m*m*.8));
     }
     diffuseColor.rgb = paint;
   }`
 
+const GAZE = { wide: 0.011, high: 0.006, quick: 26 }, BLINK = { shut: 45, open: 16 }
+const GLOW = `
+  float bright = dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse, vec3(.33)), own = dot(diffuseColor.rgb, vec3(.33))+.001;
+  vec3 warmed = diffuseColor.rgb*bright/own*mix(vec3(1.13,.95,.86), vec3(1.), smoothstep(.25,.9,bright/own));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, warmed, .5*(1.-uDusk))+reflectedLight.indirectDiffuse*vec3(1.9,1.46,1.35)*(1.-.82*smoothstep(.05,.55,dot(reflectedLight.directDiffuse,vec3(.33))/own));`
+
 export function makeFeatures(blink: { readonly value: number }) {
   const v4 = () => ({ value: new THREE.Vector4() }), v3 = () => ({ value: new THREE.Vector3() }), tint = () => ({ value: new THREE.Color() })
-  const uniforms = { uEye: v4(), uBrow: v4(), uMouth: v4(), uCheek: v3(), uLid: v3(), uFrown: v3(), uIrisDark: tint(), uIrisLight: tint(), uInk: tint(), uBrowInk: tint(), uLash: { value: new THREE.Vector2() }, uIris: { value: 0.02 }, uBlink: blink }
+  const uniforms = { uEye: v4(), uBrow: v4(), uMouth: v4(), uCheek: v3(), uLid: v3(), uFrown: v3(), uIrisDark: tint(), uIrisLight: tint(), uInk: tint(), uBrowInk: tint(), uLash: { value: new THREE.Vector2() }, uIris: { value: 0.02 }, uNose: { value: 0 }, uGrow: { value: new THREE.Vector2(1, 0) }, uGaze: { value: new THREE.Vector2() }, uBlink: { value: 1 } }, gaze = new THREE.Vector2(), hash = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x) }
   let face = Object.values(FACES)[0], mood: Expression = EXPRESSIONS.neutral
+  let wait = 1, glances = 0
   const lid = new THREE.Vector3(), frown = new THREE.Vector3(), lips = new THREE.Vector4()
   const settle = (k = 1) => {
     const { rest, mouth } = face
@@ -118,14 +136,16 @@ export function makeFeatures(blink: { readonly value: number }) {
     uniforms.uMouth.value.lerp(lips, k)
   }
   return {
-    paint: { key: 'face', uniforms, header: HEADER, main: MAIN },
+    paint: { key: 'face', uniforms, header: HEADER, main: MAIN, lit: GLOW },
     wear(id: string, hair: string) {
       face = FACES[id]
-      const { eye, iris, lash, brow, blush } = face
+      const { eye, iris, lash, brow, blush, nose, grow, lift } = face
+      uniforms.uGrow.value.set(grow, lift)
+      uniforms.uNose.value = nose.y
       uniforms.uLash.value.set(lash.thick, lash.wing)
       uniforms.uEye.value.set(eye.x, eye.y, eye.wide, eye.high)
       uniforms.uBrow.value.set(brow.x, brow.y, brow.wide, brow.thick)
-      uniforms.uCheek.value.set(blush, eye.y - 0.044, eye.slant)
+      uniforms.uCheek.value.set(blush, eye.y - 0.045, eye.slant)
       uniforms.uIris.value = iris.r
       uniforms.uIrisDark.value.set(iris.dark)
       uniforms.uIrisLight.value.set(iris.light)
@@ -134,6 +154,16 @@ export function makeFeatures(blink: { readonly value: number }) {
       settle()
     },
     express(e: Expression) { mood = e },
-    update(dt: number) { settle(1 - Math.exp(-dt * 12)) },
+    update(dt: number) {
+      settle(1 - Math.exp(-dt * 12))
+      if ((wait -= dt) < 0) {
+        const away = glances++ % 3 !== 0
+        gaze.set(away ? (hash(glances) - 0.5) * GAZE.wide : 0, away ? (hash(glances + 0.5) - 0.6) * GAZE.high : 0)
+        wait = away ? 0.5 + hash(glances + 0.3) * 1.2 : 1.2 + hash(glances + 0.3) * 2.4
+      }
+      uniforms.uGaze.value.lerp(gaze, 1 - Math.exp(-dt * GAZE.quick))
+      const lids = uniforms.uBlink, to = blink.value
+      lids.value += (to - lids.value) * (1 - Math.exp(-dt * (to < lids.value ? BLINK.shut : BLINK.open)))
+    },
   }
 }
