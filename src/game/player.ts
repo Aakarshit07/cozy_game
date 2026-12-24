@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { COTTAGE, PLAY, ground, stayAshore } from '../world/terrain'
+import { COTTAGE_RECIPE } from '../world/house/recipe'
 import type { Circle } from '../world/plants'
 import { makeRig } from './rig'
 import { ease, travel, smooth, wrap } from '../../engine/motion/index.ts'
@@ -115,7 +116,7 @@ export class Player {
     const c = Math.cos(COTTAGE.turn), s = Math.sin(COTTAGE.turn)
     const dx = this.pos.x - COTTAGE.x, dz = this.pos.z - COTTAGE.z
     let lx = dx * c - dz * s, lz = dx * s + dz * c
-    const hx = 3.65, hz = 2.8
+    const { width, depth } = COTTAGE_RECIPE.size, hx = width / 2 + 0.45, hz = depth / 2 + 0.5
     if (Math.abs(lx) > hx || Math.abs(lz) > hz) return
     if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx) * hx
     else lz = Math.sign(lz) * hz

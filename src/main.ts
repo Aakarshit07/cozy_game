@@ -8,10 +8,12 @@ import { Sky } from './world/sky'
 import { makeGrass } from './world/grass'
 import { makeLook } from './game/look'
 import { makeStage } from './game/stage'
+import { roofOf } from '../engine/kit/index.ts'
 import { createGovernor, createPacer } from '../engine/perf/index.ts'
 import { makeChoppable, makeFlowers, makeTrees, makeWaterside } from './world/plants'
 import { GLOW, makeHearth } from './world/buildings'
 import { makeCottage } from './world/cottage'
+import { COTTAGE_RECIPE } from './world/house/recipe'
 import { GATE, makeYard } from './world/yard'
 import { makeBirds, makeCat } from './world/critters'
 import { makePond } from './world/pond'
@@ -296,11 +298,12 @@ function ambient(time: number) {
 }
 
 const look = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), tmp = new THREE.Vector3()
+const HOME = COTTAGE_RECIPE.size, HOME_ROOF = roofOf(HOME)
 function inCottage(x: number, y: number, z: number, eaves = true) {
   const c = Math.cos(COTTAGE.turn), sn = Math.sin(COTTAGE.turn), dx = x - COTTAGE.x, dz = z - COTTAGE.z
-  const lx = Math.abs(dx * c - dz * sn), lz = Math.abs(dx * sn + dz * c), roof = 6.2 - lz * 1.1
-  if (lx < 3.5 && lz < 2.55) return y < roof
-  return eaves && lx < 4.1 && lz < 3 && y < roof && y > roof - 0.75
+  const lx = Math.abs(dx * c - dz * sn), lz = Math.abs(dx * sn + dz * c), roof = HOME_ROOF.heightAt(lz) + 0.6
+  if (lx < HOME.width / 2 + 0.3 && lz < HOME.depth / 2 + 0.25) return y < roof
+  return eaves && lx < HOME.width / 2 + 0.9 && lz < HOME.depth / 2 + 0.7 && y < roof && y > roof - 0.75
 }
 function clearView(from: THREE.Vector3, out: THREE.Vector3, far: number) {
   for (let s = 0.2; s <= far; s += 0.2) {

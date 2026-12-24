@@ -3,7 +3,7 @@ import { dropEmpty } from '../../engine/perf/trim.three.ts'
 import { lambert, misty } from './mist'
 import { COTTAGE, fromYard, height, rng } from './terrain'
 import { BLOCK, Bits, box, mesh, pick } from './bits'
-import { bloomMat, roseGeometry } from './cottage'
+import { bloomMat, roseGeometry } from './house/blooms'
 import { sprigCard, sprigMaterial } from './leaves'
 import type { Circle } from './plants'
 

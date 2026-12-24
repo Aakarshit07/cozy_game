@@ -37,4 +37,5 @@
 | `crops` | Plots, planting, watering, growth and harvest for any length of time |
 | `inventory` | Counts of things, by name |
 | `motion` | Walking and running with planted feet, springs, and actions as data |
+| `kit` | Buildings from a recipe: measures, places, names and checks the parts, and lays stones and tiles from a seed |
 | `water` | Still water for a lake of any shape: shoreline, reflections, rings, floating things |

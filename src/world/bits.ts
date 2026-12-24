@@ -6,7 +6,13 @@ export class Bits {
   private m: THREE.Matrix4[] = []
   private c: THREE.Color[] = []
   private o = new THREE.Object3D()
-  constructor(private geo: THREE.BufferGeometry, private mat: THREE.Material) { this.o.rotation.order = 'YXZ' }
+  private geo: THREE.BufferGeometry
+  private mat: THREE.Material
+  constructor(geo: THREE.BufferGeometry, mat: THREE.Material) {
+    this.geo = geo
+    this.mat = mat
+    this.o.rotation.order = 'YXZ'
+  }
   get count() { return this.m.length }
   add(p: [number, number, number], r: [number, number, number] = [0, 0, 0], s: number | [number, number, number] = 1, color = '#ffffff', shade = 1) {
     this.o.position.set(...p)

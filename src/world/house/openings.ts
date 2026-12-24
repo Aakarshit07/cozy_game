@@ -1,0 +1,100 @@
+import * as THREE from 'three'
+import { place, type Part } from '../../../engine/kit/index.ts'
+import { box, mesh, pick } from '../bits.ts'
+import type { Site } from './site.ts'
+
+const ARCH = { radius: 0.79, y: 1.42, stones: 10, ivy: 34 }
+const WINDOW_Y = 1.55
+const FLOWER_BOX = { sprigs: 74, green: 42, yellow: '#f6d068' }
+
+function hang({ group }: Site, part: Part, y: number, out: number) {
+  const on = new THREE.Group(), p = place(part, 0, out)
+  on.position.set(p.x, y, p.z)
+  on.rotation.y = part.turn
+  on.updateMatrix()
+  group.add(on)
+  return on
+}
+
+function arch(w: number, h: number, depth: number) {
+  const s = new THREE.Shape()
+  s.moveTo(-w / 2, 0)
+  s.lineTo(w / 2, 0)
+  s.lineTo(w / 2, h - w / 2)
+  s.absarc(0, h - w / 2, w / 2, 0, Math.PI, false)
+  s.lineTo(-w / 2, 0)
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, curveSegments: 18 })
+}
+
+export function door(site: Site, part: Part) {
+  const { paints } = site, on = hang(site, part, 0, 0)
+  on.add(mesh(arch(1.28, 2.06, 0.05), paints.beam, 0, 0.05, 0), mesh(arch(1.12, 1.96, 0.06), paints.door, 0, 0.08, 0.05))
+  for (const x of [-0.33, -0.11, 0.11, 0.33]) on.add(mesh(new THREE.BoxGeometry(0.018, 1.72 - Math.abs(x) * 0.4, 0.02), paints.groove, x, 0.98, 0.135))
+  for (const y of [0.5, 1.4]) on.add(mesh(box(0.8, 0.07, 0.03, 0.01), paints.iron, -0.1, y, 0.145))
+  on.add(mesh(new THREE.TorusGeometry(0.07, 0.016, 8, 18), paints.brass, 0.38, 1, 0.17))
+  on.add(mesh(box(1.7, 0.18, 0.72, 0.08), paints.step, 0, 0.06, 0.5), mesh(box(1.0, 0.03, 0.42, 0.01), paints.mat, 0, 0.165, 0.52))
+  doorStones(site, part)
+  doorIvy(site, part)
+}
+
+function doorStones({ house, recipe: { colours }, heaps }: Site, part: Part) {
+  const r = house.random(part.name)
+  for (let i = 0; i <= ARCH.stones; i++) {
+    const a = (i / ARCH.stones) * Math.PI, p = place(part, Math.cos(a) * ARCH.radius, 0.07)
+    heaps.stones.add([p.x, ARCH.y + Math.sin(a) * ARCH.radius, p.z], [0, part.turn, a - Math.PI / 2], [0.23, 0.29, 0.3], pick(r, colours.stones), 1.04)
+  }
+  for (const s of [-1, 1]) for (let y = 0.14, i = 0; y < 1.35; y += 0.25, i++) {
+    const long = i % 2, p = place(part, s * (ARCH.radius + long * 0.04), 0.07)
+    heaps.stones.add([p.x, y + 0.1, p.z], [0, part.turn, 0], [0.28 + long * 0.08, 0.24, 0.3], pick(r, colours.stones), 1.02)
+  }
+}
+
+function doorIvy({ house, recipe: { colours }, heaps }: Site, part: Part) {
+  const r = house.random(`${part.name} ivy`), up = new THREE.Vector3(0, 1, 0), long = part.side === 'front' || part.side === 'back'
+  for (let i = 0; i < ARCH.ivy; i++) {
+    const a = r() * Math.PI * 0.95 + 0.1, away = 0.97 + (r() - 0.5) * 0.24, y = 1.44 + Math.sin(a) * away
+    const spot = place(part, Math.cos(a) * away, 0.24 + r() * 0.1), p = new THREE.Vector3(spot.x, y, spot.z)
+    const n = new THREE.Vector3((r() - 0.5) * 0.8, 0.4, 1).normalize().applyAxisAngle(up, part.turn)
+    if (long && y > house.roof.heightAt(p.z) - 0.12) continue
+    heaps.leaves.stick(p, n, r() * 6.28, 0.75 + r() * 0.6, pick(r, colours.leaves), 0.85 + r() * 0.35)
+    if (r() < 0.3) heaps.roses.stick(p.addScaledVector(n, 0.07), n, r() * 6, 0.9 + r() * 0.7, pick(r, colours.roses))
+  }
+}
+
+export function lantern(site: Site, part: Part) {
+  const { group, paints: { lampGlass, iron }, lamps } = site, on = hang(site, part, 1.82, 0.3)
+  on.add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 8), lampGlass), mesh(new THREE.ConeGeometry(0.13, 0.12, 8), iron, 0, 0.16, 0), mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 8), iron, 0, -0.11, 0), mesh(box(0.03, 0.03, 0.3, 0.01), iron, 0, 0.26, -0.12))
+  const lamp = new THREE.PointLight('#ffb765', 0, 10, 1.5), p = place(part, 0.52, 1.5)
+  lamp.position.set(p.x, 1.75, p.z)
+  lamps.push(lamp)
+  group.add(lamp)
+}
+
+export function window(site: Site, part: Part) {
+  const { paints: { beam, pane, lead, wood } } = site, on = hang(site, part, WINDOW_Y, 0.03)
+  on.add(mesh(box(1.14, 1.08, 0.14, 0.04, 1), beam), mesh(box(0.92, 0.86, 0.16, 0.02, 1), pane, 0, 0, 0.01))
+  on.add(mesh(new THREE.PlaneGeometry(0.92, 0.86), lead, 0, 0, 0.1))
+  on.add(mesh(box(0.05, 0.86, 0.06, 0.015, 1), beam, 0, 0, 0.13), mesh(box(0.92, 0.05, 0.06, 0.015, 1), beam, 0, 0.08, 0.13))
+  on.add(mesh(box(1.34, 0.12, 0.28, 0.04, 1), beam, 0, 0.6, 0.07), mesh(box(1.26, 0.25, 0.3, 0.04, 1), wood, 0, -0.68, 0.2))
+  on.add(shutter(site, -1, false), shutter(site, 1, part.state === 'broken'))
+  flowerBox(site, part, on.matrix)
+}
+
+function shutter({ paints }: Site, side: number, broken: boolean) {
+  const s = new THREE.Group()
+  s.add(mesh(box(0.44, 1.02, 0.05, 0.02, 1), paints.door))
+  for (let i = 0; i < 6; i++) s.add(mesh(box(0.34, 0.09, 0.04, 0.015, 1), paints.door, 0, -0.38 + i * 0.152, 0.03))
+  s.position.set(side * 0.82, broken ? -0.13 : 0, 0.09)
+  s.rotation.z = broken ? -0.3 : 0
+  return s
+}
+
+function flowerBox({ house, recipe: { colours }, heaps }: Site, part: Part, at: THREE.Matrix4) {
+  const r = house.random(part.name), n = new THREE.Vector3(), p = new THREE.Vector3(), petals = [...colours.roses, FLOWER_BOX.yellow]
+  for (let i = 0; i < FLOWER_BOX.sprigs; i++) {
+    n.set((r() - 0.5) * 1.4, 0.4 + r() * 0.6, 0.3 + r() * 0.8).normalize().transformDirection(at)
+    p.set((r() - 0.5) * 1.24, -0.52 + r() * 0.2 - (r() < 0.25 ? r() * 0.3 : 0), 0.24 + r() * 0.16).applyMatrix4(at)
+    if (i < FLOWER_BOX.green) heaps.leaves.stick(p, n, r() * 6.28, 0.7 + r() * 0.5, pick(r, colours.leaves), 0.9 + r() * 0.3)
+    else heaps.roses.stick(p.addScaledVector(n, 0.05), n, r() * 6.28, 0.75 + r() * 0.5, pick(r, petals))
+  }
+}

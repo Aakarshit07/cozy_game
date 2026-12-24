@@ -4,6 +4,6 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": ["vite/client"],
     "strict": true, "noUnusedLocals": true, "noUnusedParameters": true, "skipLibCheck": true, "noEmit": true, "allowImportingTsExtensions": true
   },
-  "include": ["src", "engine"],
+  "include": ["src", "engine", "tools"],
   "exclude": ["engine/**/*.test.ts", "src/**/*.test.ts"]
 }
