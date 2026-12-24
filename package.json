@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "npm test && tsc --noEmit && vite build",
+    "houses": "PAGE=houses vite build",
     "preview": "vite preview",
     "meshes": "node tools/meshes.mjs",
     "test": "node tools/engine-check.mjs && node --test \"engine/**/*.test.ts\" \"src/**/*.test.ts\""

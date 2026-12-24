@@ -11,8 +11,6 @@ One thing now, two things next, everything else waits. Finished work moves to [L
 - Decide when her expression changes. The cross face is built, but nothing shows it yet
 - Decide whether the one who is not chosen also lives in the valley
 - Say what is repaired, what it costs and what is inside the cottage
-- On our cottage: tuck in the beams that show through the roof tiles, and trim the base stones that stick out past the corners?
-- A page to look around houses made by the kit?
 - Decide whether to fix the half minute of worse picture on screens held at 30 frames a second
 
 Guides worth reading when a task needs them, never installed: [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) and [claude-code-game-studios](https://github.com/donchitos/claude-code-game-studios).
