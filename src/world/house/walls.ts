@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { courses, isLong, layers, place, type Part } from '../../../engine/kit/index.ts'
 import { box, mesh, pick } from '../bits.ts'
-import { tuckOf, type Site } from './site.ts'
+import { hasQuirk, tuckOf, type Site } from './site.ts'
 
 const BASE = { front: 0.72, side: 0.8, ragged: 0.3, start: -0.15, inset: 0.1 }
 const BASE_STONE = { tall: [0.2, 0.08], wide: [0.26, 0.3], deep: 0.24, more: 0.08 } as const
@@ -25,11 +25,12 @@ export function wall(site: Site, part: Part) {
   else gable(site, part)
 }
 
-function baseStones({ house, recipe: { colours }, heaps }: Site, part: Part) {
+function baseStones({ house, recipe, heaps }: Site, part: Part) {
+  const { colours } = recipe, ragged = hasQuirk(recipe, 'weathered')
   const r = house.random(part.name), top = part.side === 'front' ? BASE.front : BASE.side
   for (const { y, h, u, w } of courses(r, part.width - 2 * BASE.inset, 0, top, [...BASE_STONE.tall], [...BASE_STONE.wide], BASE.start)) {
     const p = place(part, u + BASE.inset - part.width / 2)
-    if (house.inHole(part.side!, { ...p, y }) || (y > top - BASE.ragged && r() < 0.5)) continue
+    if (house.inHole(part.side!, { ...p, y }) || (ragged && y > top - BASE.ragged && r() < 0.5)) continue
     const turn: [number, number, number] = [(r() - 0.5) * 0.08, part.turn, (r() - 0.5) * 0.07]
     const size: [number, number, number] = [w * 0.97, h * 0.96, BASE_STONE.deep + r() * BASE_STONE.more]
     heaps.stones.add([p.x, y + h / 2, p.z], turn, size, pick(r, colours.stones), 0.9 + r() * 0.2)

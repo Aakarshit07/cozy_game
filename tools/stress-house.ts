@@ -8,7 +8,7 @@ const SIDES: Side[] = ['front', 'right', 'left', 'back']
 const KINDS = ['window', 'window', 'post', 'lantern', 'door', 'chimney']
 const TRIES = { parts: 36, tears: 40, bricks: 6, climbers: 8 }
 
-export function variedHouse(seed: number): HouseRecipe {
+export function stressHouse(seed: number): HouseRecipe {
   const r = seeded(seed), between = (a: number, b: number) => a + r() * (b - a), oneOf = <T,>(list: T[]) => list[(r() * list.length) | 0]
   const size = {
     width: between(...SIZES.width), depth: between(...SIZES.depth), height: between(...SIZES.height),

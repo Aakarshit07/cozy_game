@@ -5,11 +5,12 @@ import { OBB } from 'three/addons/math/OBB.js'
 import { seeded, shingles, type Side } from '../../../engine/kit/index.ts'
 import { inspectShape } from '../../../engine/perf/index.ts'
 import { SECOND_HOUSE } from '../../../tools/second-house.ts'
-import { variedHouse } from '../../../tools/varied-house.ts'
+import { stressHouse } from '../../../tools/stress-house.ts'
 import { Bits } from '../bits.ts'
 import { assemble, drawSection } from './assemble.ts'
 import { houseProblems } from './check.ts'
 import { COTTAGE_RECIPE, type HouseRecipe } from './recipe.ts'
+import { designHouse } from './design.ts'
 import type { Heaps, Paints, Site } from './site.ts'
 
 const HEAPS = ['stones', 'tiles', 'leaves', 'vine', 'stems', 'roses'] as const
@@ -165,7 +166,7 @@ test('the cottage and the second house follow the rules', () => {
 test('200 seeds and sizes each give a sound house', () => {
   const kinds: Record<string, number> = {}, states: Record<string, number> = {}
   for (let seed = 0; seed < 200; seed++) {
-    const recipe = variedHouse(seed), { site, sections } = assemble(recipe, paints(), heaps())
+    const recipe = stressHouse(seed), { site, sections } = assemble(recipe, paints(), heaps())
     for (const s of ['roof', ...Object.keys(recipe.parts)]) states[site.house.part(s)!.state] = (states[site.house.part(s)!.state] ?? 0) + 1
     for (const p of Object.values(recipe.parts)) kinds[p.kind] = (kinds[p.kind] ?? 0) + 1
     assert.ok(HEAPS.every((h) => pieces(site.heaps[h]).every((m) => m.elements.every(Number.isFinite))))
@@ -186,7 +187,7 @@ test('200 seeds and sizes each give a sound house', () => {
 })
 test('the same seed gives the same house, another seed another one', () => {
   for (let seed = 0; seed < 200; seed += 20) {
-    assert.equal(print(build(variedHouse(seed))), print(build(variedHouse(seed))))
+    assert.equal(print(build(stressHouse(seed))), print(build(stressHouse(seed))))
     assert.notEqual(print(build(SECOND_HOUSE)), print(build({ ...SECOND_HOUSE, seed })))
   }
 })
@@ -256,4 +257,21 @@ test('a bad recipe is refused with the reason before anything is built', () => {
   }
   assert.match(houseProblems(null as unknown as HouseRecipe).join(), /no recipe/)
   assert.deepEqual(houseProblems({ ...COTTAGE_RECIPE, bricks: undefined, climbers: undefined, seeds: {} }), [])
+})
+
+test('a designed house has every part in its own place, for 500 seeds', () => {
+  const seen = new Set<string>()
+  for (let seed = 1; seed <= 500; seed++) {
+    const recipe = designHouse(seed), { size: { width }, parts } = recipe, all = Object.values(parts), of = (kind: string) => all.filter((p) => p.kind === kind)
+    assert.deepEqual(houseProblems(recipe), [], `seed ${seed}`)
+    assert.deepEqual(['door', 'lantern', 'chimney'].map((k) => of(k).length), [1, 1, 1])
+    const door = parts.door as { on: string; at: number }, lantern = parts.lantern as { on: string; at: number }, chimney = parts.chimney as { x: number; z: number }
+    assert.equal(door.on, 'front')
+    assert.ok(lantern.on === 'front' && Math.abs(lantern.at - door.at) < 1.1, 'the lantern hangs by the door')
+    assert.ok(chimney.z < 0 && Math.abs(chimney.x) > width / 2 - 1.3, 'the chimney stands behind the ridge at one end')
+    assert.ok(!recipe.states && !recipe.tear && !recipe.bricks, 'nothing is broken')
+    assert.deepEqual(designHouse(seed), recipe)
+    seen.add(JSON.stringify([recipe.colours.plaster, all.length, Math.sign(door.at), Math.round(width * 2), Object.keys(recipe.climbers!).length]))
+  }
+  assert.ok(seen.size > 100, `${seen.size} clearly different houses`)
 })

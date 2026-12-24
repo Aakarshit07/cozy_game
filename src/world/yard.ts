@@ -17,7 +17,7 @@ export function makeYard(lampGlass: THREE.Material) {
   const y = (x: number, z: number) => { const w = fromYard(x, z); return height(w.x, w.z) }
   const solid = (x: number, z: number, rad: number) => solids.push({ ...fromYard(x, z), r: rad })
   const wood = lambert({ color: '#a37c54' }), dark = lambert({ color: '#7a5c42' }), iron = lambert({ color: '#55565a' }), clay = lambert({ color: '#c0714e' })
-  const planks = new Bits(box(1, 1, 1, 0.14, 1), lambert({})), stones = new Bits(new THREE.IcosahedronGeometry(0.5, 2), lambert({}))
+  const planks = new Bits(box(1, 1, 1, 0.14, 1), lambert({})), stones = new Bits(new THREE.IcosahedronGeometry(0.5, 1), lambert({}))
   const leaves = new Bits(sprigCard(0.28), sprigMaterial('ivy'))
   const roses = new Bits(roseGeometry(), bloomMat())
   const rock = (x: number, z: number, s: [number, number, number], dy = 0) => stones.add([x, y(x, z) + dy, z], [0, r() * 6.28, 0], s, pick(r, ['#c9b592', '#b9a9a4', '#c4ae82', '#aba0aa']), 0.92 + r() * 0.16)
@@ -84,7 +84,7 @@ export function makeYard(lampGlass: THREE.Material) {
   const { x: bx, z: bz, wide, deep } = YARD.garden
   for (const [x, z, w, d] of [[bx, bz - deep / 2, wide, 0.1], [bx, bz + deep / 2, wide, 0.1], [bx - wide / 2, bz, 0.1, deep], [bx + wide / 2, bz, 0.1, deep]]) planks.add([x, y(x, z) + 0.05, z], [0, 0, 0], [w, 0.2, d], '#b98f62')
 
-  const logs = new Bits(new THREE.CylinderGeometry(0.13, 0.13, 0.75, 9).rotateZ(Math.PI / 2), lambert({ color: '#937a62' })), ends = new Bits(new THREE.CircleGeometry(0.115, 10), lambert({ color: '#e3c597' }))
+  const logs = new Bits(new THREE.CylinderGeometry(0.13, 0.13, 0.75, 8, 1, true).rotateZ(Math.PI / 2), lambert({ color: '#937a62' })), ends = new Bits(new THREE.CircleGeometry(0.115, 10), lambert({ color: '#e3c597' }))
   for (let row = 0; row < 5; row++) for (let i = 0; i < 9 - row; i++) {
     const z = -1.85 + i * 0.27 + row * 0.135, ly = 0.15 + row * 0.235, s = 0.9 + r() * 0.18, x = -3.85 + (r() - 0.5) * 0.1
     logs.add([x, ly, z], [r() * 6, 0, 0], [1, s, s])
@@ -100,7 +100,7 @@ export function makeYard(lampGlass: THREE.Material) {
   const quilt = mesh(box(0.5, 0.09, 0.4, 0.04), lambert({ color: '#d9ae74' }), -2.5, 0.51, 3.02)
   g.add(quilt, mesh(box(0.34, 0.24, 0.12, 0.06), lambert({ color: '#8fa9b2' }), -2.5, 0.65, 2.9))
   const pot = (x: number, z: number, s: number, flowers: string) => {
-    g.add(mesh(new THREE.CylinderGeometry(0.17 * s, 0.12 * s, 0.27 * s, 14), clay, x, y(x, z) + 0.13 * s, z), mesh(new THREE.TorusGeometry(0.17 * s, 0.025 * s, 6, 18).rotateX(Math.PI / 2), clay, x, y(x, z) + 0.26 * s, z))
+    g.add(mesh(new THREE.CylinderGeometry(0.17 * s, 0.12 * s, 0.27 * s, 14), clay, x, y(x, z) + 0.13 * s, z), mesh(new THREE.TorusGeometry(0.17 * s, 0.025 * s, 5, 14).rotateX(Math.PI / 2), clay, x, y(x, z) + 0.26 * s, z))
     for (let i = 0; i < 26; i++) {
       const a = r() * 6.28, u = r(), n = new THREE.Vector3(Math.cos(a) * u, 1.1 - u, Math.sin(a) * u).normalize()
       const p = new THREE.Vector3(x, y(x, z) + 0.32 * s, z).addScaledVector(n, 0.2 * s)
@@ -114,7 +114,7 @@ export function makeYard(lampGlass: THREE.Material) {
   pot(3.35, 2.75, 1.05, '#b9aecf')
   const barrel = new THREE.Group()
   barrel.add(mesh(dropEmpty(new THREE.LatheGeometry([[0, 0], [0.27, 0], [0.34, 0.42], [0.27, 0.86], [0.24, 0.86], [0.22, 0.78], [0, 0.78]].map(([a, b]) => new THREE.Vector2(a, b)), 18)), wood))
-  for (const [ry, rr] of [[0.14, 0.3], [0.42, 0.345], [0.72, 0.305]]) barrel.add(mesh(new THREE.TorusGeometry(rr, 0.018, 6, 22).rotateX(Math.PI / 2), iron, 0, ry, 0))
+  for (const [ry, rr] of [[0.14, 0.3], [0.42, 0.345], [0.72, 0.305]]) barrel.add(mesh(new THREE.TorusGeometry(rr, 0.018, 4, 18).rotateX(Math.PI / 2), iron, 0, ry, 0))
   barrel.position.set(-3.62, 0, 2.85)
   g.add(barrel)
   solid(-3.62, 2.85, 0.35)
@@ -143,12 +143,12 @@ export function makeYard(lampGlass: THREE.Material) {
     g.add(c)
   })
 
-  const bulb = new THREE.SphereGeometry(0.05, 8, 6), cord = lambert({ color: '#5b4a3e' })
+  const bulb = new THREE.SphereGeometry(0.05, 6, 4), cord = lambert({ color: '#5b4a3e' })
   const string = (a: THREE.Vector3, b: THREE.Vector3, drop: number) => {
     const mid = a.clone().lerp(b, 0.5)
     mid.y -= drop * 2
     const c = new THREE.QuadraticBezierCurve3(a, mid, b)
-    g.add(mesh(new THREE.TubeGeometry(c, 20, 0.01, 4), cord))
+    g.add(mesh(new THREE.TubeGeometry(c, 14, 0.01, 3), cord))
     for (let i = 1; i < 11; i++) {
       const p = c.getPoint(i / 11)
       const b = mesh(bulb, lampGlass, p.x, p.y - 0.06, p.z)
@@ -178,13 +178,13 @@ export function makeYard(lampGlass: THREE.Material) {
   const cap = lambert({ color: '#bf7560' }), stem = lambert({ color: '#fff0dc' })
   for (const [mx, mz] of [[-6.9, 7], [6.9, 0.4], [-3.7, 1.4], [6.7, 6.8]]) for (let i = 0; i < 5; i++) {
     const x = mx + (r() - 0.5) * 0.5, z = mz + (r() - 0.5) * 0.5, s = 0.6 + r() * 0.8, gy = y(x, z)
-    g.add(mesh(new THREE.CylinderGeometry(0.025 * s, 0.035 * s, 0.13 * s, 7), stem, x, gy + 0.06 * s, z), mesh(new THREE.SphereGeometry(0.085 * s, 12, 6, 0, 6.3, 0, 1.6), cap, x, gy + 0.11 * s, z))
+    g.add(mesh(new THREE.CylinderGeometry(0.025 * s, 0.035 * s, 0.13 * s, 7), stem, x, gy + 0.06 * s, z), mesh(new THREE.SphereGeometry(0.085 * s, 9, 4, 0, 6.3, 0, 1.6), cap, x, gy + 0.11 * s, z))
   }
   planks.add([6.6, y(6.6, 6.3) + 0.95, 6.3], [0, 0, 0.03], [0.09, 2, 0.09], '#b0916c')
   g.add(mesh(box(0.3, 0.34, 0.3, 0.03, 1), lambert({ color: '#9fb4b8' }), 6.6, y(6.6, 6.3) + 2.05, 6.3), mesh(new THREE.ConeGeometry(0.32, 0.26, 4).rotateY(Math.PI / 4), lambert({ color: '#b07d66' }), 6.6, y(6.6, 6.3) + 2.34, 6.3), mesh(new THREE.CircleGeometry(0.06, 14), dark, 6.6, y(6.6, 6.3) + 2.06, 6.455))
   solid(6.6, 6.3, 0.15)
 
-  g.add(planks.build(BLOCK), stones.build(new THREE.IcosahedronGeometry(0.5, 1)), leaves.build(), roses.build(false), logs.build(new THREE.CylinderGeometry(0.13, 0.13, 0.75, 6, 1, true).rotateZ(Math.PI / 2)), ends.build(false))
+  g.add(planks.build(BLOCK), stones.build(), leaves.build(), roses.build(false), logs.build(new THREE.CylinderGeometry(0.13, 0.13, 0.75, 6, 1, true).rotateZ(Math.PI / 2)), ends.build(false))
   g.position.set(COTTAGE.x, 0, COTTAGE.z)
   g.rotation.y = COTTAGE.turn
   return { group: g, solids, rails, can, update: (wake: number, night: number) => { gateLight.intensity = wake * night * 11 } }

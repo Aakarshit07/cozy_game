@@ -4,7 +4,8 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const [, , out, which = 'second', time = '0.42'] = process.argv
 const ROUND = ['front', 'left', 'right', 'back']
 const HOUSES = {
-  varied: { from: '/tools/varied-house.ts', name: 'variedHouse', views: ROUND },
+  design: { from: '/src/world/house/design.ts', name: 'designHouse', views: ROUND },
+  varied: { from: '/tools/stress-house.ts', name: 'stressHouse', views: ROUND },
   second: { from: '/tools/second-house.ts', name: 'SECOND_HOUSE', views: ['front', 'left', 'right', 'back', 'door', 'far'] },
   whole: { from: '/src/world/house/recipe.ts', name: 'COTTAGE_RECIPE', states: {}, views: ['front', 'roof', 'window'] },
   torn: { from: '/src/world/house/recipe.ts', name: 'COTTAGE_RECIPE', views: ['front', 'left', 'right', 'back', 'roof', 'eaves', 'foot'] },
@@ -32,7 +33,7 @@ const cost = await p.evaluate(async ({ from, name, states, seed }) => {
   for (let i = 0; i < 40; i++) g.step(1 / 30, 100 + i / 30)
   for (const o of g.scene.children) if (o.position.x === COTTAGE.x && o.position.z === COTTAGE.z) o.visible = false
   g.player.group.visible = false
-  const recipe = name === 'variedHouse' ? recipes[name](seed) : recipes[name]
+  const recipe = seed ? recipes[name](seed) : recipes[name]
   const house = makeHouse(states ? { ...recipe, states } : recipe, g.scenery.swap)
   house.group.position.set(COTTAGE.x, 0, COTTAGE.z)
   house.group.rotation.y = COTTAGE.turn

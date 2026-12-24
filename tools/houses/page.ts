@@ -8,8 +8,7 @@ import { Sky } from '../../src/world/sky'
 import { makeLook } from '../../src/game/look'
 import { makeHouse } from '../../src/world/house/house'
 import { COTTAGE_RECIPE, type HouseRecipe } from '../../src/world/house/recipe'
-import { SECOND_HOUSE } from '../second-house'
-import { variedHouse } from '../varied-house'
+import { designHouse } from '../../src/world/house/design'
 
 const LIGHTS = { Day: 0.42, Sunset: 0.7, Night: 0.02 }
 const DAMAGED: Record<string, string> = { roof: 'torn', window: 'broken' }
@@ -93,7 +92,7 @@ function repairs() {
     })
   }
 }
-choices('which', { 'Our cottage': () => show(COTTAGE_RECIPE), 'Bigger house': () => show(SECOND_HOUSE), 'New random house': () => show(variedHouse(seed++)) })
+choices('which', { 'Our cottage': () => show(COTTAGE_RECIPE), 'New house': () => show(designHouse(seed++)) })
 choices('light', Object.fromEntries(Object.entries(LIGHTS).map(([name, t]) => [name, () => { time = t }])))
 repairs()
 

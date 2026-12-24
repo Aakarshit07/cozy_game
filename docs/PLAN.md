@@ -2,23 +2,28 @@
 
 One thing now, two things next, everything else waits. Finished work moves to [LOG.md](LOG.md).
 
-**Status:** version 5.7 is released. The owner asked for work to continue without questions: anything that needs a review waits, and the next approved step starts. Every step after this one needs an answer from the owner first, so building has stopped.
+**Status:** version 5.8 is released. The owner approved the repairs and the room inside.
 
 **Waiting for the owner**
 - Test high detail on the Windows laptop. Version 5.5 gave 33 to 42 frames a second there, and 26 to 34 ms a picture
 - Check the drafts of [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) and [CLAUDE.md](../CLAUDE.md)
-- Check how the sister and the brother look, and say what she wears below the chest
+- Check the new faces and hair, and say what she wears below the chest
 - Decide when her expression changes. The cross face is built, but nothing shows it yet
 - Decide whether the one who is not chosen also lives in the valley
-- Say what is repaired, what it costs and what is inside the cottage
 - Decide whether to fix the half minute of worse picture on screens held at 30 frames a second
 
 Guides worth reading when a task needs them, never installed: [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) and [claude-code-game-studios](https://github.com/donchitos/claude-code-game-studios).
 
 ## Now
 
-### Cottage inside and repairs
-Not started: waiting for the owner to say what is repaired, what it costs and what is inside. The building kit is ready for it: a part of the house can change from damaged to whole while the game runs. The cottage is still one solid block, so walking in needs walls with real openings, and a player and camera that know about them.
+### Repairs and cottage inside
+Agreed with the owner:
+- **Repairs cost logs:** shutter 2, garden fence or bench 4, roof 6.
+- **Logs come from storm-fallen trees near the cottage**, which are cut up. About 12 logs in all, a few minutes of chopping.
+- **After each repair** a simple meal from the garden can be shared.
+- **Inside:** one warm room with a fireplace, a bed, a table and a small kitchen corner. Shelves, rugs and photos come later as rewards.
+
+Order: fallen trees and repairs first, then walls with real openings, then the room.
 
 ## Next
 

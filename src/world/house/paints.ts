@@ -7,6 +7,7 @@ import type { Colours } from './recipe'
 import type { Heaps, Paints } from './site'
 
 const SWAY = (reach: number) => `transformed.z += sin(uTime*1.4+instanceMatrix[3].x*3.+instanceMatrix[3].y*2.)*${reach};`
+const BRUSHED = 'diffuseColor.rgb *= .86+.34*pn(vec3(vWp.x*2.,vWp.y*.7,vWp.z*2.)+9.);'
 const FLAKING = `
     float worn = pn(vWp*vec3(1.35,1.7,1.35)+3.)*.62+pn(vWp*5.2)*.28+pn(vWp*17.)*.1 - smoothstep(1.6,.4,vWp.y)*-.07;
     float flake = smoothstep(.665,.685,worn);
@@ -14,9 +15,9 @@ const FLAKING = `
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*1.35+.03, smoothstep(.63,.665,worn)*(1.-flake));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55,.42,.27)*(.75+.5*pn(vWp*vec3(4.,9.,4.))), flake);`
 
-function plasterPaint(color: string) {
+function plasterPaint(color: string, weathered: boolean) {
   const m = new THREE.MeshLambertMaterial({ color })
-  m.userData.paint = FLAKING
+  m.userData.paint = weathered ? FLAKING : BRUSHED
   return misty(m)
 }
 function underEaves(p: THREE.MeshLambertMaterialParameters) {
@@ -42,8 +43,8 @@ function leadLattice() {
   return m
 }
 
-export const makePaints = (c: Colours) => ({
-  plaster: plasterPaint(c.plaster), beam: lambert({ color: c.beam }), wood: lambert({ color: c.wood }), door: lambert({ color: c.door }),
+export const makePaints = (c: Colours, weathered: boolean) => ({
+  plaster: plasterPaint(c.plaster, weathered), beam: lambert({ color: c.beam }), wood: lambert({ color: c.wood }), door: lambert({ color: c.door }),
   iron: lambert({ color: '#4a4a4c' }), brass: lambert({ color: '#e5b956' }), groove: lambert({ color: '#6f4e33' }), clay: lambert({ color: '#c0714e' }),
   step: lambert({ color: '#b3a995' }), mat: lambert({ color: '#a9695a' }), boards: underEaves({ color: '#3b2c25' }),
   pane: glass('#46546e', '#ffab48'), lampGlass: glass('#f5dfae', '#ffb14e'), lead: leadLattice(),
