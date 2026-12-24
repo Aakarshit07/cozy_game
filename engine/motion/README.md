@@ -61,3 +61,19 @@ A person who turns quickly lifts the feet and steps round. `Walker` does the sam
 | `short`, `reach` | How far ahead a turning step lands, and how far it may stray, as a share of leg length |
 | `calm`, `sharp` | Turning speeds, in radians a second, where the change begins and is complete |
 | `low` | How much of the usual lift a step gets when it does not start behind the body |
+
+## The look of a walk and a run
+
+`WALK` and `RUN` in `gait.ts` hold the look as numbers, and speed blends one into the other. Lengths are shares of the leg.
+
+| Setting | Meaning |
+|---|---|
+| `reach`, `back` | How far the body travels over a planted foot, and how far that is moved behind the hips |
+| `swing`, `lift`, `peak`, `tuck` | How the foot in the air travels: how strongly it hurries forward, its height, when it is highest (lower is earlier), and how far its toes point down |
+| `track` | How far apart the feet land, as a share of the width of the hips |
+| `sink`, `bounce`, `low` | How far the hips sit down, how much they rise and fall, and when in the step they are lowest |
+| `sway`, `roll`, `twist` | Side to side, tipping and turning. A negative `twist` moves each shoulder with its own arm |
+| `lean`, `loaded` | Leaning ahead, and the extra when carrying |
+| `arm`, `armBack`, `elbow`, `curl`, `late` | How far the arms swing, how far back they sit, how bent they are, the extra bend in front, and how late it comes |
+
+A person takes steps of about twice the leg length when running, four to four and a half a second. Longer steps on short legs look like lunging: lower the speed instead.

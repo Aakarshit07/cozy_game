@@ -1,5 +1,5 @@
 import { clamp, ease, lerp, smooth, wrap } from './ease.ts'
-import { bodyMotion, groundPitch, stance, stride, swingPath } from './gait.ts'
+import { bodyMotion, groundPitch, stance, stride, styled, swingPath } from './gait.ts'
 import type { Leg } from './leg.ts'
 
 export type Foot = {
@@ -116,7 +116,7 @@ export class Walker {
         if (this.moving) {
           const time = t.quick ? left * 0.18 : (left * (1 - t.from) * st.length) / Math.max(this.speed, 0.1)
           const yaw = b.yaw + clamp(this.turning * time * 0.5, -0.6, 0.6), n = Math.sin(yaw), c = Math.cos(yaw)
-          const way = went > 1e-6 ? this.speed / went : 0, ahead = ((st.length * st.ground) / 2 + stance(this.leg, st.run)) * (t.quick ? this.steps.short : lerp(1, this.steps.short, this.bend)), w = this.width * lerp(0.75, 0.42, st.run) * (i ? 1 : -1)
+          const way = went > 1e-6 ? this.speed / went : 0, ahead = ((st.length * st.ground) / 2 + stance(this.leg, st.run)) * (t.quick ? this.steps.short : lerp(1, this.steps.short, this.bend)), w = this.width * styled('track', st.run) * (i ? 1 : -1)
           to = { x: b.x + dx * way * time + n * ahead + c * w, z: b.z + dz * way * time + c * ahead - n * w, yaw: yaw + (i ? 0.07 : -0.07) }
         }
         if (f.s >= 1) {
@@ -126,7 +126,7 @@ export class Walker {
           this.landed.push(i)
         } else {
           const p = swingPath(f.s, this.moving ? st.run : 0, this.leg)
-          const a = this.moving && !t.quick ? lerp(f.s, p.ahead, lerp(st.ground, 1, 0.2)) : p.ahead
+          const a = this.moving && !t.quick ? lerp(f.s, p.ahead, lerp(st.ground, 1, styled('swing', st.run))) : p.ahead
           f.x = lerp(t.x, to.x, a)
           f.z = lerp(t.z, to.z, a)
           f.yaw = t.yaw + wrap(to.yaw - t.yaw) * smooth(0, 0.85, f.s)

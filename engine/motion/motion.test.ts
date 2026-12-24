@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Actions, Spring, Walker, ease, gait, solveLeg, stride, travel } from './index.ts'
+import { Actions, Spring, Walker, bodyMotion, ease, gait, solveLeg, stride, travel } from './index.ts'
 import type { Clip, Leg, V3 } from './index.ts'
 
 const leg: Leg = { thigh: 0.28, shin: 0.338, heel: 0.09, toe: 0.135 }, RATES = [20, 30, 60, 144]
@@ -111,6 +111,42 @@ test('legs never cross, however fast the direction flips', () => {
       was = w.feet.map((f) => ({ ...f }))
     }
   }
+})
+test('a run has short quick steps, high hips, a bounce, and feet that hold', () => {
+  const l: Leg = { ...leg, ankle: 0.098 }, L = l.thigh + l.shin, hips: number[] = [], thighs: number[] = []
+  for (const rate of RATES) {
+    const w = new Walker(l, 0.085, () => 0), dt = 1 / rate
+    let z = 0, steps = 0, air = 0, ticks = 0, worst = 0
+    w.place({ x: 0, z, yaw: 0 })
+    for (let t = 0; t < 5; t += dt) {
+      z += 5.2 * dt
+      w.update(dt, { x: 0, z, yaw: 0 })
+      if (t < 2) continue
+      const hip = L * 0.99 + w.body().pelvis.bob
+      ticks++
+      steps += w.landed.length
+      if (w.feet.every((f) => !f.planted)) air++
+      hips.push(hip / L)
+      for (const f of w.feet) {
+        const r = solveLeg({ at: [0, f.y + f.lift - hip, f.z - z], along: [0, 0, 1], pitch: f.pitch }, l)
+        thighs.push(-2 * Math.atan2(r.hip[0], r.hip[3]))
+        if (f.planted) worst = Math.max(worst, r.miss)
+      }
+    }
+    near(steps / 3, 4.25, 0.4, `steps a second at ${rate}`)
+    near((5.2 * 3) / steps / L, 1.98, 0.2, `step length at ${rate}`)
+    near(air / ticks, 0.55, 0.1, `time in the air at ${rate}`)
+    assert.ok(worst < 0.006, `a planted foot is pulled ${worst} at ${rate}`)
+  }
+  assert.ok(Math.min(...hips) > 0.89, `hips sink to ${Math.min(...hips)}`)
+  near(Math.max(...hips) - Math.min(...hips), 0.1, 0.02, 'bounce')
+  assert.ok(Math.max(...thighs) < 1.05, `thigh rises to ${Math.max(...thighs)}`)
+})
+test('running arms swing against the legs, and the back stays upright', () => {
+  for (let p = 0; p < 1; p += 0.05) assert.ok(bodyMotion(p, 5.2, leg).pelvis.lean < 0.15)
+  const [left, right] = bodyMotion(0.05, 5.2, leg).arms
+  assert.ok(left.swing > 0.6 && right.swing < -0.2, 'the arm on the side of the front foot is behind')
+  assert.ok(bodyMotion(0.05, 5.2, leg).pelvis.twist < 0, 'the shoulder follows its arm')
 })
 test('turning on the spot steps round; a teleport does not stride', () => {
   const w = new Walker(leg, 0.085, () => 0)

@@ -35,7 +35,7 @@ export class Animator {
   private headY: number
   private lean = new Spring(8, 0.8); private tilt = new Spring(9, 0.75); private flow = new Spring(5, 0.55); private tail = new Spring(7, 0.35)
   private nod = new Spring(6); private look = new Spring(6); private load = new Spring(6); private whole = new Spring(14, 1, 1)
-  private lead = new Spring(15); private peek = new Spring(20)
+  private hang = new Spring(13, 0.5); private lead = new Spring(15); private peek = new Spring(20)
   private speed = 0
   private sink = 0
   private yaw = 0
@@ -124,7 +124,7 @@ export class Animator {
     })
 
     g.arms.forEach((a, i) => {
-      const side = i ? 'R' : 'L', out = on(`arm${side}z`, 0.12 + st.run * 0.06 + breath * 0.012 * rest)
+      const side = i ? 'R' : 'L', out = on(`arm${side}z`, 0.12 + st.run * 0.18 + breath * 0.012 * rest)
       rig.arms[i].rotation.set(on(`arm${side}x`, a.swing - lean * 0.5 - push * 0.004), (i ? -1 : 1) * on(`arm${side}y`, st.run * 0.3), (i ? 1 : -1) * out)
       rig.arms[i].position.y = this.arms[i] + breath * 0.004 * rest
       rig.elbows[i].rotation.x = -on(`elbow${side}`, a.elbow)
@@ -143,7 +143,7 @@ export class Animator {
     rig.head.rotation.set(on('headX', this.nod.update(nod, dt) - body.rotation.x * 0.65), on('headY', this.look.update(look, dt) + peek - g.pelvis.twist * 0.8), on('headZ', -body.rotation.z * 0.6))
     for (const e of rig.eyes) e.scale.y = time % 3.7 < 0.12 ? 0.1 : 1
     rig.settle(dt)
-    rig.flow.value = clamp(this.flow.update(clamp(walker.pace / 2.5) * lerp(0.55, 1, st.run) * (rig.carried.visible ? 0.35 : 1), dt), 0, 1.2)
+    rig.flow.value = clamp(this.flow.update(clamp(walker.pace / 2.5) * lerp(0.55, 1, st.run) * (rig.carried.visible ? 0.35 : 1), dt) + (this.hang.update(g.pelvis.bob, dt) - g.pelvis.bob) * st.run * 3, 0, 1.2)
     rig.scarf.rotation.x = 0.44 + rig.flow.value * 0.3 + Math.sin(time * 5) * 0.1 * (0.3 + st.walk * 0.7) + Math.max(0, body.rotation.x) * 0.25
     rig.scarf.rotation.z = this.tail.update(clamp(turning * 0.12, -0.7, 0.7) + g.pelvis.sway * 4, dt)
     return walker.moving && walker.landed.length > 0

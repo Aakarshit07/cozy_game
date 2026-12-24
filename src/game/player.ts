@@ -10,7 +10,7 @@ import { MOVES } from './moves'
 import type { MoveName } from './moves'
 
 const PIVOT = { ease: 11, most: 12, slow: 0.6 }
-const WALK = 2.4, RUN = 6
+const WALK = 2.4, RUN = 5.2
 
 export class Player {
   group = new THREE.Group()
