@@ -8,7 +8,7 @@ const TILE = { wide: 0.2586, tall: 0.2513, stagger: 0.22, lift: 0.13, lean: 0.1,
 const CAP = { apart: 0.395, size: [0.43, 0.17, 0.36], up: 0.18 } as const
 const SAG = 0.11
 const RAGGED = 0.181
-const RAGGED_POINTS = 30
+const RAGGED_POINTS = 30, SPLINTER = 0.22
 const RAFTER = { thick: 0.11, lift: 0.06, under: 0.1 }
 const BOARD = { thick: 0.05, narrower: 0.4, from: -0.03, short: 0.12, lift: 0.017, down: 0.02 }
 const EDGE = { wide: 0.1, tall: 0.24, longer: 0.1, inside: 0.03, out: 0.08, down: 0.07 }
@@ -73,7 +73,13 @@ function underTiles({ house, group, paints }: Site, s: number, tear?: Tear) {
   board.rotation.x = s * roof.slope
   group.add(board)
 }
-export function tearEdge(r: Random, tear: Tear, grow = 0) {
+export function tearSpan(tear: Tear, from: number, to: number, down: number, r: Random): [number, number][] {
+  const reach = 1 - ((down - tear.down) / tear.tall) ** 2
+  if (reach <= 0) return [[from, to]]
+  const half = tear.wide * Math.sqrt(reach), left = tear.at - half + (r() - 0.3) * SPLINTER, right = tear.at + half - (r() - 0.3) * SPLINTER
+  return ([[from, Math.min(to, left)], [Math.max(from, right), to]] as [number, number][]).filter(([a, b]) => b - a > 0.05)
+}
+function tearEdge(r: Random, tear: Tear, grow = 0) {
   return Array.from({ length: RAGGED_POINTS }, (_, i) => {
     const a = (i / RAGGED_POINTS) * Math.PI * 2, far = 1 + grow - (i % 2 ? r() * 0.09 : 0)
     return new THREE.Vector2(tear.at + Math.cos(a) * tear.wide * far, tear.down + Math.sin(a) * tear.tall * far)

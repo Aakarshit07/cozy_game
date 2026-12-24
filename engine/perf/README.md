@@ -62,7 +62,7 @@ renderer.setAnimationLoop((now) => {
 - **mergeMoving** keeps every piece where your code moves it. Scale a piece to nothing to hide it. Give `bounds` to cull.
 - **cacheShadows** handles one directional or spot light. Whatever is not named in `still()` counts as moving, which is
   always right and costs more. Move the light in small steps, not a little every frame. Call `refresh()` after changing
-  a still thing. To replace part of one, `forget()` the old piece and pass the new one to `still()`. It takes over `renderer.shadowMap.render`, so check it when three.js is upgraded.
+  a still thing. To replace part of one, `forget()` the old piece and pass the new one to `still()`. Things given to `unseen()` are hidden from the picture but keep their shadows. It takes over `renderer.shadowMap.render`, so check it when three.js is upgraded.
 - **Governor** levels go from best (0) to fastest. It ignores single hiccups, tries a better level after a calm spell,
   waits longer each time that fails, and returns to the best level if none of the lower ones helped.
   `choose(level)` is for a menu. Give it the time between drawn frames, never between skipped ones.

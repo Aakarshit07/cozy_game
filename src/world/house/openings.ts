@@ -29,8 +29,8 @@ function arch(w: number, h: number, depth: number) {
   return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, curveSegments: 18 })
 }
 
-export function doorFrame() {
-  const r = DOOR_FRAME.wide / 2, high = DOOR_FRAME.tall - r, inner = DOORWAY.wide / 2, spring = DOORWAY.y + DOORWAY.tall - inner - DOOR_FRAME.y, s = new THREE.Shape()
+export function doorFrame(deep = DOOR_FRAME.deep, tighter = 0) {
+  const r = DOOR_FRAME.wide / 2, high = DOOR_FRAME.tall - r, inner = DOORWAY.wide / 2 - tighter, spring = DOORWAY.y + DOORWAY.tall - DOORWAY.wide / 2 - DOOR_FRAME.y, s = new THREE.Shape()
   s.moveTo(-r, 0)
   s.lineTo(-inner, 0)
   s.lineTo(-inner, spring)
@@ -40,7 +40,7 @@ export function doorFrame() {
   s.lineTo(r, high)
   s.absarc(0, high, r, 0, Math.PI, false)
   s.closePath()
-  return new THREE.ExtrudeGeometry(s, { depth: DOOR_FRAME.deep, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1, curveSegments: 9 }).translate(0, DOOR_FRAME.y, 0)
+  return new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1, curveSegments: 9 }).translate(0, DOOR_FRAME.y, 0)
 }
 
 export function door(site: Site, part: Part) {

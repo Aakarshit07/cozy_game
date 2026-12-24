@@ -26,6 +26,7 @@ import { makeFarm } from './game/farm'
 import { POCKET, chosen, makeChoosing } from './game/choosing'
 import { save } from './game/save'
 import { makeSpeed } from './game/speed'
+import { makeIndoors } from './game/indoors'
 
 const DAY_SECONDS = 20 * 60
 const WOOD_NEEDED = 4
@@ -104,6 +105,10 @@ function setGoal(text: string) {
   goal.classList.toggle('on', !!text)
 }
 let bannerOff = 0
+const indoors = makeIndoors({
+  scene, scenery, cottage, player, sky, light: farHearth.light, hidden: [dust.points], veil: $('veil'),
+  turn: (to, far) => { yaw = to; pitch = 0.3; dist = zoomTo = far },
+})
 function faceTowards(p: { x: number; z: number }) { yaw = Math.atan2(player.pos.x - p.x, player.pos.z - p.z) }
 function say(title: string, line: string, ms = 5500) {
   banner.querySelector('h2')!.textContent = title
@@ -122,6 +127,8 @@ function currentGoal() {
 type Action = { label: string; run: () => void; plot?: number }
 function nearestAction(): Action | null {
   if (stage !== 'play' || dressing.open || player.busy) return null
+  const door = indoors.action(cat)
+  if (door || indoors.inside || indoors.passing) return door
   for (const c of chops) if (!c.down && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 2) {
     return { label: 'Chop', run: () => player.act('chop', c, () => hit(c)) }
   }
@@ -242,6 +249,7 @@ const flyMat = new THREE.PointsMaterial({ color: '#e9ff8a', map: GLOW, size: 0.4
 const flyPoints = new THREE.Points(flyGeo, flyMat)
 flyPoints.frustumCulled = false
 scene.add(flyPoints)
+indoors.hide(flyPoints)
 
 const wing = new THREE.CircleGeometry(0.1, 10).scale(1, 0.75, 1).translate(0.09, 0, 0).rotateX(-Math.PI / 2)
 const swarm = new THREE.Group()
@@ -306,6 +314,7 @@ function inCottage(x: number, y: number, z: number, eaves = true) {
   return eaves && lx < HOME.width / 2 + 0.9 && lz < HOME.depth / 2 + 0.7 && y < roof && y > roof - 0.75
 }
 function clearView(from: THREE.Vector3, out: THREE.Vector3, far: number) {
+  if (indoors.inside) return far
   for (let s = 0.2; s <= far; s += 0.2) {
     if (inCottage(from.x + out.x * s, from.y + out.y * s, from.z + out.z * s, s > 2)) return Math.max(0.6, s - 0.4)
   }
@@ -334,6 +343,9 @@ function moveCamera(dt: number, time: number, snap = false) {
   } else if (dressing.open) {
     dressing.frame(dt, camera, eye, aim, { spin: input.lookX * 1.4, move: input.move().x, yaw, sun: sky.sun, clearView, solids, fences: yard.rails })
     ease = calm ? 1 : 1 - Math.exp(-dt * 4)
+  } else if (indoors.inside) {
+    yaw -= input.lookX
+    indoors.frame(camera, eye, aim, yaw, input)
   } else {
     yaw -= input.lookX
     pitch = THREE.MathUtils.clamp(pitch + input.lookY, -0.12, 1.15)
@@ -352,10 +364,10 @@ function moveCamera(dt: number, time: number, snap = false) {
     eye.y = Math.max(eye.y, ground(eye.x, eye.z) + 0.35)
   }
   input.lookX = input.lookY = input.zoom = 0
-  if (snap) ease = 1
+  if (indoors.switched() || snap) ease = 1
   camera.position.lerp(eye, ease)
   look.lerp(aim, ease)
-  if (stage === 'play') {
+  if (stage === 'play' && !indoors.inside) {
     const out = tmp.copy(camera.position).sub(aim), far = out.length()
     camera.position.copy(aim).addScaledVector(out.divideScalar(far), clearView(aim, out, far))
     camera.position.y = Math.max(camera.position.y, ground(camera.position.x, camera.position.z) + 0.3)
@@ -375,9 +387,9 @@ const governor = createGovernor({ levels: LEVELS.length })
 const lookAt = makeLook(renderer, scene, camera), { focus } = lookAt
 const without = { mirror: false, shadows: false }
 const draw = () => {
-  if (!without.mirror) pond.reflect(renderer, scene, camera)
+  if (!without.mirror && !indoors.inside) pond.reflect(renderer, scene, camera)
   if (!without.shadows) scenery.shadows.frame()
-  lookAt.draw()
+  indoors.draw(camera.position, lookAt.draw)
 }
 function setDetail() {
   const l = LEVELS[governor.level], low = governor.level >= LOW, shadow = sky.sun.shadow
@@ -461,12 +473,14 @@ function step(dt: number, time: number) {
     dir.set(next.x - player.pos.x, 0, next.z - player.pos.z).normalize()
     going = left > 0.6 ? Math.min(1, left) : 0
   }
+  going = indoors.lead(dt, dir) ?? going
   const strides = Math.max(1, Math.ceil(dt / 0.02 - 0.01))
   let footfall = false
   for (let i = 0; i < strides; i++) {
     slideRails()
-    footfall = player.update(dt / strides, time, dir, going, input.run && stage === 'play', obstacles) || footfall
+    footfall = player.update(dt / strides, time, dir, going, input.run && stage === 'play' && !indoors.passing, indoors.inside || indoors.passing ? [] : obstacles) || footfall
   }
+  indoors.walked()
   if (footfall) sound.footstep(pathDistance(player.pos.x, player.pos.z) < 1.3)
   if (player.atEdge && m.amount > 0.3 && time > edgeTold) {
     say('', lit ? 'The mist is still too thick beyond here.' : 'The mist is too thick to go on.', 2600)
@@ -531,10 +545,11 @@ function step(dt: number, time: number) {
   sparks.update(dt)
   dust.update(dt)
   moveCamera(dt, time)
-  mist.uSee.value = stage === 'play' ? camera.position.distanceTo(player.pos) : 0
+  mist.uSee.value = stage === 'play' && !indoors.inside ? camera.position.distanceTo(player.pos) : 0
   grass.update(camera, player.pos)
   focus.value = camera.position.distanceTo(stage === 'waking' ? hearth.group.position : stage === 'choose' ? tmp.set(POCKET.x, 1, POCKET.z) : player.pos)
   sky.update(clock, wake, stage === 'waking' ? tmp.set(HEARTH.x - 4, 0, HEARTH.z + 14) : stage === 'title' ? tmp.set(0, 0, 0) : player.pos, camera.position)
+  indoors.update(dt, time, wake, camera.position)
   const fireNear = lit ? Math.max(0, 1 - Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) / 18) : 0
   pond.update(dt, time, player, wake, sky)
   sound.update(time, wake, fireNear, sky.night, pond.nearness(player.pos))
@@ -593,7 +608,7 @@ moveCamera(0, 0, true)
 await scenery.prepare(camera, lookAt.target)
 let last = performance.now(), time = 0
 const pacer = createPacer(60)
-if (import.meta.env.DEV) Object.assign(window, { game: { cottage, dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { cottage, indoors, dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   if (speed.testing) { last = now; return }
   if (!pacer.due(now / 1000)) return

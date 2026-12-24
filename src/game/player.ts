@@ -1,6 +1,5 @@
 import * as THREE from 'three'
-import { COTTAGE, PLAY, ground, stayAshore } from '../world/terrain'
-import { COTTAGE_RECIPE } from '../world/house/recipe'
+import { PLAY, ground, stayAshore } from '../world/terrain'
 import type { Circle } from '../world/plants'
 import { makeRig } from './rig'
 import { ease, travel, smooth, wrap } from '../../engine/motion/index.ts'
@@ -17,6 +16,7 @@ export class Player {
   pos = this.group.position
   speed = 0
   atEdge = false
+  keep: (at: THREE.Vector3) => void = () => {}
   readonly rig = makeRig()
   private animator: Animator
   private heading = 2.6
@@ -86,7 +86,7 @@ export class Player {
     this.pos.z = nz
     for (const c of solids) this.pushOut(c.x, c.z, c.r + 0.3, c.slip)
     stayAshore(this.pos)
-    this.cottage()
+    this.keep(this.pos)
     const ex = this.pos.x - PLAY.x, ez = this.pos.z - PLAY.z, e = Math.hypot(ex, ez)
     this.atEdge = e > PLAY.r - 0.5
     if (e > PLAY.r) {
@@ -111,16 +111,5 @@ export class Player {
         this.pos.z -= (dx / d) * (r - d) * side
       }
     }
-  }
-  private cottage() {
-    const c = Math.cos(COTTAGE.turn), s = Math.sin(COTTAGE.turn)
-    const dx = this.pos.x - COTTAGE.x, dz = this.pos.z - COTTAGE.z
-    let lx = dx * c - dz * s, lz = dx * s + dz * c
-    const { width, depth } = COTTAGE_RECIPE.size, hx = width / 2 + 0.45, hz = depth / 2 + 0.5
-    if (Math.abs(lx) > hx || Math.abs(lz) > hz) return
-    if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx) * hx
-    else lz = Math.sign(lz) * hz
-    this.pos.x = COTTAGE.x + lx * c + lz * s
-    this.pos.z = COTTAGE.z - lx * s + lz * c
   }
 }
