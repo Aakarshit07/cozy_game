@@ -23,5 +23,6 @@
 | v5.9.2 | The brother's hair, new from scratch | `docs/screenshots/v5.9.2` |
 | v5.9.3 | Broken trees that look broken | `docs/screenshots/v5.9.3` |
 | v5.9.4 | Smooth zoom, sky view, level Hearth ground, less blur | `docs/screenshots/v5.9.4` |
+| v5.9.5 | Trees that break at the cut, a new cat, tidier room view | `docs/screenshots/v5.9.5` |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).

@@ -10,7 +10,7 @@ const DOOR_FRAME = { y: 0.05, wide: 1.28, tall: 2.06, deep: 0.05 }
 const WINDOW_FRAME = { wide: 1.14, tall: 1.08, deep: 0.14, soft: 0.02 }
 const FLOWER_BOX = { sprigs: 74, green: 42, yellow: '#f6d068' }
 
-function hang({ group }: Site, part: Part, y: number, out: number) {
+export function hang({ group }: Pick<Site, 'group'>, part: Part, y: number, out: number) {
   const on = new THREE.Group(), p = place(part, 0, out)
   on.position.set(p.x, y, p.z)
   on.rotation.y = part.turn
@@ -43,10 +43,12 @@ export function doorFrame(deep = DOOR_FRAME.deep, tighter = 0) {
   return new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1, curveSegments: 9 }).translate(0, DOOR_FRAME.y, 0)
 }
 
+export const doorstep = (paints: Site['paints']) => [mesh(box(STEP.wide, STEP.tall, STEP.deep, 0.08), paints.step, 0, STEP.y, STEP.out), mesh(box(1.0, 0.03, 0.42, 0.01), paints.mat, 0, 0.165, 0.52)]
+
 export function door(site: Site, part: Part) {
   const { paints } = site, on = hang(site, part, 0, 0)
   on.add(mesh(doorFrame(), paints.beam))
-  on.add(mesh(box(STEP.wide, STEP.tall, STEP.deep, 0.08), paints.step, 0, STEP.y, STEP.out), mesh(box(1.0, 0.03, 0.42, 0.01), paints.mat, 0, 0.165, 0.52))
+  on.add(...doorstep(paints))
   doorStones(site, part)
   doorIvy(site, part)
 }

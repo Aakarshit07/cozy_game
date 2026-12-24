@@ -3,6 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { Scatter } from '../../engine/perf/scatter.three.ts'
 import { AWAKE, misty, lambert, softLeaf } from './mist'
 import { sprigMaterial } from './leaves'
+import { torn } from './storm'
 import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, fromYard, height, inYard, isShore, noise, pathDistance, rng } from './terrain'
 
 export type Circle = { x: number; z: number; r: number; slip?: boolean }
@@ -246,24 +247,27 @@ const KINDS = [
 
 const FOREST = [lobes(61, 9, 1.95, 1, 4.8, 1.38), lobes(67, 9, 1.5, 1, 5.7, 1.26), lobes(71, 8, 1.95, 0.8, 3.7, 1.32)]
 
-function trunk(kind: (typeof KINDS)[number], seed: number, far = false) {
+const girth = (t: number, r0: number, r1: number) => (r0 + (r1 - r0) * Math.pow(t, 0.75)) * (r0 > 0.2 && t < 0.25 ? 1 + (2 - t * 8) * 0.22 : 1)
+function trunk(kind: (typeof KINDS)[number], seed: number, far = false, cut = 0) {
   const r = rng(seed), parts: THREE.BufferGeometry[] = []
-  const limb = (pts: [number, number, number][], r0: number, r1: number, sides: number) => {
+  const limb = (pts: [number, number, number][], r0: number, r1: number, sides: number, start = 0) => {
     const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), seg = far ? 4 : 8
-    const g = new THREE.TubeGeometry(c, seg, 1, sides), p = g.attributes.position, at = new THREE.Vector3()
+    const g = new THREE.TubeGeometry(c, seg, 1, sides), p = g.attributes.position, at = new THREE.Vector3(), to = new THREE.Vector3()
     for (let i = 0; i <= seg; i++) {
+      const t = start + (1 - start) * (i / seg)
       c.getPointAt(i / seg, at)
-      const w = (r0 + (r1 - r0) * Math.pow(i / seg, 0.75)) * (r0 > 0.2 && i / seg < 0.25 ? 1 + (2 - (i / seg) * 8) * 0.22 : 1)
+      c.getPointAt(t, to)
+      const w = girth(t, r0, r1)
       for (let j = 0; j <= sides; j++) {
         const k = i * (sides + 1) + j
-        p.setXYZ(k, at.x + (p.getX(k) - at.x) * w, at.y + (p.getY(k) - at.y) * w, at.z + (p.getZ(k) - at.z) * w)
+        p.setXYZ(k, to.x + (p.getX(k) - at.x) * w, to.y + (p.getY(k) - at.y) * w, to.z + (p.getZ(k) - at.z) * w)
       }
     }
     g.computeVertexNormals()
     parts.push(g)
   }
   const f = kind.fork, bend = (r() - 0.5) * 0.3
-  limb([[0, -0.15, 0], [bend * 0.4, f * 0.5, 0.04], [bend, f, 0], [bend * 0.6, f + 1.1, 0.05]], 0.23, 0.09, far ? 6 : 9)
+  limb([[0, -0.15, 0], [bend * 0.4, f * 0.5, 0.04], [bend, f, 0], [bend * 0.6, f + 1.1, 0.05]], 0.23, 0.09, far ? 6 : 9, cut)
   for (let i = 1; i < 6; i++) {
     const p = kind.puffs[i]
     limb([[bend * 0.8, f * (0.72 + r() * 0.3), 0], [p[0] * 0.45, (f + p[1]) / 2 - 0.05, p[2] * 0.45], [p[0] * 0.9, p[1], p[2] * 0.9]], 0.1, 0.025, far ? 3 : 6)
@@ -364,24 +368,86 @@ export function makeTrees() {
 }
 export type Trees = ReturnType<typeof makeTrees>
 
+const CUT = { at: 0.35, size: 0.8, push: 0.3, weight: 4.2, cushion: 1.32, spring: 34, damp: 5, rest: 0.5, bare: 0.55, logs: 0.3 }
 export function makeChoppable(x: number, z: number, seed: number) {
-  const group = new THREE.Group(), falling = new THREE.Group()
-  const geo = crown(seed, KINDS[1].puffs, 1000, 0.32), tint = '#d8d68a'
-  const top = new THREE.Mesh(geo.leaves[0], leafMat()), core = new THREE.Mesh(geo.core, billowMat())
+  const group = new THREE.Group(), falling = new THREE.Group(), tree = new THREE.Group(), stump = new THREE.Group(), kind = KINDS[1]
+  const geo = crown(seed, kind.puffs, 1000, 0.32), tint = '#d8d68a', bark = lambert({ color: '#ded5c4' }), wood = lambert({ color: '#dcae6c' }), ring = lambert({ color: '#b07f48' })
+  const top = new THREE.Mesh(geo.leaves[0], leafMat()), core = new THREE.Mesh(geo.core, billowMat()), leaves = new THREE.Group()
   for (const m of [top, core]) m.material.color.set(tint)
   top.renderOrder = 1
-  const stem = new THREE.Mesh(trunk(KINDS[1], seed), lambert({ color: '#ded5c4' }))
-  const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.4, 10).translate(0, 0.15, 0), lambert({ color: '#ded5c4' }))
-  stem.material.userData.seeThrough = true
-  for (const m of [top, core, stem, stump]) m.material.emissive.set('#d9c98e').multiplyScalar(0.62)
-  falling.add(top, core, stem)
-  stump.visible = false
-  falling.scale.setScalar(0.8)
-  group.add(falling, stump)
-  group.traverse((o) => { o.receiveShadow = true; o.castShadow = o !== top })
+  bark.userData.seeThrough = true
+  const whole = new THREE.Mesh(trunk(kind, seed), bark), rest = new THREE.Mesh(trunk(kind, seed, false, CUT.at), bark)
+  const bend = (rng(seed)() - 0.5) * 0.3, spine = new THREE.CatmullRomCurve3([[0, -0.15, 0], [bend * 0.4, kind.fork * 0.5, 0.04], [bend, kind.fork, 0], [bend * 0.6, kind.fork + 1.1, 0.05]].map((p) => new THREE.Vector3(...p)))
+  const heart = spine.getPointAt(CUT.at).multiplyScalar(CUT.size), wide = girth(CUT.at, 0.23, 0.09) * CUT.size, middle = geo.core.boundingSphere ?? (geo.core.computeBoundingSphere(), geo.core.boundingSphere!)
+  const dress = (on: THREE.Group, end: ReturnType<typeof torn>) => [[end.bark, bark], [end.wood, wood], ...end.rings.map((g, i) => [g, i % 2 ? ring : wood] as const)].forEach(([g, m]) => on.add(new THREE.Mesh(g as THREE.BufferGeometry, m as THREE.Material)))
+  dress(stump, torn(seed, wide * 1.02, heart.y + 0.12, 1.1, 0.45))
+  stump.position.set(heart.x, -0.12, heart.z)
+  const butt = new THREE.Group()
+  dress(butt, torn(seed + 9, wide * 1.01, 0.1, 0, 0.45))
+  butt.rotation.x = Math.PI
+  butt.position.copy(heart).add(new THREE.Vector3(0, 0.08, 0)).divideScalar(CUT.size)
+  butt.scale.setScalar(1 / CUT.size)
+  const bite = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), ring)
+  leaves.add(top, core)
+  tree.add(leaves, whole, rest, butt)
+  tree.scale.setScalar(CUT.size)
+  falling.add(tree)
+  rest.visible = butt.visible = stump.visible = bite.visible = false
+  group.add(falling, stump, bite)
+  group.traverse((o) => { o.receiveShadow = true; o.castShadow = o !== top && o !== bite })
   group.position.set(x, height(x, z), z)
-  return { group, falling, stump, x, z, hits: 0, down: false, fall: 0, shake: 0, away: 0,
-    pale(k: number) { for (const m of [top, core, stem, stump]) m.material.emissiveIntensity = k },
+  const lit = [top.material, core.material, bark, wood, ring]
+  for (const m of lit) m.emissive.set(m === wood ? '#c08a48' : m === ring ? '#8a5a2c' : '#d9c98e').multiplyScalar(0.62)
+  const axis = new THREE.Vector3(), hinge = new THREE.Vector3()
+  let angle = 0, speed = 0, landed = -1, end = 1.6, shake = 0
+  const c = {
+    group, x, z, hits: 0, down: false, gone: false, away: 0, wide,
+    struck(from: { x: number; z: number }) {
+      c.hits++
+      shake = 1
+      const a = Math.atan2(from.x - x, from.z - z), deep = Math.min(1, c.hits / 3)
+      bite.visible = true
+      const out = wide * 1.05 - wide * 0.6
+      bite.scale.set(wide * (0.6 + 0.3 * deep), 0.022 + 0.035 * deep, wide * 0.6)
+      bite.position.set(heart.x + Math.sin(a) * out, heart.y, heart.z + Math.cos(a) * out)
+      bite.rotation.y = a
+    },
+    fell(from: { x: number; z: number }) {
+      c.down = true
+      c.away = Math.atan2(x - from.x, z - from.z)
+      const dx = Math.sin(c.away), dz = Math.cos(c.away), far = 2.1
+      axis.set(dz, 0, -dx)
+      hinge.set(heart.x + dx * wide, heart.y, heart.z + dz * wide)
+      falling.rotation.set(0, 0, 0)
+      falling.position.copy(hinge)
+      tree.position.copy(hinge).negate()
+      end = Math.PI / 2 + Math.atan2(group.position.y + heart.y - 0.16 - height(x + dx * far, z + dz * far), far)
+      whole.visible = bite.visible = false
+      rest.visible = butt.visible = stump.visible = true
+      speed = CUT.push
+    },
+    felled() { c.down = c.gone = true; falling.visible = bite.visible = false; stump.visible = true },
+    log(i: number) { const d = 0.75 + i * 1.05; return { x: x + hinge.x + Math.sin(c.away) * d, z: z + hinge.z + Math.cos(c.away) * d, turn: c.away - Math.PI / 2 + (i - 0.5) * 0.24 } },
+    update(dt: number, time: number): 'land' | 'logs' | null {
+      if (!c.down) { shake = Math.max(0, shake - dt * 2.6); falling.rotation.z = Math.sin(time * 34) * 0.03 * shake; return null }
+      if (c.gone) return null
+      const was = landed, bare = landed < 0 ? 0 : THREE.MathUtils.clamp((landed - CUT.rest) / CUT.bare, 0, 1)
+      const soft = end - (end - CUT.cushion) * (1 - bare), push = angle > soft ? (CUT.spring + bare * 60) * (angle - soft) + CUT.damp * speed : 0
+      speed += (CUT.weight * Math.sin(Math.max(angle, 0.05)) - push) * dt
+      angle = Math.min(end, angle + speed * dt)
+      if (angle === end) speed = Math.min(speed, 0)
+      if (landed >= 0) landed += dt
+      else if (angle > CUT.cushion) landed = 0
+      falling.quaternion.setFromAxisAngle(axis, angle)
+      const small = Math.max(0.001, 1 - bare * bare)
+      leaves.scale.setScalar(small)
+      leaves.position.copy(middle.center).multiplyScalar(1 - small)
+      leaves.visible = bare < 1
+      if (landed > CUT.rest + CUT.bare + CUT.logs) { c.gone = true; falling.visible = false; return 'logs' }
+      return was < 0 && landed >= 0 ? 'land' : null
+    },
+    pale(k: number) { for (const m of lit) m.emissiveIntensity = k },
   }
+  return c
 }
 export type Choppable = ReturnType<typeof makeChoppable>

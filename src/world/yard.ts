@@ -152,17 +152,20 @@ export function makeYard(lampGlass: THREE.Material) {
     g.add(c)
   })
 
+  const lights = new THREE.Group()
+  lights.userData.changes = true
+  g.add(lights)
   const bulb = new THREE.SphereGeometry(0.05, 6, 4), cord = lambert({ color: '#5b4a3e' })
   const string = (a: THREE.Vector3, b: THREE.Vector3, drop: number) => {
     const mid = a.clone().lerp(b, 0.5)
     mid.y -= drop * 2
     const c = new THREE.QuadraticBezierCurve3(a, mid, b)
-    g.add(mesh(new THREE.TubeGeometry(c, 14, 0.01, 3), cord))
+    lights.add(mesh(new THREE.TubeGeometry(c, 14, 0.01, 3), cord))
     for (let i = 1; i < 11; i++) {
       const p = c.getPoint(i / 11)
       const b = mesh(bulb, lampGlass, p.x, p.y - 0.06, p.z)
       b.castShadow = false
-      g.add(b)
+      lights.add(b)
     }
   }
   string(new THREE.Vector3(3.55, 2.5, 2.6), new THREE.Vector3(gr, archY + 2.3, F), 0.45)
@@ -196,5 +199,5 @@ export function makeYard(lampGlass: THREE.Material) {
   g.add(planks.build(BLOCK), stones.build(), leaves.build(), roses.build(false), logs.build(new THREE.CylinderGeometry(0.13, 0.13, 0.75, 6, 1, true).rotateZ(Math.PI / 2)), ends.build(false))
   g.position.set(COTTAGE.x, 0, COTTAGE.z)
   g.rotation.y = COTTAGE.turn
-  return { group: g, solids, rails, can, messes, update: (wake: number, night: number) => { gateLight.intensity = wake * night * 11 } }
+  return { group: g, solids, rails, can, messes, lights, update: (wake: number, night: number) => { gateLight.intensity = wake * night * 11 } }
 }

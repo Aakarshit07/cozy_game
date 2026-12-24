@@ -154,39 +154,47 @@ input.onUse = use
 prompt.onclick = use
 
 function hit(c: (typeof chops)[number]) {
-  c.hits++
-  c.shake = 1
+  c.struck(player.pos)
   sound.chop()
   for (let i = 0; i < 9; i++) dust.add(c.x, player.pos.y + 0.8, c.z, { v: [0, 1.6, 0], spread: 1.4, life: 0.6, size: 0.1, g: 7, color: '#e9d3a4' })
-  for (let i = 0; i < 6; i++) dust.add(c.x, player.pos.y + 3, c.z, { v: [0, -0.4, 0], spread: 0.8, life: 1.8, size: 0.13, g: 0.4, color: '#a9ba52' })
+  for (let i = 0; i < 6; i++) dust.add(c.x, player.pos.y + 3, c.z, { v: [0, -0.4, 0], spread: 0.8, life: 1.8, size: 0.07, g: 0.4, color: '#cfcaa6' })
   if (c.hits < HITS) return
-  c.down = true
-  c.away = Math.atan2(c.x - player.pos.x, c.z - player.pos.z)
+  c.fell(player.pos)
   felled(chops.indexOf(c))
   sound.treeFall()
 }
 
-function felled(i: number) { chops[i].stump.visible = true; chopSolids[i].r = 0; chopSolids[i].slip = true }
+function felled(i: number) { chopSolids[i].r = 0; chopSolids[i].slip = true }
 
 function follow(log: THREE.Mesh, dt: number) {
   const p = log.position, dx = player.pos.x - p.x, dz = player.pos.z - p.z, far = Math.hypot(dx, dz) || 1, go = Math.min(far, dt * Math.max(7, far * 1.5))
   p.set(p.x + (dx / far) * go, 0, p.z + (dz / far) * go)
   p.y = height(p.x, p.z) + 0.14
 }
+const paleLog = lambert({ color: '#ded5c4', emissive: '#d9c98e', emissiveIntensity: 0.3 }), logEnd = lambert({ color: '#dcae6c', emissive: '#c08a48', emissiveIntensity: 0.25 })
 function dropLog(x: number, z: number, turn: number, mends = false) {
-  const m = new THREE.Mesh(logGeo, logMat)
+  const m = new THREE.Mesh(logGeo, [mends ? logMat : paleLog, logEnd, logEnd])
   m.position.set(x, height(x, z) + 0.14, z)
   m.rotation.y = turn
   m.castShadow = true
   scene.add(m)
   logs.push({ mesh: m, age: 0, mends })
 }
-function dropLogs(c: (typeof chops)[number]) {
-  for (let i = 0; i < WOOD_NEEDED / chops.length; i++) {
-    const d = 1.1 + i * 0.9
-    dropLog(c.x + Math.sin(c.away) * d + (i - 0.5) * 0.4, c.z + Math.cos(c.away) * d, c.away + 0.6 + i)
+function leafFall(c: (typeof chops)[number], count: number, up: number) {
+  for (let i = 0; i < count; i++) {
+    const d = 1.6 + Math.random() * 2.4, side = (Math.random() - 0.5) * 2.6, px = c.x + Math.sin(c.away) * d + Math.cos(c.away) * side, pz = c.z + Math.cos(c.away) * d - Math.sin(c.away) * side
+    dust.add(px, height(px, pz) + 0.2 + Math.random() * 1.3, pz, { v: [0, up, 0], spread: 1, life: 1.3 + Math.random(), size: 0.055 + Math.random() * 0.04, g: 1.5, color: ['#b9b78c', '#cfcaa6', '#a3a878'][i % 3] })
   }
-  for (let i = 0; i < 26; i++) dust.add(c.x + Math.sin(c.away) * 2.4 + (Math.random() - 0.5) * 2, height(c.x, c.z) + 0.4, c.z + Math.cos(c.away) * 2.4 + (Math.random() - 0.5) * 2, { v: [0, 0.7, 0], spread: 0.8, life: 1.5, size: 0.17, g: 0.7, color: '#a9ba52' })
+}
+function treeEvent(c: (typeof chops)[number], what: ReturnType<(typeof chops)[number]['update']>) {
+  if (what === 'land') { sound.thump(); leafFall(c, 34, 1.3) }
+  if (what !== 'logs') return
+  sound.place()
+  for (let i = 0; i < WOOD_NEEDED / chops.length; i++) {
+    const { x, z, turn } = c.log(i)
+    dropLog(x, z, turn)
+    for (let k = 0; k < 5; k++) dust.add(x, height(x, z) + 0.2, z, { v: [0, 0.6, 0], spread: 0.7, life: 0.7, size: 0.14, g: 1, color: '#e9d3a4' })
+  }
 }
 
 function lay() {
@@ -263,6 +271,7 @@ const flyPoints = new THREE.Points(flyGeo, flyMat)
 flyPoints.frustumCulled = false
 scene.add(flyPoints)
 indoors.hide(flyPoints)
+indoors.hide(yard.lights)
 
 const wing = new THREE.CircleGeometry(0.1, 10).scale(1, 0.75, 1).translate(0.09, 0, 0).rotateX(-Math.PI / 2)
 const swarm = new THREE.Group()
@@ -529,18 +538,9 @@ function step(dt: number, time: number) {
   }
 
   for (const c of chops) {
-    c.shake = Math.max(0, c.shake - dt * 2.6)
-    c.falling.rotation.z = Math.sin(time * 34) * 0.035 * c.shake
-    if (c.down && c.fall < 1.7) {
-      const was = c.fall
-      c.fall += dt
-      const k = Math.min(1, c.fall / 1.05), a = k * k * 1.5
-      c.falling.position.y = 0.42 * Math.min(1, k * 4)
-      c.falling.rotation.set(Math.cos(c.away) * a, 0, -Math.sin(c.away) * a)
-      if (was < 1.05 && c.fall >= 1.05) dropLogs(c)
-      if (c.fall > 1.05) c.falling.scale.setScalar(Math.max(0.001, 0.8 * (1 - (c.fall - 1.05) / 0.5)))
-      if (c.fall > 1.6) c.falling.visible = false
-    }
+    const what = c.update(dt, time)
+    if (what) treeEvent(c, what)
+    if (c.down && !c.gone && Math.random() < dt * 22) leafFall(c, 1, 0.2)
   }
   for (let i = logs.length - 1; i >= 0; i--) {
     const l = logs[i]
@@ -607,10 +607,7 @@ if (debug.has('lit')) {
 }
 const story = save.section('story', () => ({ lit, clock, laid, down: chops.map((c) => c.down) })) as { lit?: unknown; clock?: unknown; laid?: unknown; down?: unknown } | undefined
 function fellBefore(i: number) {
-  const c = chops[i]
-  c.down = true
-  c.fall = 2
-  c.falling.visible = false
+  chops[i].felled()
   felled(i)
 }
 if (story?.lit === true && !lit) {

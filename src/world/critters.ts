@@ -15,38 +15,65 @@ const part = (p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x: 
 const ball = (r: number, x = 1, y = 1, z = 1, n = r < 0.05 ? 9 : r < 0.1 ? 11 : 16) => new THREE.SphereGeometry(r, n, Math.round(n * 0.72)).scale(x, y, z)
 
 const CAT = { x: 6, z: 4.9, turn: -0.5 }
+const both = (l: Lump): Lump[] => [-1, 1].map((s) => ({ ...l, from: [l.from[0] * s, l.from[1], l.from[2]], to: l.to && [l.to[0] * s, l.to[1], l.to[2]], turn: (l.turn ?? 0) * s }))
+const GINGER = { color: '#e59a4f', under: '#c9803c' }, CREAM = { color: '#fff0dc', under: '#e6cfae' }, STRIPE = { color: '#bf6f30', under: '#a95f28' }
+const CAT_BODY: Lump[] = [
+  { from: [0, 0.115, -0.1], size: [0.135, 0.12, 0.145], ...GINGER },
+  { from: [0, 0.15, -0.09], to: [0, 0.3, 0.035], size: 0.115, end: 0.07, melt: 0.09, ...GINGER },
+  { from: [0, 0.225, 0.062], size: [0.066, 0.1, 0.055], melt: 0.05, ...CREAM },
+  ...both({ from: [0.105, 0.085, -0.055], size: [0.055, 0.085, 0.105], melt: 0.05, ...GINGER }),
+  ...both({ from: [0.115, 0.024, 0.03], to: [0.112, 0.022, 0.075], size: 0.026, end: 0.027, melt: 0.03, ...CREAM }),
+  ...both({ from: [0.047, 0.21, 0.055], to: [0.042, 0.055, 0.092], size: 0.042, end: 0.026, melt: 0.035, ...GINGER }),
+  ...both({ from: [0.042, 0.04, 0.095], to: [0.042, 0.024, 0.125], size: 0.027, end: 0.027, melt: 0.02, ...CREAM }),
+]
+const CAT_HEAD: Lump[] = [
+  { from: [0, 0, 0], size: [0.112, 0.094, 0.094], ...GINGER },
+  ...both({ from: [0.062, -0.03, 0.03], size: [0.054, 0.045, 0.05], melt: 0.05, ...GINGER }),
+  ...both({ from: [0.024, -0.036, 0.083], size: [0.032, 0.026, 0.03], melt: 0.025, ...CREAM }),
+  { from: [0, -0.058, 0.07], size: [0.028, 0.02, 0.028], melt: 0.02, ...CREAM },
+  ...both({ from: [0.066, 0.055, -0.005], to: [0.094, 0.145, -0.012], size: 0.042, end: 0.008, melt: 0.03, ...GINGER }),
+  { from: [0, 0.088, 0.03], to: [0, 0.06, 0.077], size: 0.011, end: 0.007, melt: 0.01, ...STRIPE },
+  ...both({ from: [0.03, 0.086, 0.028], to: [0.026, 0.062, 0.07], size: 0.01, end: 0.006, melt: 0.01, ...STRIPE }),
+]
+const TAIL_PATH = [[0, 0.05, -0.2], [0.09, 0.036, -0.23], [0.17, 0.033, -0.17], [0.2, 0.033, -0.07], [0.19, 0.033, 0.03], [0.15, 0.033, 0.1]]
+const CAT_TAIL: Lump[] = TAIL_PATH.slice(1).map((to, i): Lump => ({ from: TAIL_PATH[i] as [number, number, number], to: to as [number, number, number], size: 0.036 - i * 0.002, end: 0.034 - i * 0.002, melt: 0.02, ...(i === 4 ? CREAM : i === 2 ? STRIPE : GINGER) }))
+
 export function makeCat() {
-  const g = new THREE.Group(), fur = plain({ color: '#e59a4f' }), pale = plain({ color: '#fff0dc' }), dark = plain({ color: '#3a2a22' }), pink = plain({ color: '#e88f86' }), stripe = plain({ color: '#c87a38' })
-  const body = part(g, ball(0.17, 0.9, 1.1, 1), fur, 0, 0.17, -0.02)
-  part(g, ball(0.11, 0.85, 1.15, 0.6), pale, 0, 0.18, 0.1)
-  for (const y of [0.14, 0.22, 0.29]) part(g, new THREE.TorusGeometry(0.135 - (y - 0.14) * 0.3, 0.018, 6, 16, 2.4).rotateX(Math.PI / 2).rotateY(2.8), stripe, 0, y, -0.045)
+  const g = new THREE.Group(), fur = plain({ vertexColors: true }), dark = plain({ color: '#33241d' }), pink = plain({ color: '#e08a80' }), white = plain({ color: '#fffaf0' })
+  const body = part(g, blob(CAT_BODY, 0.031), fur, 0, 0, 0)
   const head = new THREE.Group()
-  head.position.set(0, 0.41, 0.06)
+  head.position.set(0, 0.395, 0.06)
   g.add(head)
-  part(head, ball(0.125, 1.1, 0.95, 0.95), fur, 0, 0, 0)
-  part(head, ball(0.055, 1.3, 0.8, 0.7), pale, 0, -0.035, 0.1)
-  part(head, ball(0.014, 1.3, 0.8, 1), pink, 0, -0.015, 0.142)
+  part(head, blob(CAT_HEAD, 0.0198), fur, 0, 0, 0)
+  part(head, ball(0.011, 1.3, 0.85, 0.8), pink, 0, -0.016, 0.112)
   const eyes = [-1, 1].map((s) => {
-    const ear = part(head, new THREE.ConeGeometry(0.05, 0.1, 4), fur, s * 0.08, 0.12, 0)
-    ear.rotation.z = -s * 0.25
-    part(g, ball(0.045, 0.9, 0.7, 1.3), pale, s * 0.065, 0.035, 0.13)
-    return part(head, ball(0.02, 0.9, 1.25, 0.5), dark, s * 0.052, 0.02, 0.112)
+    const inner = part(head, new THREE.ConeGeometry(0.024, 0.062, 3).rotateY(Math.PI / 6).scale(1, 1, 0.35), pink, s * 0.078, 0.095, 0.022)
+    inner.rotation.set(-0.12, s * 0.2, -s * 0.29)
+    const eye = new THREE.Group()
+    eye.position.set(s * 0.046, 0.012, 0.083)
+    eye.rotation.y = s * 0.42
+    head.add(eye)
+    part(eye, ball(0.021, 0.95, 1.2, 0.5), dark, 0, 0, 0)
+    part(eye, ball(0.006), white, 0.006, 0.01, 0.008)
+    return eye
   })
+  head.traverse((o) => { o.castShadow = o === head.children[0] })
   const tail = new THREE.Group()
-  for (let i = 0; i < 9; i++) part(tail, ball(0.036 - i * 0.0012), i > 6 ? pale : fur, Math.sin(i * 0.33) * 0.24, 0.035, -0.12 + i * 0.042)
+  tail.position.set(TAIL_PATH[0][0], 0, TAIL_PATH[0][2])
+  part(tail, blob(CAT_TAIL, 0.029), fur, 0, 0, -TAIL_PATH[0][2])
   g.add(tail)
   const w = fromYard(CAT.x, CAT.z)
   g.position.set(w.x, height(w.x, w.z) + 0.02, w.z)
   g.rotation.y = COTTAGE.turn + CAT.turn
-  g.scale.setScalar(1.15)
+  g.scale.setScalar(1.25)
   let happy = 0
   return {
     group: g, x: w.x, z: w.z,
     pet() { happy = 3.2 },
     update(dt: number, time: number, px: number, pz: number) {
       happy = Math.max(0, happy - dt)
-      body.scale.setScalar(1 + Math.sin(time * (happy ? 6 : 2)) * 0.014)
-      tail.rotation.y = Math.sin(time * 1.1) * 0.12
+      body.scale.set(1 + Math.sin(time * (happy ? 6 : 2)) * 0.012, 1, 1 + Math.sin(time * (happy ? 6 : 2)) * 0.012)
+      tail.rotation.y = 0.05 + Math.sin(time * 1.1) * 0.05
       const blink = happy > 0 || time % 4.3 < 0.13 ? 0.12 : 1
       for (const e of eyes) e.scale.y = blink
       let a = 0
@@ -115,7 +142,6 @@ export function makeBirds() {
   }
 }
 
-const both = (l: Lump): Lump[] => [-1, 1].map((s) => ({ ...l, from: [l.from[0] * s, l.from[1], l.from[2]], turn: (l.turn ?? 0) * s }))
 
 const MOTHER: Lump[] = [
   { from: [0, 0.07, -0.02], size: [0.15, 0.115, 0.25], color: '#f4e8d4', under: '#cdb795' },

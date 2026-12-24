@@ -98,9 +98,13 @@ export class Sound {
   treeFall() {
     if (!this.ctx) return
     const t = this.ctx.currentTime
-    for (let i = 0; i < 7; i++) this.burst(1500 - i * 120, 0.05, 0.2, t + i * 0.09 + Math.random() * 0.04)
-    this.burst(300, 0.55, 0.6, t + 0.95, 'lowpass')
-    this.tone(80, t + 0.95, 0.3, 0.45, 'sine', 45)
+    for (let i = 0; i < 9; i++) this.burst(1500 - i * 110, 0.05, 0.2, t + i * 0.11 + Math.random() * 0.05)
+  }
+  thump() {
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    this.burst(300, 0.55, 0.6, t, 'lowpass')
+    this.tone(80, t, 0.3, 0.45, 'sine', 45)
   }
   pickup() {
     if (!this.ctx) return

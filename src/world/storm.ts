@@ -25,16 +25,16 @@ const groove = (seed: number, a: number) => 1 + 0.035 * Math.sin(a * 7 + seed * 
 function ridged(seed: number, low: number, high: number, long: number) {
   return skinned(18, 1, true, (u, t, v) => { const a = u * TURN, w = (t ? low : high) * groove(seed, a); v.set(Math.sin(a) * w, long * (0.5 - t), Math.cos(a) * w) })
 }
-function torn(seed: number, wide: number, tall: number, flare: number) {
+export function torn(seed: number, wide: number, tall: number, flare: number, rough = 1) {
   const r = rng(500 + seed), tears = Array.from({ length: SIDES }, (_, i) => (i % 2 ? 0.25 + r() * 0.75 : r() * 0.22)), split = r() * TURN
-  const rim = (k: number) => { const near = Math.pow(0.5 + 0.5 * Math.cos((k / SIDES) * TURN - split), 2.2); return tall + near * 0.13 + tears[k % SIDES] * (0.035 + 0.1 * near) }
+  const rim = (k: number) => { const near = Math.pow(0.5 + 0.5 * Math.cos((k / SIDES) * TURN - split), 2.2); return tall + (near * 0.13 + tears[k % SIDES] * (0.035 + 0.1 * near)) * rough }
   const at = (u: number) => Math.round(u * SIDES) % SIDES
   const bark = skinned(SIDES, 4, true, (u, t, v) => {
     const k = at(u), a = u * TURN, y = rim(k) * (1 - t), foot = Math.pow(Math.max(0, 1 - y / tall), 2.4) * flare
     const w = wide * groove(seed, a) * (1 + foot * (0.55 + 0.45 * Math.sin(a * 5 + seed * 1.7)))
     v.set(Math.sin(a) * w, y, Math.cos(a) * w)
   })
-  const floor = (a: number, w: number) => tall - 0.05 + 0.05 * (w / wide) * Math.cos(a - split)
+  const floor = (a: number, w: number) => tall - 0.05 * rough + 0.05 * rough * (w / wide) * Math.cos(a - split)
   const wood = skinned(SIDES, 2, true, (u, t, v) => {
     const k = at(u), a = u * TURN, inner = 0.8 + 0.05 * Math.sin(k * 2.4), w = wide * groove(seed, a) * THREE.MathUtils.lerp(inner, 0.985, t)
     v.set(Math.sin(a) * w, THREE.MathUtils.lerp(floor(a, w), rim(k) - 0.004, t * t), Math.cos(a) * w)

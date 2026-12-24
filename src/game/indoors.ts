@@ -4,6 +4,7 @@ import type { makeCottage } from '../world/cottage'
 import { makeInside } from '../world/house/inside'
 import { COTTAGE_ROOM } from '../world/house/inside/room'
 import { isInside, makePassage, makeWalk, type Way } from '../world/house/inside/walk'
+import { doorstep, hang } from '../world/house/openings'
 import type { Sky } from '../world/sky'
 import { COTTAGE, fromYard, toYard } from '../world/terrain'
 import type { Player } from './player'
@@ -32,6 +33,13 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
   const at = new THREE.Vector3(), hole = tearSpot(), dark = darkness()
   const { shadow } = sky.sun, usual = { reach: shadow.camera.right, bias: shadow.bias, normal: shadow.normalBias }
   let rest = 0, inside = false, switched = false, veiled = false, full = false, roof = cottage.state('roof'), swinging = false, pitch = VIEW.pitch, dist = VIEW.dist
+  const stay = new THREE.Group(), front = site.house.parts.find((p) => p.name === DOOR.name)!
+  hang({ group: stay }, front, 0, 0).add(...doorstep(site.paints))
+  stay.position.copy(cottage.group.position)
+  stay.rotation.copy(cottage.group.rotation)
+  stay.traverse((o) => { o.castShadow = false })
+  stay.visible = false
+  scene.add(stay)
   room.group.position.copy(cottage.group.position)
   room.group.rotation.copy(cottage.group.rotation)
   scene.add(room.group)
@@ -182,7 +190,9 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
       if (!inside) return picture()
       for (const o of away) o.visible = false
       scenery.shadows.unseen(away)
+      stay.visible = true
       picture()
+      stay.visible = false
       scenery.shadows.unseen([])
       for (const o of away) o.visible = true
     },
