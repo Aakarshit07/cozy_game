@@ -25,7 +25,7 @@ const STRANDS = `
           c *= 1.-smoothstep(.6,.76,thin)*2.6*depth*seen*mid;
           c *= 1.+(hairs-.5)*2.4*depth*seen*near;
           float at = down-.86-(thin-.5)*.34*mid, dash = smoothstep(.09,.05,abs(at))*smoothstep(.36,.56,wide*.5+hairs*.5*near+.25*(1.-near));
-          return mix(c, c*1.25+vec3(.17,.11,.1), dash*.62*smoothstep(.22,.5,abs(way.x)));
+          return mix(c, c*1.3+vec3(.36,.2,.1), dash*.85*smoothstep(.22,.5,abs(way.x)));
         }`
 
 export function clothMaterial(sway: Sway, extra?: Extra) {

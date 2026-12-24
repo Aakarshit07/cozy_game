@@ -17,5 +17,6 @@
 | v5.8 | Cuter faces and hair, natural running, the garden behind the cottage, a tidy roof, and a page of designed houses | `docs/screenshots/v5.8` |
 | v5.8.1 | The brother's hair is one soft messy shape | `docs/screenshots/v5.8.1` |
 | v5.8.2 | Finer hair for both characters, with volume, strands and loose hairs | `docs/screenshots/v5.8.2` |
+| v5.8.3 | The brother's hair rebuilt from his character sheet, clearer shine for both | `docs/screenshots/v5.8.3` |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).
