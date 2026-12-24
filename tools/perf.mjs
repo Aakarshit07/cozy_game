@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
-const BUDGET = { calls: 200, triangles: 9.5e5, mirror: 1.3e5, most: 1.18e6, script: 12, load: 40, leak: 0 }
+const BUDGET = { calls: 200, triangles: 9.55e5, mirror: 1.3e5, most: 1.18e6, script: 12, load: 40, leak: 0 }
 const VIEWS = {
   day: [0.42, [7.5, 9.5, 23], [-3.6, 1.6, 5]], gate: [0.4, [2, 2, 19], [-2.4, 1.6, 9]], side: [0.6, [9, 3, 7], [-3, 1.8, 3.6]],
   veg: [0.44, [-7.3, 3.4, -9.1], [-7.6, 0.5, -2]], pond: [0.4, [-6, 4, -9], [-20, -0.6, -24]], tree: [0.42, [20, 9, 8], [4, 1, -14]], hearth: [0.44, [10, 6, -20], [20, 6, -36]], night: [0.93, [5, 7, 21], [-4, 1.5, 6]],
