@@ -130,7 +130,7 @@ function currentGoal() {
 type Action = { label: string; run: () => void; plot?: number }
 function nearestAction(): Action | null {
   if (stage !== 'play' || dressing.open || player.busy) return null
-  const door = indoors.action(cat)
+  const door = indoors.action(cat), mend = lit && !door && !indoors.inside && !indoors.passing ? repairs.ready(player) : null
   if (door || indoors.inside || indoors.passing) return door
   for (const c of chops) if (!c.down && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 2) {
     return { label: 'Chop', run: () => player.act('chop', c, () => hit(c)) }
@@ -139,6 +139,7 @@ function nearestAction(): Action | null {
     if (laid >= WOOD_NEEDED) return { label: 'Light the Hearth', run: light }
     if (wood > 0) return { label: 'Lay the wood', run: lay }
   }
+  if (mend) return mend
   if (Math.hypot(cat.x - player.pos.x, cat.z - player.pos.z) < 1.7) return { label: 'Pet the cat', run: () => { player.act('pet', cat); cat.pet(); sound.purr() } }
   return farm.action(player) ?? (lit ? repairs.action(player) : null)
 }
@@ -166,6 +167,11 @@ function hit(c: (typeof chops)[number]) {
 
 function felled(i: number) { chops[i].stump.visible = true; chopSolids[i].r = 0; chopSolids[i].slip = true }
 
+function follow(log: THREE.Mesh, dt: number) {
+  const p = log.position, dx = player.pos.x - p.x, dz = player.pos.z - p.z, far = Math.hypot(dx, dz) || 1, go = Math.min(far, dt * Math.max(7, far * 1.5))
+  p.set(p.x + (dx / far) * go, 0, p.z + (dz / far) * go)
+  p.y = height(p.x, p.z) + 0.14
+}
 function dropLog(x: number, z: number, turn: number, mends = false) {
   const m = new THREE.Mesh(logGeo, logMat)
   m.position.set(x, height(x, z) + 0.14, z)
@@ -518,6 +524,7 @@ function step(dt: number, time: number) {
   for (let i = logs.length - 1; i >= 0; i--) {
     const l = logs[i]
     l.age += dt
+    if (l.mends && l.age > 3 && !indoors.inside) follow(l.mesh, dt)
     const d = Math.hypot(l.mesh.position.x - player.pos.x, l.mesh.position.z - player.pos.z)
     if (l.age > 0.7 && d < 1.7) {
       scene.remove(l.mesh)

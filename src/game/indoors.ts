@@ -9,14 +9,14 @@ import { COTTAGE, fromYard, toYard } from '../world/terrain'
 import type { Player } from './player'
 import { alike, type makeStage } from './stage'
 
-const DOOR = { name: 'door', near: 1.95, aside: 1.25, pull: 9 }
+const DOOR = { name: 'door', near: 1.95, aside: 1.25, pull: 9, rest: 0.7 }
 const VIEW = { pitch: 0.52, least: 0.02, most: 1.2, dist: 7.4, close: 4, far: 10, up: 1.05, lookUp: 1.85, nearer: 0.72, middle: 0.45 }
 const FIRE = { color: '#ff9a4c', reach: 8, fade: 1.2, up: 0.55, out: 0.55, day: 3.2, night: 6.5 }
 const ROOM_LIGHT = { day: 1.5, night: 0.8, warm: new THREE.Color('#ffe2b8'), floor: new THREE.Color('#a9825c') }
 const PANE = { day: 1.1, night: 0.55 }
 const TEAR = { above: 0.4, steep: 0.42, near: 13 }
 const DARK = { color: '#4a3527', lift: -0.2, around: 0.7 }
-const VEIL = { from: 0.62, in: 220, out: 420 }
+const VEIL = { from: 0.62, in: 220, hold: 110, out: 420 }, WHOLE = VEIL.in + VEIL.hold + VEIL.out
 const SHADOW = { reach: 9, bias: -0.0002, normal: 0.03 }
 const ENTERING = { aside: -0.15, dist: 8 }, LEAVING = { aside: 0.3, dist: 5 }
 
@@ -31,7 +31,7 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
   const passage = makePassage(walk, site.house, DOOR.name, swing), away = [cottage.group, ...hidden]
   const at = new THREE.Vector3(), hole = tearSpot(), dark = darkness()
   const { shadow } = sky.sun, usual = { reach: shadow.camera.right, bias: shadow.bias, normal: shadow.normalBias }
-  let inside = false, switched = false, veiled = false, full = false, roof = cottage.state('roof'), swinging = false, pitch = VIEW.pitch, dist = VIEW.dist
+  let rest = 0, inside = false, switched = false, veiled = false, full = false, roof = cottage.state('roof'), swinging = false, pitch = VIEW.pitch, dist = VIEW.dist
   room.group.position.copy(cottage.group.position)
   room.group.rotation.copy(cottage.group.rotation)
   scene.add(room.group)
@@ -104,7 +104,7 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
   function lower() {
     veiled = true
     veil.style.background = `#${mist.uMist.value.getHexString()}`
-    veil.animate([{ opacity: 0 }, { opacity: 1, offset: VEIL.in / (VEIL.in + VEIL.out) }, { opacity: 0 }], { duration: VEIL.in + VEIL.out, easing: 'ease-in-out' })
+    veil.animate([{ opacity: 0 }, { opacity: 1, offset: VEIL.in / WHOLE }, { opacity: 1, offset: (VEIL.in + VEIL.hold) / WHOLE }, { opacity: 0 }], { duration: WHOLE, easing: 'ease-in-out' })
   }
   function towards({ x, z }: { x: number; z: number }) {
     const dx = x - player.pos.x, dz = z - player.pos.z, far = Math.hypot(dx, dz), yaw = player.group.rotation.y
@@ -132,7 +132,7 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
     set(p: number, d: number) { pitch = p; dist = d },
     switched() { const was = switched; switched = false; return was },
     action(cat: { x: number; z: number }) {
-      if (passage.now) return null
+      if (passage.now || rest > 0) return null
       const p = toYard(player.pos.x, player.pos.z), { door } = passage.spots, far = Math.hypot(p.x - door.x, p.z - door.z)
       if (far > DOOR.near || Math.abs(p.x - door.x) > DOOR.aside) return null
       if (!inside && (p.z < door.z || towards(cat) < towards(fromYard(door.x, door.z)))) return null
@@ -143,7 +143,7 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
       if (!passage.now) return null
       const p = toYard(player.pos.x, player.pos.z), was = { ...p }, go = passage.lead(dt, p)
       if (p.x !== was.x || p.z !== was.z) { const w = fromYard(p.x, p.z); player.place(w.x, w.z, player.group.rotation.y) }
-      if (!passage.now) veiled = false
+      if (!passage.now) { veiled = false; rest = DOOR.rest }
       if (!veiled && passage.now?.step === 'through' && Math.abs(p.z - passage.spots.door.z) < VEIL.from) lower()
       if (!go) return null
       const a = fromYard(go.x, go.z), o = fromYard(0, 0)
@@ -163,6 +163,7 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
     },
     update(dt: number, time: number, wake: number, camera: THREE.Vector3) {
       turnLeaf(dt)
+      rest = Math.max(0, rest - dt)
       if (roof !== cottage.state('roof')) { roof = cottage.state('roof'); room.redraw() }
       const show = glimpse(camera)
       if (!room.group.visible) { light.intensity = 0; return }

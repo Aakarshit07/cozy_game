@@ -2,7 +2,7 @@
 
 One thing now, two things next, everything else waits. Finished work moves to [LOG.md](LOG.md).
 
-**Status:** version 5.9 is released with the room inside and the repairs. The reviewer is testing it.
+**Status:** version 5.9.1 is released with the room inside, the repairs and the fixes from two reviews.
 
 **Waiting for the owner**
 - Test high detail on the Windows laptop. Version 5.5 gave 33 to 42 frames a second there, and 26 to 34 ms a picture
@@ -23,7 +23,7 @@ Agreed with the owner:
 - **After each repair** a simple meal from the garden can be shared.
 - **Inside:** one warm room with a fireplace, a bed, a table and a small kitchen corner. Shelves, rugs and photos come later as rewards.
 
-Built in 5.9. Left to do: fix what the reviewer finds. The shared meal waits for cooking.
+Built in 5.9. Reviewed and fixed in 5.9.1, and waiting for the owner to play it. The shared meal waits for cooking.
 
 ## Next
 

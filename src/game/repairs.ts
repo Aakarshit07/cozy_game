@@ -53,7 +53,7 @@ export function makeRepairs({ cottage, scenery, messes, sound, dust, say, drop }
   }
   function mend(r: Repair, player: Player) {
     const at = spots[REPAIRS.indexOf(r)]
-    if (held() < r.logs) return say('', `The ${r.name} needs ${r.logs} logs, and you have ${held()}. Cut up the trees the storm brought down.`)
+    if (held() < r.logs) return say('', `The ${r.name} needs ${r.logs} logs, and you have ${held()}. ${lacking()}`)
     player.act('lay', at, () => {
       if (!mending.mend(r.id)) return
       player.carry(held())
@@ -67,23 +67,28 @@ export function makeRepairs({ cottage, scenery, messes, sound, dust, say, drop }
       save.flush()
     })
   }
+  const from = (s: { x: number; z: number }, player: Player) => Math.hypot(s.x - player.pos.x, s.z - player.pos.z)
+  function ready(player: Player) {
+    const r = REPAIRS.find((r, i) => !mending.done(r.id) && held() >= r.logs && from(spots[i], player) < r.reach)
+    return r ? { label: `Mend the ${r.name}`, run: () => mend(r, player) } : null
+  }
+  const lacking = () => FALLEN.some((_, k) => mending.left(k) > 0) ? `Cut up the trees the storm brought down.` : `One is still lying on the grass.`
   return {
+    ready,
     solids: solids.flat(),
     get wood() { return held() },
     mending,
     taken(player: Player) { loose--; player.carry(held()) },
     action(player: Player) {
-      const from = (s: { x: number; z: number }) => Math.hypot(s.x - player.pos.x, s.z - player.pos.z)
-      const enough = REPAIRS.find((r, i) => !mending.done(r.id) && held() >= r.logs && from(spots[i]) < r.reach)
-      if (enough) return { label: `Mend the ${enough.name}`, run: () => mend(enough, player) }
-      const k = FALLEN.findIndex((_, i) => mending.left(i) > 0 && from(sections[i][mending.left(i) - 1]) < 1.8)
+      const k = FALLEN.findIndex((_, i) => mending.left(i) > 0 && from(sections[i][mending.left(i) - 1], player) < 1.8)
       if (k >= 0) return { label: 'Cut a log', run: () => chop(k, player) }
-      const short = REPAIRS.find((r, i) => !mending.done(r.id) && from(spots[i]) < r.reach)
+      const short = REPAIRS.find((r, i) => !mending.done(r.id) && from(spots[i], player) < r.reach)
       return short ? { label: `Look at the ${short.name}`, run: () => mend(short, player) } : null
     },
     goal() {
       const next = mending.next && REPAIRS.find((r) => r.id === mending.next!.id)
       if (!next) return ''
+      if (held() < next.logs && loose && !FALLEN.some((_, k) => mending.left(k) > 0)) return 'Pick up the last log.'
       return held() >= next.logs ? `Mend the ${next.name}.` : `Cut the fallen trees around the cottage into logs for the ${next.name}. ${held()} of ${next.logs}`
     },
   }

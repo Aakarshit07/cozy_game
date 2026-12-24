@@ -49,8 +49,9 @@ h1 { font-size: clamp(50px, 8vw, 92px); line-height: .95; font-weight: 700; lett
 #prompt { position: fixed; left: 50%; bottom: 15vh; transform: translateX(-50%); min-height: 48px; padding: 8px 22px; border-radius: 24px; background: rgb(36 49 59 / .82); font-size: 19px }
 #prompt b { color: var(--ember); margin-right: 10px }
 #prompt:active { transform: translateX(-50%) scale(.97) }
-#banner { position: fixed; left: 0; right: 0; bottom: 17vh; text-align: center; opacity: 0; transition: opacity 1.4s; pointer-events: none; padding: 0 20px }
+#banner { position: fixed; left: 0; right: 0; bottom: calc(max(15vh, 92px) + 62px); text-align: center; opacity: 0; transition: opacity 1.4s; pointer-events: none; padding: 0 20px }
 #banner.on { opacity: 1 }
+body:has(#clothes:not([hidden])) #banner { opacity: 0; transition-duration: .2s }
 #banner h2 { font-size: clamp(36px, 6vw, 66px); line-height: 1.05; font-weight: 700 }
 #banner p { font-size: 21px; margin-top: 8px }
 #tools { position: fixed; top: 14px; right: 16px; display: flex; gap: 4px }
