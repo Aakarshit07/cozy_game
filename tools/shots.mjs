@@ -133,7 +133,7 @@ if (which === 'play') {
   steps.push(await act('#skip', 2.5, '0.4,-1', 'use', 3, '#clothes .done', 1)); await snap('play-2-dressed')
   steps.push(await act('0.6,1.2', 'use', 5)); await snap('play-2-dark')
   steps.push(await act('-1.5,4.7', '-3.1,5.3', '-4.9,3.6', '0.6,4.4', '0.6,3.3', 'use', 5, '-0.7,0', '-1.3,-0.5', 'use', 9)); await snap('play-2-parted')
-  steps.push(await act(5, '-0.6,-0.9', 'use', 0.3)); steps.push(await act('use', 5, '0.6,1.2', 'use', 4, '1.2,5.5', '2.45,8.6')); await snap('play-2-glow')
+  steps.push(await act(5, '-0.6,-0.9', 'use', 1)); steps.push(await act('use', 5, '0.6,1.2', 'use', 4, '1.2,5.5', '2.45,8.6')); await snap('play-2-glow')
   console.log('opening:', steps.join(' '))
   console.log(JSON.stringify(await p.evaluate(() => {
     const g = window.game, log = [], key = (t, c) => dispatchEvent(new KeyboardEvent(t, { code: c }))

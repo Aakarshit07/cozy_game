@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import type { Outfit } from '../../../engine/wardrobe/index.ts'
 import gathering from '../../assets/gathering.jpg'
-import { mesh } from '../../world/bits'
 import { glow } from '../../world/buildings'
 import { COTTAGE, fromYard, height, toYard } from '../../world/terrain'
 import type { Sound } from '../audio'
@@ -12,6 +11,7 @@ import type { Particles } from '../particles'
 import { LOOKS, type Person } from '../people'
 import type { Player } from '../player'
 import { save } from '../save'
+import { makeCoat } from './coat'
 import { createSteps, type Step } from './steps'
 import { makeThoughts } from './thoughts'
 
@@ -22,7 +22,8 @@ const TIMES = { lamp: 5.4, out: 1.5, sleep: 9.4, wake: 10.4, drowse: 17.6, rise:
 const PARTING = { start: 1.9, open: 2.3, grow: 5.2, end: 9 }
 const BED = { head: [2.6, 0.83], lean: 0.45 }, BEDSIDE = { x: 0.95, z: -0.42, yaw: 0.35 }
 const WOOD = [[-1.5, 4.7, 0.4], [-3.1, 5.3, 1.2], [-4.9, 3.6, -0.5]]
-const NEAR = { pegs: 1.95, picture: 1.7, fireplace: 1.75 }
+const NEAR = { pegs: 1.35, picture: 1.5, fireplace: 1.75 }
+const HOLD = 0.6
 const COLD = { breath: 2.7, shiver: 8 }
 const NIGHTWEAR: Outfit = { top: { piece: 'tunic', dyes: ['cream'] }, bottom: { piece: 'loose-trousers', dyes: ['linen'] }, feet: { piece: 'clogs', dyes: ['walnut', 'cream'] } }
 
@@ -46,42 +47,23 @@ type Parts = {
   cut: () => void; eye: () => THREE.Vector3
 }
 
-function garment(look: Outfit) {
-  const paint = wardrobe.look(look).find((l) => l.slot === 'outer') ?? wardrobe.look(look).find((l) => l.slot === 'top')!, [main, trim] = paint.colors
-  const g = new THREE.Group(), cloth = new THREE.MeshLambertMaterial({ color: main, emissive: main, emissiveIntensity: 0.35, side: THREE.DoubleSide }), edge = new THREE.MeshLambertMaterial({ color: trim ?? main, emissive: trim ?? main, emissiveIntensity: 0.3 })
-  const rows = [[0, 0.05, 0.035], [-0.05, 0.13, 0.05], [-0.1, 0.185, 0.062], [-0.3, 0.175, 0.07], [-0.5, 0.2, 0.078], [-0.72, 0.25, 0.085]], sides = 28, pos: number[] = [], idx: number[] = []
-  rows.forEach(([y, w, d], k) => { for (let i = 0; i <= sides; i++) { const a = (i / sides) * Math.PI * 2, fold = 1 + Math.sin(a * 7 + 0.6) * 0.09 * (k / rows.length); pos.push(Math.cos(a) * w * fold, y, Math.sin(a) * d * fold) } })
-  for (let k = 0; k < rows.length - 1; k++) for (let i = 0; i < sides; i++) { const a = k * (sides + 1) + i, b = a + sides + 1; idx.push(a, a + 1, b, a + 1, b + 1, b) }
-  const shape = new THREE.BufferGeometry()
-  shape.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  shape.setIndex(idx)
-  shape.computeVertexNormals()
-  g.add(mesh(shape, cloth))
-  for (const s of [-1, 1]) {
-    const sleeve = mesh(new THREE.CapsuleGeometry(0.045, 0.36, 4, 10), cloth, s * 0.215, -0.3, 0.015)
-    sleeve.rotation.z = s * 0.13
-    g.add(sleeve, mesh(new THREE.CylinderGeometry(0.05, 0.052, 0.05, 12), edge, s * 0.245, -0.51, 0.015))
-  }
-  g.add(mesh(new THREE.TorusGeometry(0.075, 0.03, 8, 18).rotateX(Math.PI / 2).scale(1.15, 1, 0.75), edge, 0, -0.02, 0.012))
-  return g
-}
-
 export function makeOpening(it: Parts) {
   const { player, indoors, dressing, sound, sparks, ui } = it, { room } = indoors
   const steps = createSteps(it.from ? { step: it.from } : save.section('opening', () => steps), it.newcomer), thoughts = makeThoughts(ui.thought)
   const at = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), basis = new THREE.Matrix4(), lean = new THREE.Quaternion(), home = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), COTTAGE.turn)
   const flame = glow('#ffc76a', 0.34, 0), core = glow('#fff1c4', 0.1, 0), hint = glow('#ffd08a', 1, 0), clothes = new THREE.Group()
-  let scene1 = -1, parting = -1, opened = -1, fire = steps.warm ? 1 : 0, breath = 1, shiver = 3, choosingClothes = false, looking = false, seenIn = false, cutTo = '', lidsAt = -1, told = steps.past('dark')
+  let scene1 = -1, parting = -1, opened = -1, fire = steps.warm ? 1 : 0, breath = 1, shiver = 3, choosingClothes = false, looking = false, held = 0, coat: ReturnType<typeof makeCoat> | null = null, seenIn = false, cutTo = '', lidsAt = -1, told = steps.past('dark')
   room.group.add(flame, core, hint, clothes)
   const spot = (name: string, dx = 0, dy = 0, dz = 0) => room.group.localToWorld(at.copy(room.spot(name)).add(new THREE.Vector3(dx, dy, dz)))
   const local = (o: THREE.Object3D, name: string, dz = 0) => o.position.copy(room.spot(name)).setZ(room.spot(name).z + dz)
 
   function hang() {
     clothes.clear()
+    coat = null
     if (steps.past('cold')) return
-    const g = garment(LOOKS[it.person()])
-    local(g, 'pegs', 0.02)
-    clothes.add(g)
+    coat = makeCoat(LOOKS[it.person()])
+    local(coat.group, 'pegs', 0.02)
+    clothes.add(coat.group)
   }
   function lids(open: number) {
     const v = THREE.MathUtils.clamp(open, 0, 1)
@@ -143,12 +125,13 @@ export function makeOpening(it: Parts) {
   }
   function openPicture() {
     looking = true
+    held = 0
     ui.photo.hidden = false
     sound.pickup()
     ui.photo.querySelector('button')!.focus({ preventScroll: true })
   }
   function closePicture() {
-    if (!looking) return
+    if (!looking || held < HOLD) return
     looking = false
     ui.photo.hidden = true
     ui.view.focus()
@@ -171,6 +154,8 @@ export function makeOpening(it: Parts) {
     get fire() { return fire },
     get playing() { return scene1 >= 0 || parting >= 0 },
     get outside() { return parting >= 0 && cutTo === 'yard' },
+    get rousing() { return opened >= 0 },
+    get mayDress() { return steps.past('cold') || choosingClothes },
     get looking() { return looking },
     get lamp() { return scene1 >= 0 ? this.flicker() : 0 },
     flicker() {
@@ -208,6 +193,7 @@ export function makeOpening(it: Parts) {
       if (!steps.past('home') && steps.past('cold') && near('fireplace', NEAR.fireplace)) return { label: 'Look at the fireplace', run: () => thoughts.think(...LINES.needsWood) }
       return null
     },
+    tell(line: string) { if (!thoughts.busy) thoughts.think(line) },
     tooCold() { if (!thoughts.busy) thoughts.think(...LINES.coat) },
     gather() {
       if (!steps.gather()) return
@@ -222,6 +208,7 @@ export function makeOpening(it: Parts) {
     },
     update(dt: number, time: number) {
       thoughts.update(dt)
+    held += dt
       if (scene1 >= 0) {
         const was = scene1
         scene1 += dt
@@ -265,16 +252,18 @@ export function makeOpening(it: Parts) {
       flame.visible = core.visible = burn > 0
       const goal = steps.step === 'cold' ? 'pegs' : steps.step === 'photo' && parting < 0 ? 'picture' : steps.step === 'home' ? 'fireplace' : steps.step === 'dark' ? 'door' : ''
       const behind = toYard(it.eye().x, it.eye().z).z
-      hint.visible = !!goal && indoors.inside && (goal === 'door' ? behind < 1.6 : behind > -1.9)
+      hint.visible = !!goal && indoors.inside && goal !== 'pegs' && (goal === 'door' ? behind < 1.6 : behind > -1.9)
+      clothes.visible = indoors.inside && behind > -1.9
+      coat?.shine(0.16 + Math.sin(time * 2.2) * 0.07)
       if (goal === 'door') hint.position.set(0.6, 1.2, 1.95)
       else if (goal === 'fireplace') hint.position.copy(room.hearth()).add(at.set(0, 0.35, 0.3))
-      else if (goal) { local(hint, goal, goal === 'pegs' ? -0.03 : 0.12); if (goal === 'pegs') hint.position.y -= 0.35 }
+      else if (goal) local(hint, goal, 0.12)
       ;(hint.material as THREE.SpriteMaterial).opacity = 0.2 + Math.sin(time * 2.2) * 0.07
       if (steps.warm || steps.step === 'asleep' || this.playing) return
       if ((breath -= dt) < 0) {
         breath = COLD.breath
         const a = player.group.rotation.y, s = Math.sin(a), c = Math.cos(a), y = player.pos.y + 1.38
-        for (let i = 0; i < 4; i++) sparks.add(player.pos.x + s * 0.24, y, player.pos.z + c * 0.24, { v: [s * 0.24, 0.09, c * 0.24], spread: 0.05, life: 1.5, size: 0.09, grow: 0.17, color: '#93a6c4', a: 0.05 })
+        for (let i = 0; i < 4; i++) sparks.add(player.pos.x + s * 0.24, y, player.pos.z + c * 0.24, { v: [s * 0.24, 0.09, c * 0.24], spread: 0.05, life: 1.5, size: 0.09, grow: 0.17, color: '#93a6c4', a: 0.08 })
       }
       if (player.speed < 0.1 && !player.doing && !dressing.open) { if ((shiver -= dt) < 0) { shiver = COLD.shiver; player.act('shiver') } }
       else shiver = Math.max(shiver, 3)

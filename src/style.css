@@ -53,7 +53,8 @@ h1 { font-size: clamp(50px, 8vw, 92px); line-height: .95; font-weight: 700; lett
 body:has(#clothes:not([hidden])) #thought { opacity: 0 }
 #skip { position: fixed; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); min-height: 44px; padding: 6px 18px; border-radius: 22px; background: rgb(36 49 59 / .6) }
 #skip:hover { background: rgb(36 49 59 / .9) }
-body:has(#skip:not([hidden])) #tools { display: none }
+@media (max-height: 520px) { #thought { bottom: auto; top: 62px; font-size: 20px } }
+body:has(#skip:not([hidden])) #tools, body:has(#lids:not([hidden])) #tools { display: none }
 #photo { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(14 18 24 / .72) }
 #photo figure { display: grid; justify-items: center; gap: 18px }
 #photo img { display: block; width: min(680px, 100vw - 40px, (100vh - 130px) * 1.3333); height: auto; border: 14px solid #5a4030; border-radius: 4px }
@@ -62,7 +63,7 @@ body:has(#skip:not([hidden])) #tools { display: none }
 
 #goal { position: fixed; top: 22px; left: 26px; max-width: min(23rem, 58vw); font-size: 20px; opacity: 0; transition: opacity .7s }
 #goal.on { opacity: 1 }
-#prompt { position: fixed; left: 50%; bottom: 15vh; transform: translateX(-50%); min-height: 48px; padding: 8px 22px; border-radius: 24px; background: rgb(36 49 59 / .82); font-size: 19px }
+#prompt { width: max-content; max-width: calc(100vw - 40px); position: fixed; left: 50%; bottom: 15vh; transform: translateX(-50%); min-height: 48px; padding: 8px 22px; border-radius: 24px; background: rgb(36 49 59 / .82); font-size: 19px }
 #prompt b { color: var(--ember); margin-right: 10px }
 #prompt:active { transform: translateX(-50%) scale(.97) }
 #banner { position: fixed; left: 0; right: 0; bottom: calc(max(15vh, 92px) + 62px); text-align: center; opacity: 0; transition: opacity 1.4s; pointer-events: none; padding: 0 20px }

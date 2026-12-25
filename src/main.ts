@@ -34,7 +34,7 @@ const DAY_SECONDS = 20 * 60
 const WOOD_NEEDED = 4
 const HITS = 3
 const REGION_RADIUS = 88
-const EMBERS = { day: 0.16, night: 0.28, size: 11 }
+const EMBERS = { day: 0.16, night: 0.2, size: 11 }
 const ASLEEP = mist.uR.value
 const WAKE_SECONDS = 9
 const SUNRISE = 0.31
@@ -137,7 +137,7 @@ function currentGoal() {
 
 type Action = { label: string; run: () => void; plot?: number }
 function nearestAction(): Action | null {
-  if (stage !== 'play' || dressing.open || player.busy || opening.playing || opening.looking) return null
+  if (stage !== 'play' || dressing.open || player.busy || opening.rousing || opening.playing || opening.looking) return null
   const here = opening.action()
   if (here) return here
   const door = indoors.action(cat), mend = lit && !door && !indoors.inside && !indoors.passing ? repairs.ready(player) : null
@@ -270,7 +270,7 @@ function begin() {
   canvas.focus()
 }
 const mute = () => { $('mute').textContent = sound.toggle() ? 'Sound off' : 'Sound on' }
-const skipAhead = () => { if (stage === 'play' && opening.steps.done) skip = 0.125 }
+const skipAhead = () => { if (stage === 'play' && lit) skip = 0.125 }
 $('mute').onclick = mute
 $('time').onclick = skipAhead
 input.onKey = (k) => {
@@ -445,9 +445,10 @@ const LEVELS = [
 const LOW = 2
 const governor = createGovernor({ levels: LEVELS.length })
 const lookAt = makeLook(renderer, scene, camera), { focus } = lookAt
+let mirrored = -1
 const without = { mirror: false, shadows: false }
 const draw = () => {
-  if (!without.mirror && !indoors.inside) pond.reflect(renderer, scene, camera)
+  if (!without.mirror && (!indoors.inside || opening?.outside || Math.abs(clock - mirrored) > 0.02) && pond.reflect(renderer, scene, camera)) mirrored = clock
   if (!without.shadows) scenery.shadows.frame()
   indoors.draw(camera.position, lookAt.draw)
 }
@@ -502,8 +503,9 @@ function step(dt: number, time: number) {
     passed += s
     skip -= s
   }
+  const was = clock
   clock = (clock + passed) % 1
-  if (!opening.steps.done && stage === 'play' && clock > LATEST) clock = LATEST
+  if (!lit && stage === 'play' && was <= LATEST && clock > LATEST) clock = LATEST
 
   if (stage === 'waking') {
     wakeTime += dt
@@ -527,7 +529,7 @@ function step(dt: number, time: number) {
   }
 
   choosing?.update(dt, time, camera)
-  const free = stage === 'play' && !opening.playing && !opening.looking
+  const free = stage === 'play' && !opening.playing && !opening.rousing && !opening.looking
   if (stage === 'play') {
     opening.update(dt, time)
     const shine = opening.light((k) => k * k * (3 - 2 * k))
@@ -535,7 +537,7 @@ function step(dt: number, time: number) {
     if (shine) mist.uWave.value = shine.wave
   }
   player.bounds = opening.steps.done ? PLAY : LEASH
-  dressing.allow(free && !player.busy, dt)
+  dressing.allow(free && !player.busy && opening.mayDress, dt)
   const m = free && !dressing.open && !player.busy ? input.move() : { x: 0, y: 0, amount: 0 }
   dir.set(m.x * Math.cos(yaw) + m.y * Math.sin(yaw), 0, m.y * Math.cos(yaw) - m.x * Math.sin(yaw))
   let going = m.amount
@@ -555,7 +557,9 @@ function step(dt: number, time: number) {
   if (stage === 'play') indoors.walked()
   if (footfall) sound.footstep(pathDistance(player.pos.x, player.pos.z) < 1.3)
   if (player.atEdge && m.amount > 0.3 && time > edgeTold) {
-    say('', lit || opening.steps.warm && !opening.steps.done ? 'The mist is still too thick beyond here.' : 'The mist is too thick to go on.', 2600)
+    const line = lit || (opening.steps.warm && !opening.steps.done) ? 'The mist is still too thick beyond here.' : 'The mist is too thick to go on.'
+    if (opening.steps.done && !opening.thoughts.busy) say('', line, 2600)
+    else opening.tell(line)
     edgeTold = time + 9
   }
 
@@ -595,7 +599,8 @@ function step(dt: number, time: number) {
     prompt.dataset.for = action.label
     prompt.innerHTML = matchMedia('(pointer: coarse)').matches ? action.label : `<b>E</b>${action.label}`
   }
-  $('time').hidden = !opening.steps.done
+  $('time').hidden = !lit
+  $('dress').hidden = !opening.steps.past('cold')
   setGoal(free && !dressing.open ? currentGoal() : '')
 
   chops.forEach((c) => c.pale((1 - wake) * (1 - sky.night * 0.62)))

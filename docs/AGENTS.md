@@ -41,7 +41,7 @@ When building:
 | Two characters | `character-builder` for the look, then `wardrobe-engineer` for the new slots, then `motion-engineer` for how each one moves. Lead for choosing and naming | `reviewer`, then the owner | No |
 | Building kit, cottage inside and repairs | `world-engineer` | `reviewer` | Made |
 | Cooking | `crops-engineer`, with the lead | `reviewer` | No |
-| Opening cutscene | Lead, with `motion-engineer` | `reviewer`, then the owner | Decide then |
+| The opening | Lead, with `motion-engineer` | `reviewer`, then the owner | Decide then |
 | Second Hearth and first villager | `world-engineer` for the area, `character-builder` for the villager | `reviewer` | No, made by then |
 | Weather, then seasons | `weather-engineer` | `reviewer` | **Yes** |
 

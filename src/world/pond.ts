@@ -280,10 +280,10 @@ export function makePond() {
     nearness: (p: THREE.Vector3) => Math.max(0, 1 - Math.max(0, shoreDistance(p.x, p.z)) / 9),
     reflect(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
       const moved = eye.distanceTo(camera.position) > 0.6 || turn.angleTo(camera.quaternion) > 0.03
-      if (!moved && Math.hypot(camera.position.x - POND.x, camera.position.z - POND.z) > 38 && ++rest % 6) return
+      if (!moved && Math.hypot(camera.position.x - POND.x, camera.position.z - POND.z) > 38 && ++rest % 6) return false
       eye.copy(camera.position)
       turn.copy(camera.quaternion)
-      water.reflect(renderer, scene, camera, (on) => {
+      return water.reflect(renderer, scene, camera, (on) => {
         if (on) { see = mist.uSee.value; mist.uSee.value = 0 } else mist.uSee.value = see
       })
     },

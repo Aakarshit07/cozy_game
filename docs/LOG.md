@@ -4,6 +4,7 @@ What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pict
 
 ## 2026-12-25
 
+- **Version 5.10: the opening.** New game, then choose and name a character, then the whole opening in `STORY.md`, from the dark room to the picture of the Hearth. Its order and goals are rules in `src/game/opening/steps.ts`, with tests, and every step is saved. The mist can now have a second clear circle, used for the house. New pieces for the room: nightstand with a lamp, pegs and a picture. The picture was taken inside the game. Lighting the Hearth now brings the sunrise, so the valley wakes in daylight. Older saves skip the opening. Reviewed, and all eight findings fixed: the coat hung in the air from behind, dressing with the Clothes button did not count, day broke before the Hearth was lit, the lake shone white at night, two texts could overlap, the glow cut through the coat, a double press skipped the picture, and the goal showed before the eyes opened. The reviewer has not seen the fixes. Sound and real phones are not checked.
 - **The opening is decided.** The owner's new opening replaces the storm cutscene: a dark room, waking without memory, clothes, a fire in the house, a small clearing in the mist, then the photo that leads to the Hearth. The storm comes back later as memories. Documents only, nothing built.
 
 ## 2026-12-24
