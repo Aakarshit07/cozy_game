@@ -97,7 +97,7 @@ Only one bonus works at a time. The character shows it, such as rosy cheeks or a
 
 The siblings ran out of food, and now the valley feeds the hero again. The chapter ends with a full table, a warm house and a reason to leave.
 
-Later chapters: fishing, building, carts and animals.
+Later chapters: the donkey and the cart in chapter two, then fishing and building.
 
 ### The map
 
@@ -114,6 +114,17 @@ Later chapters: fishing, building, carts and animals.
 3. It has two pockets. **Useful** holds food, seeds and materials. **Keepsakes** holds the note, the old photo and what the sibling left on the trails.
 4. The player can pick up a keepsake and look at it, and the hero has a short thought about it. As memories return, those thoughts change. At first the note makes the hero ask "Who wrote this?", and later it makes them smile.
 5. Big things do not fit. Timber and furniture for other villages need a cart, from chapter two. Chopped logs are carried as they are today.
+
+### The donkey and the cart
+
+This opens chapter two.
+
+1. **A bell in the mist.** The hero hears a small bell off the road, follows it and finds a stubborn donkey.
+2. **Winning it over.** It ignores the hero until they offer something they gathered or cooked. Then it follows, as if it were its own idea.
+3. **The old cart.** One lies broken by the road, and the hero repairs it the way they repaired the house. The cat can ride along.
+4. **The donkey will not enter the mist.** It simply sits down. The cart goes only where Hearths have cleared the road.
+5. **It knows the way.** On the road it walks by itself, so the player can look around. To reach a place they have visited before, the player can nap in the cart and wake up there.
+6. **No chores.** It never goes hungry. A carrot makes it trot for a while, and brushing it is only for pleasure. The trot is the donkey's own bonus, so the hero can still have one.
 
 ## Differences from the current story
 
@@ -158,7 +169,10 @@ Later chapters: fishing, building, carts and animals.
 | The satchel view, with useful things and keepsakes | Adds | |
 | Thoughts about keepsakes change as memories return | Adds | |
 | Carts are for big loads | Adds | |
-| Fishing, building, carts and animals in later chapters | Adds | |
+| A donkey to befriend, and a cart to repair | Adds | |
+| The donkey stops where the mist begins | Adds | |
+| Napping in the cart to return to a visited place | Adds | |
+| Fishing and building in later chapters | Adds | |
 | The storm is shown at the start | **Changes** | It is not shown at the start, and comes back later as memories |
 
 ## Open
