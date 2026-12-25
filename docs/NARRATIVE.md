@@ -107,6 +107,14 @@ Later chapters: fishing, building, carts and animals.
 4. It shows where the player is, home, the Hearths and the trails they have found. There are no lists and no counters.
 5. The player opens it when they want it. There is no small map in the corner of the screen.
 
+### The satchel
+
+1. The inventory is a satchel. The player opens it and sees their things laid out on a cloth.
+2. Small things never run out of room. There are no slots, no weight and no sorting.
+3. It has two pockets. **Useful** holds food, seeds and materials. **Keepsakes** holds the note, the old photo and what the sibling left on the trails.
+4. The player can pick up a keepsake and look at it, and the hero has a short thought about it. As memories return, those thoughts change. At first the note makes the hero ask "Who wrote this?", and later it makes them smile.
+5. Big things do not fit. Timber and furniture for other villages need a cart, from chapter two. Chopped logs are carried as they are today.
+
 ## Differences from the current story
 
 | Part | Mark | Current story |
@@ -146,6 +154,10 @@ Later chapters: fishing, building, carts and animals.
 | A lantern to carry | Adds | |
 | The family's map, which fills in as the mist clears | Adds | |
 | The sibling's scribbles and dotted line on the map | Adds | |
+| Small things are kept with no limit | Same | |
+| The satchel view, with useful things and keepsakes | Adds | |
+| Thoughts about keepsakes change as memories return | Adds | |
+| Carts are for big loads | Adds | |
 | Fishing, building, carts and animals in later chapters | Adds | |
 | The storm is shown at the start | **Changes** | It is not shown at the start, and comes back later as memories |
 
