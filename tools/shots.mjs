@@ -116,7 +116,25 @@ if (which === 'play') {
   await p.evaluate(() => window.game.run(1)); await snap('play-1-who')
   await p.locator(`#choose input[value=${process.env.WHO ?? 'sister'}]`).check(); await p.fill('#choose [name=name]', ' Kim  KM ')
   await p.evaluate(() => window.game.run(1)); await snap('play-1-chosen')
-  await p.click('#choose button'); await p.evaluate(() => window.game.run(2)); await snap('play-2-mist')
+  await p.click('#choose button'); await p.evaluate(() => window.game.run(3)); await snap('play-2-lamp')
+  const act = (...a) => p.evaluate(async (list) => {
+    const g = window.game, { fromYard } = await import('/src/world/terrain.ts'), key = (t, c) => dispatchEvent(new KeyboardEvent(t, { code: c }))
+    for (const a of list) {
+      if (typeof a === 'number') { g.run(a); continue }
+      if (a === 'use') { key('keydown', 'KeyE'); key('keyup', 'KeyE'); continue }
+      if (a[0] === '#') { document.querySelector(a).click(); continue }
+      const [x, z] = a.split(',').map(Number), t = fromYard(x, z)
+      for (let i = 0; i < 900; i++) { const dx = t.x - g.player.pos.x, dz = t.z - g.player.pos.z; if (Math.hypot(dx, dz) < 0.35) break; g.cam(Math.atan2(-dx, -dz), 0.3, 8); if (!i) key('keydown', 'KeyW'); g.run(1 / 30) }
+      key('keyup', 'KeyW'); g.run(0.3)
+    }
+    return g.opening.steps.step
+  }, a)
+  const steps = []
+  steps.push(await act('#skip', 2.5, '0.4,-1', 'use', 3, '#clothes .done', 1)); await snap('play-2-dressed')
+  steps.push(await act('0.6,1.2', 'use', 5)); await snap('play-2-dark')
+  steps.push(await act('-1.5,4.7', '-3.1,5.3', '-4.9,3.6', '0.6,4.4', '0.6,3.3', 'use', 5, '-0.7,0', '-1.3,-0.5', 'use', 9)); await snap('play-2-parted')
+  steps.push(await act(5, '-0.6,-0.9', 'use', 0.3)); steps.push(await act('use', 5, '0.6,1.2', 'use', 4, '1.2,5.5', '2.45,8.6')); await snap('play-2-glow')
+  console.log('opening:', steps.join(' '))
   console.log(JSON.stringify(await p.evaluate(() => {
     const g = window.game, log = [], key = (t, c) => dispatchEvent(new KeyboardEvent(t, { code: c }))
     const go = (x, z, stop) => { for (let i = 0; i < 1500; i++) { const dx = x - g.player.pos.x, dz = z - g.player.pos.z; if (Math.hypot(dx, dz) < stop) return true; g.cam(Math.atan2(-dx, -dz), 0.2, 9); if (!i) key('keydown', 'KeyW'); g.run(1 / 30) } return false }
@@ -139,7 +157,7 @@ if (which === 'play') {
   console.log(JSON.stringify(await p.evaluate(() => window.game.state())))
 } else for (const n of which.split(',')) {
   const [t, eye, at, walk, pose] = VIEWS[n]
-  await open((pose === 'asleep' ? '?time=' : '?lit&time=') + t)
+  await open((pose === 'asleep' ? '?step=done&time=' : '?lit&time=') + t)
   if (pose === 'strip') { await strips(); continue }
   console.log(n, await p.evaluate(([e, l, walk, pose]) => {
     const g = window.game, q = g.player.pos

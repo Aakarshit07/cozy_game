@@ -2,11 +2,13 @@ import * as THREE from 'three'
 import { layers, type Random } from '../../../../engine/kit/index.ts'
 import { dropEmpty } from '../../../../engine/perf/trim.three.ts'
 import { Bits, box, mesh, pick } from '../../bits.ts'
+import { lambert } from '../../mist'
+import gathering from '../../../assets/gathering.jpg'
 import type { RoomPaints } from './paints.ts'
 import { quiltShape } from './quilt.ts'
 import { SIZES, rightward, type Placed, type Size } from './room.ts'
 
-export type Piece = { stand: THREE.Object3D[]; hang?: THREE.Object3D[]; fire?: THREE.Vector3 }
+export type Piece = { stand: THREE.Object3D[]; hang?: THREE.Object3D[]; fire?: THREE.Vector3; spot?: THREE.Vector3 }
 export type Make = { r: Random; paints: RoomPaints; size: Size; place: Placed; flue: THREE.Vector3 | null; top: number }
 
 const OAK = ['#b98f60', '#ad8356', '#c49a6a'], DARK = '#86654a', IRON = '#4d4a4c', COPPER = ['#d08a5c', '#c47c50'], SAGE = ['#94a88e', '#8ba087', '#9db096'], CLAY = '#e9dfcb'
@@ -28,6 +30,32 @@ const splay = (count: number, turn: number, foot: number, head: number, tall: nu
 function stool({ r, paints: { tint }, size: { wide, tall } }: Make): Piece {
   const top = wide / 2, m = tint(pick(r, OAK)), seat = lathe([[0, tall - 0.05], [top - 0.03, tall - 0.05], [top, tall - 0.03], [top - 0.005, tall], [top - 0.04, tall + 0.006], [0, tall - 0.012]], 18)
   return { stand: [mesh(seat, m), ...splay(3, r() * 6, top * 0.95, top * 0.55, tall - 0.03, 0.028, tint(DARK))] }
+}
+
+function nightstand({ r, paints: { tint }, size: { wide, deep, tall } }: Make): Piece {
+  const wood = tint(OAK[1]), dark = tint(DARK), z = deep / 2, stand: THREE.Object3D[] = [mesh(box(wide, 0.045, deep, 0.018, 2), wood, 0, tall - 0.022, z), mesh(box(wide - 0.06, 0.15, deep - 0.06, 0.02, 1), tint(pick(r, OAK)), 0, tall - 0.12, z), mesh(new THREE.SphereGeometry(0.02, 8, 6), tint(COPPER[1]), 0, tall - 0.12, deep - 0.02), mesh(box(wide - 0.08, 0.03, deep - 0.08, 0.012, 1), wood, 0, 0.14, z)]
+  for (const x of [-1, 1]) for (const d of [-1, 1]) stand.push(mesh(box(0.045, tall - 0.03, 0.045, 0.014, 1), dark, x * (wide / 2 - 0.04), (tall - 0.03) / 2, z + d * (deep / 2 - 0.04)))
+  const brass = tint(COPPER[1])
+  stand.push(mesh(lathe([[0, 0], [0.085, 0], [0.09, 0.015], [0.05, 0.03], [0.055, 0.045], [0.075, 0.075], [0.06, 0.105], [0.028, 0.12], [0, 0.12]], 16), brass, 0, tall, z), mesh(lathe([[0.034, 0.125], [0.052, 0.165], [0.05, 0.2], [0.03, 0.25], [0.026, 0.3], [0.024, 0.3], [0.028, 0.25], [0.047, 0.2], [0.049, 0.165], [0.032, 0.128]], 14), tint('#c9d2d0'), 0, tall, z))
+  return { stand, spot: new THREE.Vector3(0, tall + 0.18, z) }
+}
+
+function pegs({ paints: { tint }, size: { wide } }: Make): Piece {
+  const hang: THREE.Object3D[] = [mesh(box(wide, 0.09, 0.03, 0.012, 1), tint(DARK), 0, 1.72, 0.02)]
+  for (const x of [-0.24, 0, 0.24]) {
+    const peg = mesh(new THREE.CylinderGeometry(0.012, 0.017, 0.1, 8).rotateX(Math.PI / 2 - 0.25), tint(OAK[2]), x, 1.73, 0.075)
+    hang.push(peg, mesh(new THREE.SphereGeometry(0.02, 8, 6), tint(OAK[2]), x, 1.742, 0.125))
+  }
+  return { stand: [], hang, spot: new THREE.Vector3(0, 1.7, 0.09) }
+}
+
+const PICTURE = { wide: 0.5, tall: 0.38, y: 1.46, edge: 0.045 }
+function picture({ paints: { tint } }: Make): Piece {
+  const { wide, tall, y, edge } = PICTURE, wood = tint(DARK), m = lambert({ map: new THREE.TextureLoader().load(gathering, (t) => { t.colorSpace = THREE.SRGBColorSpace }), color: '#ffffff' })
+  m.userData.seeThrough = 'home'
+  const hang: THREE.Object3D[] = [mesh(new THREE.PlaneGeometry(wide - edge, tall - edge), m, 0, y, 0.022)]
+  for (const s of [-1, 1]) hang.push(mesh(box(wide + edge, edge, 0.04, 0.012, 1), wood, 0, y + (s * tall) / 2, 0.02), mesh(box(edge, tall, 0.04, 0.012, 1), wood, (s * wide) / 2, y, 0.02))
+  return { stand: [], hang, spot: new THREE.Vector3(0, y, 0.06) }
 }
 
 function table({ r, paints: { tint }, size: { wide, tall } }: Make): Piece {
@@ -159,4 +187,4 @@ function loft(rings: { x: number; y: number; z: number; w: number; d: number }[]
   return g
 }
 
-export const DRAWN: Record<keyof typeof SIZES, (m: Make) => Piece> = { stool, table, bed, worktop, fireplace }
+export const DRAWN: Record<keyof typeof SIZES, (m: Make) => Piece> = { stool, nightstand, pegs, picture, table, bed, worktop, fireplace }

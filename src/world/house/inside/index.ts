@@ -47,19 +47,20 @@ function standFor(house: House, p: Placed) {
 }
 
 function furnish(build: Build, room: Room) {
-  const { house, paints } = build, always = new THREE.Group(), hung = new Map<string, THREE.Group>(), fires: THREE.Vector3[] = []
+  const { house, paints } = build, always = new THREE.Group(), hung = new Map<string, THREE.Group>(), fires: THREE.Vector3[] = [], spots: Record<string, THREE.Vector3> = {}
   for (const [name, p] of Object.entries(room)) {
     const at = standFor(house, p), over = at.clone(), flue = flueOf(house, p)
     at.updateMatrixWorld(true)
     const piece: Piece = DRAWN[p.kind]({ r: house.random(name), paints, size: sizeOf(p), place: p, flue: flue && at.worldToLocal(flue), top: innerTop(house) - FLOOR })
-    at.add(...piece.stand)
+    if (piece.stand.length) at.add(...piece.stand)
     always.add(at)
     if (piece.fire) fires.push(at.localToWorld(piece.fire))
+    if (piece.spot) spots[name] = at.localToWorld(piece.spot)
     if (!piece.hang || !('on' in p)) continue
     over.add(...piece.hang)
     hung.set(p.on, (hung.get(p.on) ?? new THREE.Group()).add(over))
   }
-  return { always, hung, fires }
+  return { always, hung, fires, spots }
 }
 
 function facesOf(build: Build, hung: Map<string, THREE.Group>, leaves: THREE.Group[]) {
@@ -81,7 +82,7 @@ export function makeInside(site: Site, room: Room, alike: Alike) {
   const wrong = roomProblems(site.house, room)
   if (wrong.length) throw new Error(`room: ${wrong.join('; ')}`)
   const paints: RoomPaints = makeRoomPaints(), group = new THREE.Group(), fire = makeFire(ROOM_FIRE), halo = glow('#ff9d45', 1.5, 0), at = new THREE.Vector3()
-  let faces: Face[] = [], leaves: THREE.Group[] = [], content = new THREE.Group(), always = new THREE.Group(), hearth = new THREE.Vector3(0, FLOOR, 0)
+  let faces: Face[] = [], leaves: THREE.Group[] = [], content = new THREE.Group(), always = new THREE.Group(), hearth = new THREE.Vector3(0, FLOOR, 0), spots: Record<string, THREE.Vector3> = {}
   for (const log of fire.logs.children) log.visible = true
   const boxes = Object.values(room).map((p) => ({ ...boxOf(site.house, p), round: sizeOf(p).round }))
 
@@ -98,6 +99,7 @@ export function makeInside(site: Site, room: Room, alike: Alike) {
     content = new THREE.Group()
     content.add(always, ...faces.map((f) => f.group))
     hearth = made.fires[0] ?? hearth
+    spots = made.spots
     fire.group.position.copy(hearth)
     halo.position.copy(hearth).add(at.set(0, 0.45, 0.1))
     fire.group.visible = halo.visible = made.fires.length > 0
@@ -108,7 +110,7 @@ export function makeInside(site: Site, room: Room, alike: Alike) {
   draw()
   group.add(fire.group, halo)
   return {
-    group, boxes, inside: insideOf(site.house), pane: paints.pane, hearth: () => hearth, leaves: () => leaves, redraw: draw,
+    group, boxes, inside: insideOf(site.house), pane: paints.pane, hearth: () => hearth, spot: (name: string) => spots[name], leaves: () => leaves, redraw: draw,
     look(eye: THREE.Vector3, full: boolean) {
       const here = group.worldToLocal(at.copy(eye))
       for (const f of faces) f.group.visible = here.clone().sub(f.from).dot(f.into) > SHOWN

@@ -14,6 +14,9 @@ import { alike, type makeStage } from './stage'
 const DOOR = { name: 'door', near: 1.95, aside: 1.25, pull: 9, rest: 0.7 }
 const VIEW = { pitch: 0.52, least: 0.02, most: 1.2, dist: 7.4, close: 4, far: 10, up: 1.05, lookUp: 1.85, nearer: 0.72, middle: 0.45 }
 const FIRE = { color: '#ff9a4c', reach: 8, fade: 1.2, up: 0.55, out: 0.55, day: 3.2, night: 6.5 }
+const SPILL = { x: -0.4, y: 1.7, z: 3.7, power: 11 }
+const MOON = { fill: 1.4, color: new THREE.Color('#8fb0e6') }
+const LAMP = { color: '#ffb45e', power: 2.6, off: new THREE.Vector3(-0.15, 0.16, 0.05) }
 const ROOM_LIGHT = { day: 1.5, night: 0.8, warm: new THREE.Color('#ffe2b8'), floor: new THREE.Color('#a9825c') }
 const PANE = { day: 1.1, night: 0.55 }
 const TEAR = { above: 0.4, steep: 0.42, near: 13 }
@@ -33,7 +36,7 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
   const passage = makePassage(walk, site.house, DOOR.name, swing), away = [cottage.group, ...hidden]
   const at = new THREE.Vector3(), hole = tearSpot(), dark = darkness()
   const { shadow } = sky.sun, usual = { reach: shadow.camera.right, bias: shadow.bias, normal: shadow.normalBias }
-  let rest = 0, inside = false, switched = false, veiled = false, full = false, roof = cottage.state('roof'), swinging = false, pitch = VIEW.pitch, dist = VIEW.dist
+  let rest = 0, inside = false, aside = false, switched = false, veiled = false, full = false, roof = cottage.state('roof'), swinging = false, pitch = VIEW.pitch, dist = VIEW.dist
   const stay = new THREE.Group(), front = site.house.parts.find((p) => p.name === DOOR.name)!
   hang({ group: stay }, front, 0, 0).add(...doorstep(site.paints))
   stay.position.copy(cottage.group.position)
@@ -44,12 +47,14 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
   room.group.position.copy(cottage.group.position)
   room.group.rotation.copy(cottage.group.rotation)
   scene.add(room.group)
+  const within = () => inside && !aside
   for (const l of [light, ...site.lamps]) scene.attach(l)
   light.color.set(FIRE.color)
   light.distance = FIRE.reach
   light.decay = FIRE.fade
   room.group.updateMatrixWorld(true)
-  light.position.copy(room.group.localToWorld(room.hearth().clone().add(at.set(0, FIRE.up, FIRE.out))))
+  const byFire = room.group.localToWorld(room.hearth().clone().add(at.set(0, FIRE.up, FIRE.out)))
+  light.position.copy(byFire)
   player.keep = (p) => {
     const local = toYard(p.x, p.z)
     walk.keep(local)
@@ -126,7 +131,7 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
     return at.y > TEAR.above && at.z > 0 && at.length() < TEAR.near
   }
   function glimpse(camera: THREE.Vector3) {
-    const ajar = swinging || cottage.state(DOOR.name) === 'open', peek = !inside && throughTheRoof(camera), show = inside || ajar || (peek && full)
+    const ajar = swinging || cottage.state(DOOR.name) === 'open', peek = !within() && throughTheRoof(camera), show = within() || ajar || (peek && full)
     room.group.visible = show || peek
     if (dark) dark.visible = !room.group.visible && roof === 'torn'
     if (room.group.visible) room.look(camera, show)
@@ -139,6 +144,7 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
     room,
     hide(o: THREE.Object3D) { away.push(o) },
     set(p: number, d: number) { pitch = p; dist = d },
+    away(on: boolean) { aside = on; closerShadows(!on); switched = true },
     switched() { const was = switched; switched = false; return was },
     action(cat: { x: number; z: number }) {
       if (passage.now || rest > 0) return null
@@ -170,25 +176,36 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
       aim.set(COTTAGE.x + (player.pos.x - COTTAGE.x) * c, THREE.MathUtils.lerp(VIEW.lookUp, VIEW.up, down), COTTAGE.z + (player.pos.z - COTTAGE.z) * c)
       eye.set(aim.x + Math.sin(yaw) * Math.cos(pitch) * far, aim.y + Math.sin(pitch) * far, aim.z + Math.cos(yaw) * Math.cos(pitch) * far)
     },
-    update(dt: number, time: number, wake: number, camera: THREE.Vector3) {
+    update(dt: number, time: number, wake: number, camera: THREE.Vector3, fire = wake, lamp = 0) {
       turnLeaf(dt)
       rest = Math.max(0, rest - dt)
       if (roof !== cottage.state('roof')) { roof = cottage.state('roof'); room.redraw() }
       const show = glimpse(camera)
-      if (!room.group.visible) { light.intensity = 0; return }
-      const glow = room.burn(wake > 0.05 ? Math.min(1, wake * 2) : 0, time, sky.night)
-      light.intensity = show ? glow * THREE.MathUtils.lerp(FIRE.day, FIRE.night, sky.night) : 0
+      if (!show) {
+        const out = fromYard(SPILL.x, SPILL.z)
+        light.position.set(out.x, SPILL.y, out.z)
+        light.color.set(FIRE.color)
+        light.intensity = fire * (1 - wake) * sky.night * SPILL.power
+      }
+      if (!room.group.visible) return
+      const glow = room.burn(Math.max(fire, wake > 0.05 ? Math.min(1, wake * 2) : 0), time, sky.night)
+      const lit = lamp > glow
+      if (show && lit) light.position.copy(room.group.localToWorld(at.copy(room.spot('nightstand')).add(LAMP.off)))
+      else if (show) light.position.copy(byFire)
+      if (show) light.color.set(lit ? LAMP.color : FIRE.color)
+      if (show) light.intensity = (lit ? lamp * LAMP.power : glow * THREE.MathUtils.lerp(FIRE.day, FIRE.night, sky.night))
       room.pane.emissive.copy(sky.fill.color).lerp(sky.sun.color, 0.3 * wake)
       room.pane.emissiveIntensity = THREE.MathUtils.lerp(PANE.day, PANE.night, sky.night) * (0.6 + 0.4 * wake)
-      if (!inside) return
+      if (!within()) return
       for (const l of site.lamps) l.intensity = 0
-      sky.fill.intensity *= THREE.MathUtils.lerp(ROOM_LIGHT.day, ROOM_LIGHT.night, sky.night)
+      sky.fill.intensity *= THREE.MathUtils.lerp(ROOM_LIGHT.day, ROOM_LIGHT.night, sky.night) * THREE.MathUtils.lerp(MOON.fill, 1, Math.max(wake, fire))
+      sky.fill.color.lerp(MOON.color, 0.4 * (1 - Math.max(wake, fire)))
       sky.fill.color.lerp(ROOM_LIGHT.warm, 0.25 * wake)
       sky.fill.groundColor.lerp(ROOM_LIGHT.floor, 0.6 * wake)
     },
     draw(camera: THREE.Vector3, picture: () => void) {
       glimpse(camera)
-      if (!inside) return picture()
+      if (!within()) return picture()
       for (const o of away) o.visible = false
       scenery.shadows.unseen(away)
       stay.visible = true

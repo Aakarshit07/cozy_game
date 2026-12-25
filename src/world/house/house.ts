@@ -24,8 +24,8 @@ export function makeHouse(recipe: HouseRecipe, swap: Swap) {
       sections.set(section, fresh)
       swap(old, fresh)
     },
-    update(wake: number, night: number) {
-      pane.emissiveIntensity = wake * (0.05 + night * 0.95) * 2.1
+    update(wake: number, night: number, fire = 0) {
+      pane.emissiveIntensity = Math.max(wake, fire) * (0.05 + night * 0.95) * 2.1
       lampGlass.emissiveIntensity = wake * night * 3
       for (const lamp of site.lamps) lamp.intensity = wake * night * 15
     },

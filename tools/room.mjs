@@ -14,7 +14,7 @@ p.setDefaultTimeout(90000)
 p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ReadPixels/.test(m.text())) console.log(m.type(), m.text().slice(0, 900)) })
 p.on('pageerror', (e) => { console.log('PAGE ERROR', e.message); process.exitCode = 1 })
 await p.addInitScript(() => { try { localStorage.clear() } catch {} })
-await p.goto(`http://localhost:${process.env.PORT ?? 5199}/?${state === 'asleep' ? '' : 'lit&'}time=${time}`)
+await p.goto(`http://localhost:${process.env.PORT ?? 5199}/?${state === 'asleep' ? 'step=done&' : 'lit&'}time=${time}`)
 await p.waitForFunction(() => window.game)
 await p.evaluate((person) => {
   const g = window.game

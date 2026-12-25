@@ -23,7 +23,7 @@ p.setDefaultTimeout(90000)
 p.on('pageerror', (e) => { errors++; console.log('PAGE ERROR', e.message) })
 p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ReadPixels/.test(m.text())) { errors++; console.log(m.text().slice(0, 600)) } })
 await p.addInitScript(() => { try { localStorage.clear() } catch {} })
-await p.goto(`http://localhost:${process.env.PORT ?? 5199}/?${time === 'mist' ? 'time=0.42' : `lit&time=${time}`}`)
+await p.goto(`http://localhost:${process.env.PORT ?? 5199}/?${time === 'mist' ? 'step=done&time=0.42' : `lit&time=${time}`}`)
 await p.waitForFunction(() => window.game)
 const cost = await p.evaluate(async ({ from, name, states, seed }) => {
   const g = window.game, paths = ['/src/world/house/house.ts', from, '/src/world/terrain.ts']

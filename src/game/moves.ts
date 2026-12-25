@@ -91,6 +91,16 @@ export const MOVES = list({
       { at: 4.4, pose: stand },
     ],
   },
+  shiver: {
+    length: 2.6, in: 0.35, out: 0.45,
+    keys: [
+      { at: 0, pose: stand },
+      { at: 0.4, pose: { ...rest, crouch: 0.02, pitch: 0.12, armLx: -0.72, armRx: -0.78, armLy: 0.75, armRy: 0.75, armLz: -0.05, armRz: -0.05, elbowL: 1.75, elbowR: 1.8, headX: 0.16 } },
+      ...Array.from({ length: 14 }, (_, i) => ({ at: 0.5 + i * 0.11, pose: { roll: i % 2 ? 0.014 : -0.014, twist: i % 2 ? -0.025 : 0.025, headZ: i % 2 ? 0.02 : -0.02, elbowL: i % 2 ? 1.72 : 1.8, elbowR: i % 2 ? 1.84 : 1.76 } })),
+      { at: 2.05, pose: { roll: 0, twist: 0, headZ: 0, pitch: 0.1, armLx: -0.72, armRx: -0.78, armLy: 0.75, armRy: 0.75, elbowL: 1.75, elbowR: 1.8, headX: 0.1 } },
+      { at: 2.6, pose: stand },
+    ],
+  },
   pickup: {
     length: 0.85, in: 0.1, out: 0.25, events: { grab: 0.28 },
     keys: [

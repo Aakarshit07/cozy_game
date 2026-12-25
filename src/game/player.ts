@@ -16,6 +16,7 @@ export class Player {
   pos = this.group.position
   speed = 0
   atEdge = false
+  bounds: { x: number; z: number; r: number } = PLAY
   keep: (at: THREE.Vector3) => void = () => {}
   readonly rig = makeRig()
   private animator: Animator
@@ -87,11 +88,11 @@ export class Player {
     for (const c of solids) this.pushOut(c.x, c.z, c.r + 0.3, c.slip)
     stayAshore(this.pos)
     this.keep(this.pos)
-    const ex = this.pos.x - PLAY.x, ez = this.pos.z - PLAY.z, e = Math.hypot(ex, ez)
-    this.atEdge = e > PLAY.r - 0.5
-    if (e > PLAY.r) {
-      this.pos.x = PLAY.x + (ex / e) * PLAY.r
-      this.pos.z = PLAY.z + (ez / e) * PLAY.r
+    const { bounds } = this, ex = this.pos.x - bounds.x, ez = this.pos.z - bounds.z, e = Math.hypot(ex, ez)
+    this.atEdge = e > bounds.r - 0.5
+    if (e > bounds.r) {
+      this.pos.x = bounds.x + (ex / e) * bounds.r
+      this.pos.z = bounds.z + (ez / e) * bounds.r
     }
     this.pos.y = ease(this.pos.y, ground(this.pos.x, this.pos.z), 32, dt)
 

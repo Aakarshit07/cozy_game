@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { HEARTH } from './terrain'
+import { COTTAGE as COTTAGE_SPOT, HEARTH } from './terrain'
 
 const chunk = THREE.ShaderChunk as Record<string, string>
 chunk.lights_lambert_pars_fragment = chunk.lights_lambert_pars_fragment.replace(
@@ -30,6 +30,7 @@ chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace(
 export const mist = {
   uC: { value: new THREE.Vector2(HEARTH.x, HEARTH.z) },
   uR: { value: -20 },
+  uHome: { value: new THREE.Vector3(COTTAGE_SPOT.x, COTTAGE_SPOT.z, -20) },
   uWave: { value: 0 },
   uMist: { value: new THREE.Color('#a9b4bc') },
   uAir: { value: new THREE.Color('#cfe3ea') },
@@ -54,10 +55,14 @@ function paintNoise() {
   return t
 }
 
-export const mistGLSL = `
-uniform vec2 uC; uniform float uR, uWave, uTime, uDusk, uSee, uGone, uHid; uniform vec3 uMist, uAir;
+const CLEARED = `
+uniform vec2 uC; uniform float uR; uniform vec3 uHome;
+float beyond(vec2 p){ return min(distance(p,uC)-uR, (distance(p,uHome.xy)-uHome.z)*2.2); }`
+
+export const mistGLSL = `${CLEARED}
+uniform float uWave, uTime, uDusk, uSee, uGone, uHid; uniform vec3 uMist, uAir;
 float edgeAt(vec2 p){
-  return distance(p,uC) + sin(p.x*.17+uTime*.12)*1.6 + sin(p.y*.23-uTime*.1)*1.4;
+  return beyond(p) + sin(p.x*.17+uTime*.12)*1.6 + sin(p.y*.23-uTime*.1)*1.4;
 }
 float dapple(vec3 p){
   vec2 q = p.xz - p.y*vec2(.9,.95) + uTime*vec2(.12,.05);
@@ -67,23 +72,23 @@ float dapple(vec3 p){
 vec3 applyMist(vec3 c, vec3 wp){
   float d = distance(cameraPosition, wp);
   float q = edgeAt(wp.xz);
-  float asleep = smoothstep(uR-8., uR+3., q);
-  float camAsleep = smoothstep(uR-6., uR+6., distance(cameraPosition.xz,uC));
+  float asleep = smoothstep(-8., 3., q);
+  float camAsleep = smoothstep(-6., 6., beyond(cameraPosition.xz));
   float l = dot(c, vec3(.3,.55,.15));
   c = mix(c, vec3(l)*vec3(.42,.62,1.75), uDusk*.62*smoothstep(1.15,.55,c.r/(c.b+.002)));
   c = mix(c, mix(vec3(l)*vec3(.98,1.08,1.17), c, .22), asleep);
-  float path = mix(max(q-uR,0.), d, camAsleep);
+  float path = mix(max(q,0.), d, camAsleep);
   float grey = (1.-exp(-pow(path*mix(.055,.03,camAsleep),1.3)))*asleep;
   float air = (1.-exp(-pow(d*.0085,1.6)))*(1.-camAsleep*asleep);
   c = mix(c, uAir, air);
   c = mix(c, uMist, grey);
-  float ring = exp(-pow((q-uR)/2.6,2.))*uWave;
+  float ring = exp(-pow(q/2.6,2.))*uWave;
   return c + vec3(1.,.55,.18)*ring*.9;
 }`
 
 export const AWAKE = `
   vec2 ip = (modelMatrix * instanceMatrix * vec4(0.,0.,0.,1.)).xz;
-  float awake = 1.-smoothstep(uR-9., uR-1., distance(ip,uC));`
+  float awake = 1.-smoothstep(-9., -1., beyond(ip));`
 
 type See = true | 'close' | 'home'
 const GAP = { true: 1, close: 0.4, home: 0.2 }, NEAR = { true: [4, 2.6], close: [4, 2.6], home: [2, 1] }, HOLE = { true: [0.25, 0.15], close: [0.25, 0.15], home: [0.4, 0.2] }
@@ -107,7 +112,7 @@ export function misty<T extends THREE.Material>(m: T, vertex = '', header = ''):
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, mist)
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWp; uniform vec2 uC; uniform float uR, uTime;\n${header}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWp; uniform float uTime;\n${CLEARED}\n${header}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertex}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 mw = vec4(transformed,1.);

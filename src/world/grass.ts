@@ -100,7 +100,7 @@ export function makeGrass() {
       float away = distance(at,gCentre)/(gSize*.5);
       float hgt = soil.a*(.7+tuftOwn*.6)*(1.-smoothstep(.72,1.,away))*step(.06,soil.a);
       ${li ? 'hgt *= smoothstep(8.5,12.5,distance(at,gNear));' : ''}
-      float awake = 1.-smoothstep(uR-9., uR-1., distance(at,uC));
+      float awake = 1.-smoothstep(-9., -1., beyond(at));
       hgt *= mix(.7,1.,awake);
       float comb = 1.4*sin(at.x*.31+at.y*.17)+1.2*sin(at.y*.43-at.x*.12)+.9*sin(at.x*1.3+at.y*.9)+(turn-3.14)*.3;
       float tuft = .5+.5*sin(at.x*2.3+1.3*sin(at.y*1.9))*sin(at.y*2.7+at.x*.6);

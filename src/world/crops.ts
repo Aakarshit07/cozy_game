@@ -297,7 +297,7 @@ export function makeCropBeds() {
   const mat = misty(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), `
     vec4 root = modelMatrix * batchingMatrix * vec4(0.,0.,0.,1.);
     float up = max(0., transformed.y);
-    transformed.y *= mix(.78, 1., 1.-smoothstep(uR-9., uR-1., distance(root.xz,uC)));
+    transformed.y *= mix(.78, 1., 1.-smoothstep(-9., -1., beyond(root.xz)));
     float stir = 1. + 3.*rustle.z*(1.-smoothstep(.5,1.2,distance(root.xz,rustle.xy)));
     transformed.x += (sin(uTime*1.5+root.x*1.9+root.z)*.055 + sin(uTime*4.1+position.x*8.+root.z*3.)*.016)*up*stir;
     transformed.z += (sin(uTime*1.2+root.z*1.7)*.04 + sin(uTime*3.7+position.z*9.+root.x*3.)*.016)*up*stir;`, 'uniform vec3 rustle;')

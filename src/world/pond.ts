@@ -236,7 +236,7 @@ export function makePond() {
       uniforms: mist,
       glsl: `${mistGLSL}
         vec3 waterAir(vec3 c, vec3 p){ return applyMist(c, p); }
-        float waterLife(vec3 p){ return 1.-smoothstep(uR-9., uR+1., edgeAt(p.xz)); }`,
+        float waterLife(vec3 p){ return 1.-smoothstep(-9., 1., edgeAt(p.xz)); }`,
     },
   })
   const ring = (x: number, z: number, s: number) => water.ripples.add(x, z, s)

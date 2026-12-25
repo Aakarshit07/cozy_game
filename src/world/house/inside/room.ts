@@ -12,6 +12,9 @@ export const SIZES: Record<string, Size> = {
   bed: { wide: 1.16, deep: 2.06, tall: 1.12 },
   worktop: { wide: 2.4, deep: 0.62, tall: 0.88 },
   table: { wide: 1.04, deep: 1.04, tall: 0.74, round: true },
+  nightstand: { wide: 0.42, deep: 0.42, tall: 0.56 },
+  pegs: { wide: 0.7, deep: 0.16, tall: 1.5 },
+  picture: { wide: 0.5, deep: 0.05, tall: 1.5 },
   stool: { wide: 0.4, deep: 0.4, tall: 0.45, round: true },
 }
 
@@ -19,6 +22,9 @@ export const COTTAGE_ROOM: Room = {
   fireplace: { kind: 'fireplace', on: 'back', at: -1.9 },
   bed: { kind: 'bed', on: 'right', at: -1.49 },
   kitchen: { kind: 'worktop', on: 'right', at: 0.84, wide: 2.5, basin: 0, pans: 1.36 },
+  nightstand: { kind: 'nightstand', on: 'right', at: -0.665 },
+  picture: { kind: 'picture', on: 'back', at: -0.6 },
+  pegs: { kind: 'pegs', on: 'back', at: 0.42 },
   table: { kind: 'table', x: -1.72, z: 0.74 },
   'fire stool': { kind: 'stool', x: -0.94, z: 0.42 },
   'window stool': { kind: 'stool', x: -2.42, z: 1.28 },

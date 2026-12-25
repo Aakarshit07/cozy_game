@@ -151,6 +151,17 @@ export class Sound {
     this.tone(150, this.ctx.currentTime, 0.14, 0.35, 'triangle', 90)
     this.burst(700, 0.08, 0.25)
   }
+  puff() {
+    if (!this.ctx) return
+    this.burst(900, 0.5, 0.12, undefined, 'lowpass', 0.6)
+  }
+  kindle() {
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    this.burst(480, 1.1, 0.4, t, 'lowpass')
+    ;[220, 329.6, 440, 554.4].forEach((f, i) => this.tone(f, t + 1.2 + i * 0.5, 4, 0.08, 'triangle', undefined, this.music, 0.06))
+    this.music.gain.setTargetAtTime(0.7, t, 0.3)
+  }
   ignite() {
     if (!this.ctx) return
     const t = this.ctx.currentTime
