@@ -19,7 +19,7 @@ A small family lives happily in a village until a storm takes it all away. The b
 It plays before the first scene, and the player can skip it.
 
 1. **The village.** The family's ordinary, happy evening, with one funny moment between the siblings.
-2. **The storm.** Wind, mist, and lights going out one by one. Houses are damaged, but nobody is shown hurt.
+2. **The storm.** Wind, mist, and lights going out one by one. The last and biggest is the Hearth, blown out by the wind. Houses are damaged, but nobody is shown hurt.
 3. **The siblings.** They hold on to each other as everything turns grey. The comic ends here.
 
 ### The waking
@@ -38,6 +38,8 @@ The hero is whichever sibling the player chose. The other is the one who is miss
 4. The food ran out.
 
 This is story only: there is no hunger or health meter. The comic does not show these days. The player finds them through clues in the house, such as two bowls, empty jars and a used-up wood basket, and later through memories.
+
+The hero slept through these days, so the memories are half-heard: a voice, the smell of soup, someone grumbling while tucking them in. The player gets to know the sibling this way before meeting them.
 
 ### Why the sibling left
 
@@ -79,6 +81,8 @@ Trails are what the missing sibling left behind on the way, such as a mark on a 
 | The sibling left for food and a way to stop the mist | Adds | Where they are is not decided |
 | The sibling knew small fires help, but gave up on the Hearth | Adds | |
 | The photo makes the hero think of a bigger fire | Same | |
+| The comic shows the storm blowing out the Hearth | Adds | |
+| The later memories are half-heard, not seen | Adds | What each memory shows is not decided |
 | Later memories show the days after the storm | **Changes** | They bring back the storm |
 | A note by the bed, from someone the hero does not remember | Adds | |
 | The mist hid the road behind the sibling | Adds | |
