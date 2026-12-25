@@ -16,13 +16,32 @@ A small family lives happily in a village until a storm takes it all away. The b
 
 The siblings are young teenagers, about 13 to 15.
 
+### The chapters
+
+Each chapter teaches one new thing and opens a bigger circle.
+
+| Chapter | Circle | What the player learns | How it ends |
+|---|---|---|---|
+| **0. Prologue**, at night | The house | Fire, clearing mist, one small repair, the torch | Morning comes |
+| **1. The village around you** | The broken houses nearby | Gathering, tracking, finding recipes and clues, lighting the Hearth | The clues form a page: someone was here, and left |
+| **2. Leaving home** | A walk away | Cooking, farming, packing food, the first animals | The hero wins over the donkey |
+| **3. The open road** | The next villages | The cart, faster travel, restoring homes | The first family returns, with news of the sibling |
+
+**0. Prologue.** The hero wakes, gathers leftover wood and lights the fire in the house. The mist pulls back from the area around it, still in the dark. The first sunrise is the reward.
+
+**1. The village around you.** The hero says they are getting hungry, which is a line and not a meter. They look through the broken houses, gather food and find recipes they cannot cook yet. The old photo makes them wonder about a bigger fire. They cut logs, light the Hearth, and the mist clears from the whole area. New clues appear, and together they form a page. At home the hero finds the family's old map and the first trail.
+
+**2. Leaving home.** The hero cooks the first stew, learns to farm, packs food in the satchel and walks further than before.
+
+**3. The open road.** The hero repairs the cart, travels faster and brings the first home back.
+
 ### The start screens
 
 1. **Title.** A warm, cozy home by firelight with the kid inside. "Start a new game" is in the center, with the basic controls.
 2. **Character.** Two columns: the character on the left, the name and Play on the right. There is no age field, because each sibling has a fixed age.
 3. **The comic**, below.
 
-### Chapter one, the comic
+### The comic
 
 It plays before the first scene, and the player can skip it.
 
@@ -56,7 +75,7 @@ The hero slept through these days, so the memories are half-heard: a voice, the 
 ### Why the sibling left
 
 1. With no food left, the sibling had to go out to gather supplies and find a way to deal with the mist. They tucked the hero in and lit the lamp.
-2. They left a short note by the bed: "Gone to find food, and a way to stop this mist. Keep the fire going. Don't wander off." The hero has no memory, so they do not know who wrote it. By the time they wake, the fire is out.
+2. They left a note by the bed: "Gone to find food, and a way to stop this mist. Keep the fire going. Don't wander off." The note is torn. By the bed the hero reads only "Keep the fire going. Don't wander off." The missing pieces are in the houses nearby, and finding them is what forms the page in chapter one. The hero has no memory, so they do not know who wrote it. By the time they wake, the fire is out.
 3. The mist closed in behind the sibling and hid the road, so they cannot get back.
 
 ### Why the sibling did not light the Hearth
@@ -83,7 +102,7 @@ Bonuses only. Eating, resting and keeping warm make the hero better for a while.
 | Eats a warm meal | Runs faster |
 | Sits by the fire | Chops faster |
 | Sleeps in bed | Wakes to a clear morning, with fresh things to gather |
-| Carries a lit lantern | Sees hidden things and trails nearby |
+| Carries the stone lantern | Sees hidden things and trails nearby |
 
 Only one bonus works at a time. The character shows it, such as rosy cheeks or a warm glow, and there are no icons.
 
@@ -98,27 +117,20 @@ The extra fades only by doing other things, never by time. Staying away costs no
 
 Skills are separate from the bonuses above, so the hero can have both. There is no bar for a skill: the hero shows it with a cleaner swing or a quiet hum.
 
-### What the player does in chapter one
+### Light at night
 
-1. **Fire.** Gather leftover wood and warm the house.
-2. **Chopping.** Cut logs and light the Hearth.
-3. **Gathering and growing.** Berries, fruit, mushrooms and herbs appear where the mist has cleared. The garden grows again, watered from the repaired well.
-4. **One warm meal.** Cook the first stew in the empty kitchen, and get the first bonus.
-5. **Repairs.** Fix the house, then find the family's old map and the first trail, which points to the road. At the very end, the chickens are heard in the bushes and led home.
-
-The siblings ran out of food, and now the valley feeds the hero again. The chapter ends with a full table, a warm house and a reason to leave.
-
-Later chapters: the donkey, the cart and the sheep in chapter two, then building. Fishing sits between chapters one and two.
+1. **The torch.** It burns small sticks from the satchel and is only needed at night. Sticks are everywhere. The flame shrinks as it burns, and there is no bar. Without a torch there is still moonlight.
+2. **The glowing stone.** Found later, it gives the hero a lantern that never goes out.
 
 ### The small farm
 
-The farm starts silent and grey, and fills with life as the mist clears.
+The farm belongs to chapter two. It starts silent and grey, and fills with life as the mist clears.
 
 1. **The garden.** Tomatoes, potatoes, radishes and spinach are grown for the stew, beside the crops the game already has.
 2. **The stew.** Any three things in the pot make a good stew. Different mixes give different names and smells, and none can fail. It is the warm meal that gives the running bonus.
 3. **The well.** The player repairs its rope and bucket, then fills the watering can there. One fill waters the whole garden. Water also goes into stews and tea. There is no thirst.
 4. **Chickens.** They are heard in the bushes once the mist clears. The player leads them home, and eggs turn up in funny places.
-5. **Sheep.** They are found in the next region. They give milk for creamy stew and cheese, and wool for new clothes.
+5. **Sheep.** They are found in chapter three. They give milk for creamy stew and cheese, and wool for new clothes.
 6. **No chores.** Animals never go hungry or fall ill. Eggs and milk wait for the player.
 
 The donkey is the only animal that pulls the cart. A horse can wait.
@@ -137,7 +149,7 @@ The donkey is the only animal that pulls the cart. A horse can wait.
 2. Small things never run out of room. There are no slots, no weight and no sorting.
 3. It has two pockets. **Useful** holds food, seeds and materials. **Keepsakes** holds the note, the old photo and what the sibling left on the trails.
 4. The player can pick up a keepsake and look at it, and the hero has a short thought about it. As memories return, those thoughts change. At first the note makes the hero ask "Who wrote this?", and later it makes them smile.
-5. Big things do not fit. Timber and furniture for other villages need a cart, from chapter two. Chopped logs are carried as they are today.
+5. Big things do not fit. Timber and furniture for other villages need a cart, from chapter three. Chopped logs are carried as they are today.
 
 ### Fishing
 
@@ -152,7 +164,7 @@ A quiet choice between chapters one and two, never a required step.
 
 ### The donkey and the cart
 
-This opens chapter two.
+The donkey ends chapter two, and the cart opens chapter three.
 
 1. **A bell in the mist.** The hero hears a small bell off the road, follows it and finds a stubborn donkey.
 2. **Winning it over.** It ignores the hero until they offer something they gathered or cooked. Then it follows, as if it were its own idea.
@@ -183,7 +195,7 @@ This takes the place of hunting. Animals are never killed.
 
 ### Building
 
-The player brings homes back for the people who lived in them, from chapter two.
+The player brings homes back for the people who lived in them, from chapter three.
 
 1. **Restoring, not starting from nothing.** Each broken house still shows what it was: a crooked sign, a painted door, a child's height marked on the frame.
 2. **Three steps.** Clear the wreckage, mend the walls and roof, then light the fireplace. Each step visibly changes the house.
@@ -199,6 +211,8 @@ The player does not manage a village, and villagers are not given jobs.
 | Part | Mark | Current story |
 |---|---|---|
 | The storm damaged the village | Same | |
+| A prologue and three chapters | Adds | |
+| The Hearth is lit in chapter one, by day | **Changes** | It is lit at the end of the opening |
 | The hero wakes with no memory | Same | |
 | The hero wakes by a small lit lamp | Same | |
 | The siblings are young teenagers | Adds | No age is given |
@@ -222,7 +236,8 @@ The player does not manage a village, and villagers are not given jobs.
 | The comic shows the storm blowing out the Hearth | Adds | |
 | The later memories are half-heard, not seen | Adds | What each memory shows is not decided |
 | Later memories show the days after the storm | **Changes** | They bring back the storm |
-| A note by the bed, from someone the hero does not remember | Adds | |
+| A torn note by the bed, from someone the hero does not remember | Adds | |
+| Clues that form a page | Adds | |
 | The mist hid the road behind the sibling | Adds | |
 | Each Hearth reopens the sibling's road | Adds | A Hearth brings a region back to life |
 | Survival gives bonuses only, with no meters and no punishment | Same | |
@@ -233,11 +248,12 @@ The player does not manage a village, and villagers are not given jobs.
 | A stew from any three things, which cannot fail | Adds | |
 | A well to repair and draw water from | Adds | |
 | Chickens for eggs, and sheep for milk and wool | Adds | |
-| A warm meal in chapter one | Same | Cooking is planned next |
+| A warm meal, in chapter two | Same | Cooking is planned next |
 | Four bonuses, one at a time, shown by the character | Adds | |
 | Skills that grow with use, with an extra for the 4 most recent | Adds | |
 | A learned skill is never lost | Same | Nothing is lost by staying away |
-| A lantern to carry | Adds | |
+| A torch that burns small sticks | Adds, and the owner must agree | Hearth fuel and meters to keep full are ruled out |
+| A glowing stone that makes a lasting lantern | Adds | |
 | The family's map, which fills in as the mist clears | Adds | |
 | The sibling's scribbles and dotted line on the map | Adds | |
 | Small things are kept with no limit | Same | |
@@ -267,4 +283,5 @@ The player does not manage a village, and villagers are not given jobs.
 - How the sibling saved the hero in the storm
 - Where the sibling went, and where they are now
 - What caused the storm
+- How the hero sees and gathers in the nearby village before the Hearth clears the mist
 - The exact age of each sibling, and who is older
