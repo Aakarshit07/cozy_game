@@ -64,7 +64,28 @@ Trails are what the missing sibling left behind on the way, such as a mark on a 
 
 ### Survival in play
 
-Bonuses only. Eating, resting and keeping warm make the hero better for a while. Skipping them never hurts, and there are no bars to keep full.
+Bonuses only. Eating, resting and keeping warm make the hero better for a while. Skipping them never hurts, and there are no bars to keep full. The hero can always run.
+
+| The player does this | They get this for a while |
+|---|---|
+| Eats a warm meal | Runs faster |
+| Sits by the fire | Chops faster |
+| Sleeps in bed | Wakes to a clear morning, with fresh things to gather |
+| Carries a lit lantern | Sees hidden things and trails nearby |
+
+Only one bonus works at a time. The character shows it, such as rosy cheeks or a warm glow, and there are no icons.
+
+### What the player does in chapter one
+
+1. **Fire.** Gather leftover wood and warm the house.
+2. **Chopping.** Cut logs and light the Hearth.
+3. **Gathering.** Berries, mushrooms and herbs appear where the mist has cleared.
+4. **One warm meal.** Cook what was found in the empty kitchen, and get the first bonus.
+5. **Repairs.** Fix the house, then find the first trail, which points to the road.
+
+The siblings ran out of food, and now the valley feeds the hero again. The chapter ends with a full table, a warm house and a reason to leave.
+
+Later chapters: a map, fishing, building, carts and animals.
 
 ## Differences from the current story
 
@@ -92,6 +113,12 @@ Bonuses only. Eating, resting and keeping warm make the hero better for a while.
 | The mist hid the road behind the sibling | Adds | |
 | Each Hearth reopens the sibling's road | Adds | A Hearth brings a region back to life |
 | Survival gives bonuses only, with no meters and no punishment | Same | |
+| Fire, chopping and repairs | Same | |
+| Gathering wild food | Adds | Only farming exists |
+| A warm meal in chapter one | Same | Cooking is planned next |
+| Four bonuses, one at a time, shown by the character | Adds | |
+| A lantern to carry | Adds | |
+| A map, fishing, building, carts and animals in later chapters | Adds | |
 | The storm is shown at the start | **Changes** | It is not shown at the start, and comes back later as memories |
 
 ## Open
@@ -102,3 +129,4 @@ Bonuses only. Eating, resting and keeping warm make the hero better for a while.
 - Where the sibling went, and where they are now
 - What caused the storm
 - How old the siblings are
+- Whether the game has hunting
