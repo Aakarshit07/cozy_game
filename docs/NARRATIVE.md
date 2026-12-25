@@ -150,6 +150,17 @@ This opens chapter two.
 5. **It knows the way.** On the road it walks by itself, so the player can look around. To reach a place they have visited before, the player can nap in the cart and wake up there.
 6. **No chores.** It never goes hungry. A carrot makes it trot for a while, and brushing it is only for pleasure. The trot is the donkey's own bonus, so the hero can still have one.
 
+### Tracking
+
+This takes the place of hunting. Animals are never killed.
+
+1. **Following signs.** Paw prints, tufts of wool, bent grass, a sound off to one side.
+2. **Going slowly.** If the player moves gently, the animal stays. If they rush, it trots off a little way and leaves fresh tracks, so they cannot fail.
+3. **Finding someone.** At the end there is a lost sheep, a fox with her cubs or a villager's dog.
+4. **Coming home.** Farm animals come home with the hero. Wild ones stay wild, but may visit the garden later.
+5. **The lantern helps**, because it shows hidden things and trails nearby.
+6. **The same skill finds the sibling.** Their trail is made of the same kind of signs: a footprint, a mark on a tree, a dropped ribbon or button.
+
 ### Building
 
 The player brings homes back for the people who lived in them, from chapter two.
@@ -218,6 +229,8 @@ The player does not manage a village, and villagers are not given jobs.
 | Lost belongings among the catches | Adds | |
 | A parent's fishing rod | Adds | |
 | Repairing the hero's own home | Same | |
+| Tracking animals, with no hunting | Adds | Whether the game has fighting is not decided |
+| Wild animals that visit the garden | Adds | |
 | Restoring other houses and choosing their look | Adds | |
 | Villagers are lost in the mist, and return to a lit window | Adds | Where they are is not said |
 | No managing of a village | Same | |
@@ -230,4 +243,3 @@ The player does not manage a village, and villagers are not given jobs.
 - Where the sibling went, and where they are now
 - What caused the storm
 - The exact age of each sibling, and who is older
-- Whether the game has hunting
