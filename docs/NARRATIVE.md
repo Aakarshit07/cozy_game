@@ -16,6 +16,10 @@ A small family lives happily in a village until a storm takes it all away. The b
 
 The siblings are young teenagers, about 13 to 15.
 
+### The ending
+
+The author's ending, and the story is worked out backwards from it. The mist goes away. The hero has done many quests, and is back with the family, the home and the farm. Around them the village is together again, building itself up after everything that happened, and things are getting much better.
+
 ### The chapters
 
 Each chapter teaches one new thing and opens a bigger circle.
@@ -26,6 +30,11 @@ Each chapter teaches one new thing and opens a bigger circle.
 | **1. The village around you**, over three days | The broken houses nearby, then the path, the pond and the Hearth | Gathering, making things at a workbench, tracking, finding recipes and clues, lighting the Hearth | The clues form a page: someone was here, and left |
 | **2. Leaving home** | A walk away | Cooking, farming, packing food, the first animals | The hero wins over the donkey |
 | **3. The open road** | The next villages | The cart, faster travel, restoring homes | The first family returns, with news of the sibling |
+| **4. The circled place** | Where the dotted line ends | Finding someone in the mist | The siblings find each other |
+| **5. The far glow** | The high road | Doing things as two | The parents are found |
+| **6. The long table** | The whole valley, then home | Doing things as many | The mist goes, and everyone is home |
+
+Chapters four to six, and what each chapter ends with, are the lead's proposal for reaching the author's ending.
 
 A chapter is meant to last about an hour with its side stories, and the prologue about 15 minutes. How that works is under **Pace and side stories**.
 
@@ -43,9 +52,9 @@ The author's aim: about one hour a chapter, with small milestones and side stori
 
 1. **Three days to a chapter.** Each day has a few main milestones, some side stories, and an evening by the fire.
 2. **One thing opens the next.** Mending or building something gives the hero a new ability, and that ability opens a new place.
-3. **Side stories leave the main story and come back to it.** Each has about three steps, starts from something seen on the main road, and ends by changing a main scene. The main story never waits for one.
+3. **Side stories leave the main story and come back to it.** Each has about three steps, starts from something seen on the main road, and comes back in a main scene, in the same chapter or a later one. A side story that comes back nowhere is left out. The main story never waits for one.
 4. **The evening gathers everything.** What the hero found that day stands on the shelf over the fire, and the hero has a thought about it. This is where the branches meet.
-5. **No hurry.** Evening comes when the hero chooses to rest, after the day's milestones. A side story left open is still there the next day.
+5. **No hurry.** The light follows the milestones and not a clock. It waits in the late afternoon until the day's last goals, and the evening ends when the hero rests. Resting earlier only gives the bonus. A side story left open is still there the next day, and can be done at any later time.
 6. **Still one goal.** The goal on screen is always the main one. A side story shows as a smaller line under it, only for the one the player touched last. There is no list. Once the map is found, open side stories are small sketches on it.
 
 ### The start screens
@@ -280,78 +289,103 @@ Feeling: small and cold, then safe.
 8. **Side story: the cat at the door.** Two eyes shine at the edge of the torchlight. If the hero sits down, the cat comes closer, and it follows them in. It curls up on the other bed, on the folded blanket, as if it were waiting for someone. If the player misses it, the cat is on the doorstep in the morning.
 9. **Sunrise.** **Goal: Rest by the fire.** The hero nods off. The light turns gold, and the mist by the house grows thin.
 
+### Working backwards
+
+The story is planned from the last evening to the first. Each row is only possible because of the row under it.
+
+| Chapter | It ends with | So this must already be true |
+|---|---|---|
+| **6** | The mist is gone, and the whole village eats together at the Hearth | The last Hearth is lit, which takes many hands |
+| **5** | The parents are found | The siblings go up the high road together |
+| **4** | The siblings find each other | The hero can cross thick mist, and knows who they are looking for |
+| **3** | A family comes home and has met the sibling | The hero can travel, light a Hearth and mend a house |
+| **2** | The donkey decides to come along | The hero can feed themselves, and has a road to follow |
+| **1** | Someone was here, and left to help | The hero knows that a big fire clears the mist |
+| **0** | The first sunrise | The hero is warm, and awake |
+
+**The last picture is the first picture.** The comic opens with "Every evening, the whole village came to the Hearth." The game ends on that evening. Everything the comic showed, and the storm took, comes back changed:
+
+| At the end | First seen in the prologue or chapter one |
+|---|---|
+| Hearth after Hearth burns, each in sight of the next, and the mist has nowhere left to stay | Three path lamps, each lit from the last |
+| Everybody brings a dish, and there is too much | A pot, a recipe for any three things, and two empty bowls |
+| Neighbours are home, and hammering | One window lit for somebody who is late |
+| The farm is green | A seed in a chipped cup |
+| The parents hang their coats and the big lantern back on the hooks | The empty hooks by the door |
+| Two whistles hang on two pegs | One whistle, and one empty peg |
+| The wood basket is full, and nobody had to ask | The empty basket, in the comic and by the fireplace |
+| A new photo is taken, with everyone standing where they stood | The old photo, with faces the hero does not know |
+
 ### Chapter one. The village around you
 
 Feeling: curious, then amazed, then at home.
 
 **What opens what**
 
-| The hero mends or makes | It gives | It opens |
-|---|---|---|
-| The lean-to behind the house | A workbench | Making a lamp hood, a rope and a ladder |
-| The three path lamps | A small clear circle each, which stays | The thicket, the big tree and the pond, the foot of the Hearth |
-| A ladder | Reaching high places | The den in the big tree, and the roof |
-| The Hearth | The whole area, in colour | The note pieces, fresh food, the neighbour's window |
-| The roof | A dry house, and the rod behind the beam | Fishing, with the jetty |
+| The hero mends or makes | From | It gives | It opens |
+|---|---|---|---|
+| The lean-to behind the house | Logs from the trunk that fell on it | A workbench | Making the hood, the rope and the ladder |
+| The first path lamp | A light from the torch | A small clear circle | The thicket, with reeds and long poles |
+| A lamp hood | A sheet of tin from the second house | The second lamp | The big old tree, and the way to the pond |
+| A rope | Reeds from the thicket | The third lamp | The pale trees, and the foot of the Hearth |
+| The Hearth | Logs, and the light from the third lamp | The whole area, in colour | The note pieces, fresh food, the neighbour's window |
+| A ladder | Poles from the thicket, and rope | Reaching high places | The den in the big tree, and the roof |
+| The roof | Logs, and the ladder | A dry house, and the rod behind the beam | Fishing, from the jetty |
 
-The workbench has no list of recipes. It offers only what the hero needs at that moment.
+The workbench has no list of recipes. It offers something once the hero has seen what it is for.
 
-**The path lamps.** Three old lamps stand between the house and the Hearth. A stick lit at one lamp lights the next, so the hero carries the fire up the path. Once lit, a lamp stays lit. The sibling had trimmed the first one, and never got further.
+**The path lamps.** Three old lamps stand between the house and the Hearth. A stick lit at one lamp lights the next, so the hero carries the fire up the path. A lamp with a hood stays lit. The sibling had trimmed the first one as a light to come home by, and ran out of time to light it.
 
 #### Day one. Something to eat
 
-1. **Grey shapes.** By day there are houses out there. In the kitchen every jar is empty, and two bowls stand washed side by side. The hero's stomach rumbles. Sister: "I'm not hungry. That was the house." Brother: "I could eat a door." **Goal: Look for something to eat.**
-2. **The first house.** Mushrooms under a log, late berries, a pot, and a recipe pinned to the wall: stew, from any three things. A scrap of paper is caught on a nail, and its torn edge matches the note. The wind took it through the broken shutter. **Goal: See what else is left.**
+1. **Grey shapes.** By day there are houses out there. In the kitchen every jar is empty, and two bowls stand washed side by side. By the door are empty hooks where two big coats and a big lantern used to hang. Somebody walked out of here. The hero's stomach rumbles. Sister: "I'm not hungry. That was the house." Brother: "I could eat a door." **Goal: Look for something to eat.** Late berries grow by the nearest house, and eating them ends the goal.
+2. **The first house.** Mushrooms under a log, a pot, and a recipe pinned to the wall: stew, from any three things. A scrap of paper is caught on a nail, and its torn edge matches the note. The wind took it through the broken shutter. **Goal: See what else is left.**
 3. **Home again.** **Goal: Take the pot home.** Over the fireplace there is only a pale ring where a pot and its iron hook used to hang. Whoever left took them for the road. Sister: "Of course it is." Brother: "Cold mushrooms, then."
-4. **The lean-to.** Behind the house a small roof has fallen on something. **Goal: Clear the lean-to**, then **Set it up again.** Under it stands a workbench with two sets of tools, one very tidy and one not. Sister, seeing the brother's: "Who puts a hammer in a jam jar?" Brother, seeing the sister's: "They're all in order. I'm scared to touch them."
-5. **The second house.** **Goal: Look in the next house.** Tomato seeds, a coat, and paw prints by the door.
+4. **The lean-to.** Behind the house a tree has fallen on a small roof. **Goal: Cut the tree away**, then **Raise the posts**, then **Lay the roof back.** Under it stands a workbench with two sets of tools, one very tidy and one not. Sister, seeing the brother's: "Who puts a hammer in a jam jar?" Brother, seeing the sister's: "They're all in order. I'm scared to touch them."
+5. **The second house.** **Goal: Look in the next house.** Tomato seeds, a coat, and paw prints by the door. A sheet of tin from the gutter bangs in the wind.
 6. **The first lamp.** Dusk. The lamp by the gate has a fresh, trimmed wick. **Goal: Light the lamp by the gate.** The mist steps back, and there is a path. Sister: "Somebody got this ready." Brother: "Somebody forgot to light it."
-7. **Evening.** **Goal: Rest by the fire.** The day's finds stand on the shelf.
-
-**Side stories that start here**
-
-- **The pot on the sill.** The seeds need warm ground, and there is none. The hero can plant one in a chipped cup and set it on the window sill. On day two it is still only soil. When the Hearth is lit, it sprouts. It becomes the first tomato in chapter two.
-- **The third cub.** The prints lead to a fox with two cubs, but there are three sets of small prints. The rest is on day two.
+7. **The thicket.** Fireflies, and the first place that is pretty by night. **Goal: Bring home reeds and poles.**
+8. **Evening.** **Goal: Rest by the fire.** The day's finds stand on the shelf.
 
 #### Day two. A bigger fire
 
 1. **The photo.** By morning light the hero sees it properly: a crowd around an enormous fire, and in front two grown-ups with their hands on two children's shoulders. "That's me. Who are the others?" Sister: "Our fire moved the mist this far. So that one..." Brother: "That's a lot of sausages. ...And ours was only small, and the mist still moved." **Goal: Find the big fireplace.** The path leads into the grey.
-2. **The second lamp.** Its hood is gone, and the wind blows it out. **Goal: Make a hood at the workbench**, then **Light the second lamp.** The mist opens on a huge old tree and the way to the pond.
-3. **The third lamp.** It lies on its side. **Goal: Make a rope**, then **Raise the lamp.** Behind it something enormous stands in the grey. Sister: "There you are. You're enormous." Brother: "It's even bigger than in the picture!"
-4. **The Hearth.** **Goal: Cut logs for the Hearth**, then **Light the Hearth.** The mist rolls back from the whole village. Colour, birds and wind return, and berries, herbs and fruit come back at once.
+2. **The second lamp.** Its hood is gone, and the wind blows it out at once. **Goal: Fetch the tin**, then **Bend a hood at the workbench**, then **Light the second lamp.** The mist opens on a huge old tree and the way to the pond.
+3. **The third lamp.** It lies on its side. **Goal: Twist the reeds into a rope**, then **Raise the lamp.** It takes three pulls, and the cat watches every one. Behind it something enormous stands in the grey. Sister: "There you are. You're enormous." Brother: "It's even bigger than in the picture!"
+4. **The Hearth.** Ivy and wet leaves choke it. **Goal: Clear the Hearth**, then **Cut logs**, then **Bring the fire from the third lamp.** The mist rolls back from the whole village. Colour, birds and wind return, and berries, herbs and fruit come back at once.
 5. **The village, seen for the first time.** No goal for a moment. The hero can sit on the Hearth's step and look at what was there all along.
 6. **Evening.** **Goal: Go home and rest.** Three lamps light the way back.
 
-**Side stories**
-
-- **The third cub, finished.** Small prints go from the first lamp to the reeds by the pond. The cub is sitting on a stone, too proud to cry. If the hero walks gently, it follows them home. The next day the mother sits in the grass with one of the note pieces under her paw, and gives it up.
-- **The den in the big tree.** There is a platform up there and no way to reach it. The hero makes a ladder. Inside are two cups, two cushions and a mark on the trunk for how tall two people were, scratched out and argued over. On the wall are two pegs. A wooden whistle hangs from one. The other peg is empty. The hero does not know why this makes them sad. After the page is whole, a second visit has a different thought: "You took yours with you." The whistle calls animals in chapter two.
-
 #### Day three. Somebody was here
 
-1. **The page.** In the clear light, white scraps show in the grass. **Goal: Find the rest of the note.** Each one can be seen from the last, and any piece missed earlier blows to the final spot, so the page can always be finished. The hero puts it together and looks at the second bed. "Someone lived here with me. And they left to help."
-2. **The map.** **Goal: Look under the pillow.** There lies the family's old map, with a dotted line leading out of the village. The open side stories are sketched on it.
+1. **The page.** In the clear light, white scraps show in the grass. **Goal: Find the rest of the note.** They lie by the pond, among the roots of the big tree and at the second house, so the search is also a walk through the village in colour. Each one can be seen from the last. The hero puts it together and looks at the second bed. "Someone lived here with me. And they left to help."
+2. **The map.** **Goal: Look under the pillow.** There lies the family's old map, with a dotted line leading out of the village to a circled place. The open side stories are sketched on it.
 3. **The roof.** If the hero is going to leave, the house should be able to wait for them. **Goal: Make a ladder**, then **Mend the roof.** If the hero made the ladder for the den, the first goal is already done. A parent's fishing rod is tucked behind the beam.
 4. **The dotted line.** **Goal: Follow the dotted line past the Hearth.** On the old signpost hangs a ribbon if the sister left it, or a wooden button if the brother did.
-5. **Looking back.** Evening. From the signpost the hero sees three lamps, the Hearth and one small house. The other way, deep in the grey, there is a faint glow. The chapter ends here.
+5. **Looking back.** Evening. From the signpost the hero sees three lamps, the Hearth and one small house, and the neighbour's window if it is lit. The other way, high up and very far, there is one tiny glow that never moves. Sister: "Who's up there?" Brother: "A star. A very low star." The chapter ends here.
 
-**Side stories**
+#### The side stories of chapter one
 
-- **The neighbour's window.** In the first house the hero sets the table straight, hangs the fallen sign back up, and carries a flame from the Hearth to the window. Nobody comes yet. But at the end of the chapter that window is one of the lights the hero sees from the signpost. Sister: "In case they're late." Brother: "So they know which one is theirs." In chapter three a lit window brings a family home, and the hero already knows why.
-- **The quiet water.** The jetty has lost three boards. The hero mends it, sits down and fishes. The first lost thing is a wooden spoon with a name burned into its handle. It belongs to the family in chapter three.
-
-#### How the hour is meant to add up
-
-These are planning guesses. Only a real playthrough can confirm them.
-
-| Part | Main story | Side stories |
+| Side story | How it goes | Comes back in |
 |---|---|---|
-| Day one | 14 min | The pot on the sill 2, the third cub 2 |
-| Day two | 14 min | The third cub 4, the den 6 |
-| Day three | 11 min | The window 5, the quiet water 5 |
-| **Total** | **39 min** | **24 min** |
+| **The pot on the sill**, from day one | The seeds need warm ground, and there is none. The hero plants one in a chipped cup and sets it on the window sill. It is only soil until the Hearth is lit, and then it sprouts. Planted later, it sprouts at once | The evening of day two. The first tomato of chapter two. The farm at the end |
+| **The third cub**, from day one | A fox has two cubs, but there are three sets of small prints. They lead past the first and second lamps to the reeds by the pond, where a cub sits on a stone, too proud to cry. If the hero walks gently, it follows them home. The next morning there is a gift on the doorstep: one sock, with a name sewn in, too washed out to read | The reunion in chapter four: "You lost this." The foxes at the edge of the garden, at the end |
+| **The den in the big tree**, from day two | There is a platform and no way up, so the hero makes a ladder. Inside are two cups, two cushions, and marks for how tall two people were, scratched out and argued over. A wooden whistle hangs on one peg. The other peg is empty. Before the page is whole: "Why does that make me sad?" After: "You took yours with you" | The chickens in chapter two. The reunion in chapter four. The two pegs at the end |
+| **The neighbour's window**, from day two | The hero sets the table straight, hangs the fallen sign back up, and carries a flame from the Hearth to the window. Nobody comes yet, because the house is not mended. Sister: "In case they're late." Brother: "So they know which one is theirs" | The view from the signpost. The neighbours come home to it in chapter six. If it is still dark then, the siblings light it together |
+| **The quiet water**, from day three | The jetty has lost three boards. The hero mends it, sits down and fishes. The first lost thing is a wooden spoon with a name burned into its handle | The table in chapter three, where it is given back |
 
-If it still feels fast, add a reason to stay in a place, not a longer walk or more logs.
+Nothing is lost by skipping one. An unfound cub finds its own way home before chapter two.
+
+#### The hour
+
+| Part | Main story, aim | Side stories, aim |
+|---|---|---|
+| Day one | 14 min | The pot on the sill 2 |
+| Day two | 14 min | The third cub 5, the den 5 |
+| Day three | 11 min | The window 5, the quiet water 6 |
+| **Total** | **39 min** | **23 min** |
+
+These are aims and not measurements. The village is small: the Hearth is a ten second run from the house. A review of the first draft guessed 25 to 35 minutes for everything, so each milestone now has more than one step: find the part, make it, fit it, see what it opens. Build day one first and time a real player before building the rest. If it still feels fast, add a reason to stay in a place, not a longer walk or more logs.
 
 ### Chapter two. Leaving home
 
@@ -361,11 +395,11 @@ The main steps are below. The three days, what opens what, and the side stories 
 
 | Day | Main | Side stories |
 |---|---|---|
-| One, **the kitchen** | The hook, the first stew, the first memory | **A dish for each neighbour**: cook what each broken house had on its shelf |
-| Two, **the garden** | The well, planting, the chickens | **The gardener's bed**: finish the drawing in the notebook. **The egg thief**: the third cub is back |
-| Three, **the road** | Packing, the sibling's arrows, the bell, the donkey | **The wrong turn**: a crossed-out arrow leads to the sibling's first camp |
+| One, **the kitchen** | The hook, the first stew, the first memory | **The neighbour's dish**: the recipe in the first house has a second page, and its secret is on the shelf there. It is on the long table at the end |
+| Two, **the garden** | The well, planting, the chickens | **The gardener's bed**: plant the bed drawn in the notebook. The gardener comes home to it in chapter six. **The egg thief**: small paw prints by the nest. The foxes stay near the garden from now on |
+| Three, **the road** | Packing, the sibling's arrows, the bell, the donkey | **The wrong turn**: a side path leads to the sibling's first camp, with a fire put out carefully and a second bowl set out. In chapter three the family has seen that camp too |
 
-What opens what: the hook gives cooking, cooking gives food for the road, the well gives the garden, the whistle calls the chickens, and food wins over the donkey.
+What opens what: the hook gives cooking, cooking gives food for the road, the well gives the garden, and food wins over the donkey. The chickens can always be led home by walking gently. The whistle brings them all at once.
 
 1. **The first stew.** **Goal: Find a hook for the pot.** One hangs in a third house, further than the hero has looked before. **Goal: Cook a stew.** The smell brings the first memory: a dark room, a spoon against a pot, and a voice the hero cannot place. Sister: "Eat. I'm not asking. ...Please eat." Brother: "I made it hot. Then I made it too hot. It's fine now."
 2. **The garden.** **Goal: Mend the well**, then **Plant something.** In that same third house, a gardener's notebook explains the tomato seeds from the second one, and gives a head start. After a few plants the hero hums while working, which is how a growing skill shows. The player never has to wait for a crop to go on.
@@ -374,7 +408,7 @@ What opens what: the hook gives cooking, cooking gives food for the road, the we
 5. **The road.** Signs from the sibling line it. Sister left arrows cut far too deep, and a second note: "If you are reading this, you wandered off." Brother left an arrow pointing the wrong way, crossed out, then another: "Sorry. This way."
 6. **The bell.** It rings just off the road. **Goal: Follow the bell.** A donkey stands in the grass and looks the other way.
 7. **Winning it over.** **Goal: Offer the donkey some food.** It considers this for a while. Then it walks ahead, as if it had planned to. Sister: "Finally, somebody sensible." Brother: "I think it likes me. Does it like me?"
-8. **The grey again.** The mist stands across the road, and the donkey sits down. Beside it lies a broken cart. Deep in the grey there is a faint glow, like the one that led to the first Hearth.
+8. **The grey again.** The mist stands across the road, and the donkey sits down. Beside it lies a broken cart. Deep in the grey, much nearer than the one the hero saw from the signpost, there is a faint glow.
 
 ### Chapter three. The open road
 
@@ -382,9 +416,9 @@ Feeling: "I am not alone."
 
 | Day | Main | Side stories |
 |---|---|---|
-| One, **the cart** | Mending the cart, the walk into the mist | **The cat's seat**: a cushion, and a cat who judges it |
-| Two, **the second Hearth** | The Hearth, the glowing stone, the sheep, the second memory | **The dark cellar**: a place only the glowing stone can light |
-| Three, **the lit window** | The ride home, one house, the family | **The spoon**: give it back. **Two lights**: the first village's window and this one can see each other |
+| One, **the cart** | Mending the cart, the walk into the mist | **Lost and found**: a chest by the road holds things the storm carried off. Each goes back to its owner as they come home |
+| Two, **the second Hearth** | The Hearth, the glowing stone, the sheep, the second memory | **The dark cellar**: only the glowing stone can light it. On its wall is a drawing of all the Hearths, each in sight of the next. It explains the circled place in chapter four |
+| Three, **the lit window** | The ride home, one house, the family | **A bench by the road**: mend it for whoever comes next. The family is resting there when chapter four begins. The spoon is given back at the table, if the hero fished it up |
 
 What opens what: the cart carries glass and furniture, those mend a house, a mended house has a lit window, and the window brings people.
 
@@ -400,9 +434,40 @@ What opens what: the cart carries glass and furniture, those mend a house, a men
 10. **The news.** The family met someone on the road. If it was the sister: "She was cross with the mist. She said she had a sleepyhead at home." Brother: "That's her!" If it was the brother: "He asked us the way. We were lost too. He thanked us, and asked again. He had to hurry, he said, someone was asleep." Sister: "Twice. Of course." They hand over a small parcel. Sister's: mittens, and "Wear them." Brother's: half a honey cake, and "I saved you half. Most of half."
 11. **The road goes on.** The next part of the map fills in, up to the circled place. The hero looks back at one lit window, then at the road.
 
+### Chapter four. The circled place
+
+A first sketch, like the two chapters after it. Feeling: "Found you."
+
+The dotted line ends at a tall house where the keepers of the Hearths once lived. The sibling went there to learn how to stop the mist, and the mist closed in around it. They are well, and have been keeping a small fire and ringing a bell for anyone lost.
+
+1. The mist is so thick that the hero can only listen. A whistle sounds, always the same three notes. If the hero has the other whistle, they answer. If not, they shout, and it works just as well.
+2. The siblings find each other. Sister, found: "I SAID don't wander off." Brother, found: "You woke up! I was going to be back before you woke up." If the hero has the sock, they hand it over.
+3. The last memory comes, and it is the storm. In the comic someone says "Don't let go." It was the sibling. The hero did let go, to push them through the door, and the sibling went back out for them. Each of them saved the other.
+4. The keepers' wall shows the answer. One Hearth clears its own land. All of them together, each in sight of the next, leave the mist nowhere to stay. And from the top window, high up and very far, there is that one tiny glow.
+
+### Chapter five. The far glow
+
+Feeling: "We are nearly all here."
+
+1. The siblings travel together. They do what one could not: one holds the lamp and the other climbs. She gives hints, and he misses them.
+2. The storm blew out the village Hearth. The parents saved the last of its fire in the big lantern and carried it up to the highest Hearth, so that it would not be lost. They believed the children were safe at home. Then the mist closed the road behind them.
+3. They have kept that small fire alive ever since, in case somebody could see it. Somebody could, from the first evening at the signpost.
+4. The family is together. Nobody makes a speech. Somebody asks whether anyone has eaten.
+
+### Chapter six. The long table
+
+Feeling: "We are home."
+
+1. The highest Hearth needs more wood than one family can carry. Everyone whose window was lit comes up the road to help, with the donkey in front.
+2. It is lit. Fire answers fire all the way down the valley, and the mist goes. For the first time the player sees the whole land.
+3. Everyone goes home. The neighbours find their window, and the gardener finds the garden. People mend their own houses and each other's, and the hero helps wherever they like. Nobody has to be managed.
+4. One evening the whole village comes to the Hearth. Everybody has brought something, and there is too much. A photo is taken, and this time the hero knows every face.
+5. At home there are four bowls. The wood basket is full. Sister, if she is not the hero: "...You filled it." If she is: "You FILLED it." Brother: "It looked like it would be so nice."
+6. The game goes on. The farm, the family and the village are there to live in.
+
 ### What stays open on purpose
 
-The story stops at the road and not at an ending. Nothing here says where the parents are, what caused the storm, how the sibling saved the hero, or what is at the circled place.
+What caused the storm. The ending does not need it.
 
 ## Differences from the current story
 
@@ -432,7 +497,7 @@ The story stops at the road and not at an ending. Nothing here says where the pa
 | The photo makes the hero think of a bigger fire, the next day | **Changes** | It is shown straight after the first fire |
 | The comic shows the storm blowing out the Hearth | Adds | |
 | Later memories are half-heard, and show the days after the storm | **Changes** | They bring back the storm. What each one shows is not decided |
-| A chapter lasts about an hour, over three days, with side stories | Adds | |
+| A chapter lasts about an hour, with side stories | Adds | |
 | A workbench, a ladder and a rope to make | Adds | |
 | Three path lamps that clear a little mist each | Adds | Only Hearths clear mist |
 | The Hearth is lit on the second day | **Changes** | It is lit at the end of the opening |
@@ -443,6 +508,9 @@ The story stops at the road and not at an ending. Nothing here says where the pa
 | A second Hearth and the first villagers | Same | Planned next |
 | The first sunrise ends the prologue | **Changes** | Lighting the Hearth brings the sunrise |
 | The mist hid the road behind the sibling | Adds | |
+| The mist goes for good once every Hearth burns | Adds | A Hearth clears its own region |
+| The ending: family, farm and village together again | Adds | No ending is given |
+| The parents kept the last of the village's fire alive | Adds | |
 | Each Hearth reopens the sibling's road | Adds | A Hearth brings a region back to life |
 | Survival gives bonuses only, with no meters and no punishment | Same | |
 | Fire, chopping and repairs | Same | |
@@ -487,8 +555,6 @@ The story stops at the road and not at an ending. Nothing here says where the pa
 
 ## Open
 
-- Where the parents are, and why they were gone when the storm ended
-- How the sibling saved the hero in the storm
-- Where the sibling went, and where they are now
 - What caused the storm
+- Whether the author agrees with the lead's answers in chapters four to six: where the sibling is, how the two saved each other, and where the parents are
 - The exact age of each sibling, and who is older
