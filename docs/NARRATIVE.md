@@ -150,6 +150,19 @@ This opens chapter two.
 5. **It knows the way.** On the road it walks by itself, so the player can look around. To reach a place they have visited before, the player can nap in the cart and wake up there.
 6. **No chores.** It never goes hungry. A carrot makes it trot for a while, and brushing it is only for pleasure. The trot is the donkey's own bonus, so the hero can still have one.
 
+### Building
+
+The player brings homes back for the people who lived in them, from chapter two.
+
+1. **Restoring, not starting from nothing.** Each broken house still shows what it was: a crooked sign, a painted door, a child's height marked on the frame.
+2. **Three steps.** Clear the wreckage, mend the walls and roof, then light the fireplace. Each step visibly changes the house.
+3. **The look is the player's choice.** They choose the colour, shutters, roof and garden. Every choice looks good and can be changed later.
+4. **The cart carries what is needed.** Timber and furniture travel by cart.
+5. **A lit window brings someone home.** The smoke is seen through the mist, and the family who lived there finds its way back. The villagers are lost in the mist, waiting for a light to follow.
+6. **They give something in return.** It may be a recipe, new seeds, a story about the hero's family, or a word about someone who passed through, "grumbling about a sleepyhead". Every house can bring a clue about the sibling.
+
+The player does not manage a village, and villagers are not given jobs.
+
 ## Differences from the current story
 
 | Part | Mark | Current story |
@@ -204,13 +217,15 @@ This opens chapter two.
 | Fishing with one simple action, as a choice | Adds | |
 | Lost belongings among the catches | Adds | |
 | A parent's fishing rod | Adds | |
-| Building in later chapters | Adds | |
+| Repairing the hero's own home | Same | |
+| Restoring other houses and choosing their look | Adds | |
+| Villagers are lost in the mist, and return to a lit window | Adds | Where they are is not said |
+| No managing of a village | Same | |
 | The storm is shown at the start | **Changes** | It is not shown at the start, and comes back later as memories |
 
 ## Open
 
 - Where the parents are, and why they were gone when the storm ended
-- Where the villagers are
 - How the sibling saved the hero in the storm
 - Where the sibling went, and where they are now
 - What caused the storm
