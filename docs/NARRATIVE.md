@@ -179,7 +179,7 @@ A quiet choice between chapters one and two, never a required step.
 
 The donkey ends chapter two, and the cart opens chapter three.
 
-1. **A bell in the mist.** The hero hears a small bell off the road, follows it and finds a stubborn donkey.
+1. **A bell off the road.** The hero hears a small bell off the road, follows it and finds a stubborn donkey.
 2. **Winning it over.** It ignores the hero until they offer something they gathered or cooked. Then it follows, as if it were its own idea.
 3. **The old cart.** One lies broken by the road, and the hero repairs it the way they repaired the house. The cat can ride along.
 4. **The donkey will not enter the mist.** It simply sits down. The cart goes only where Hearths have cleared the road.
@@ -260,7 +260,7 @@ Feeling: small and cold, then safe.
 1. **The snoring.** The camera drifts over the grey valley to the house and the bed. The lamp goes out, and the snoring stops. Sister: "Who turned that off?" Brother: "Is it morning? It doesn't look like morning."
 2. **The cold.** Breath shows, and the clothes on the pegs glow softly, with the satchel beside them. **Goal: Put something warm on.** The hero takes both.
 3. **The other bed.** It is empty, and the blanket is folded. The torn note lies between the beds. Sister: "Who is telling me what to do?" Brother: "What fire?"
-4. **Outside.** The mist is too thick to see through, and it is too cold to stay. **Goal: Find some wood for a fire.** Leftover wood lies by the door.
+4. **Outside.** The mist is too thick to see through, and it is too cold to stay. **Goal: Find some wood for a fire.** The wood basket inside is empty, down to the dust. Leftover wood lies by the door.
 5. **The first fire.** **Goal: Light the fire.** The mist pulls back from the house in a small circle. Sister: "Oh. It doesn't like that." Brother: "Did I do that?" If the player looks at the old photo now, it is too dark to make out.
 6. **The shutter.** Wind comes through a broken shutter and shakes the flame. A loose board lies under it. **Goal: Mend the shutter.** The room goes quiet for the first time.
 7. **The torch.** **Goal: Gather small sticks**, then **Light a torch.** The sticks go into the satchel, which shows how it works. The player walks the small clear circle and sees how it ends in a wall of grey.
@@ -270,11 +270,11 @@ Feeling: small and cold, then safe.
 
 Feeling: curious, then amazed.
 
-1. **Grey shapes.** By day there are houses out there. The hero's stomach rumbles. Sister: "I'm not hungry. That was the house." Brother: "I could eat a door." **Goal: Look for something to eat.** The nearest house has its door open.
+1. **Grey shapes.** By day there are houses out there. In the kitchen every jar is empty, and two bowls stand washed side by side. The hero's stomach rumbles. Sister: "I'm not hungry. That was the house." Brother: "I could eat a door." **Goal: Look for something to eat.** The nearest house has its door open.
 2. **The first house.** Mushrooms under a log, late berries, a little grain and a pot. A recipe is pinned to the wall: stew, from any three things. A scrap of paper is caught on a nail, and its torn edge matches the note. The wind took it through the broken shutter. The hero eats the berries, which ends the goal.
 3. **The second house.** **Goal: Look in the next house.** It has tomato seeds, a coat, and paw prints by the door. The prints lead to a fox and her cubs. They teach tracking, and nothing is asked of the player.
-4. **Home again.** **Goal: Take the pot home.** The hook over the fireplace is broken, so the stew has to wait. Sister: "Of course it is." Brother: "Cold mushrooms, then."
-5. **The photo.** By daylight the hero sees it properly: a crowd around an enormous fire, and in front two grown-ups with their hands on two children's shoulders. "That's me. Who are the others?" Sister: "Our fire moved the mist this far. So that one..." Brother: "That's a lot of sausages." Then: "That's a lot of fire." **Goal: Find the big fireplace.** A faint glow shows the way.
+4. **Home again.** **Goal: Take the pot home.** Over the fireplace there is only a pale ring where a pot and its iron hook used to hang. Whoever left took them for the road. The hero has a pot now, but nothing to hang it on, so the stew has to wait. Sister: "Of course it is." Brother: "Cold mushrooms, then."
+5. **The photo.** By daylight the hero sees it properly: a crowd around an enormous fire, and in front two grown-ups with their hands on two children's shoulders. "That's me. Who are the others?" Sister: "Our fire moved the mist this far. So that one..." Brother: "That's a lot of sausages. ...And ours was only small, and the mist still moved." **Goal: Find the big fireplace.** A faint glow shows the way.
 6. **The Hearth.** **Goal: Cut logs for the Hearth**, then **Light the Hearth.** The mist rolls back from the whole village. Colour, birds and wind return, and berries, herbs and fruit come back at once.
 7. **The page.** In the clear light, white scraps show in the grass. **Goal: Find the rest of the note.** Each one can be seen from the last, and any piece missed earlier blows to the final spot, so the page can always be finished. The hero puts it together and looks at the second bed. "Someone lived here with me. And they left to help."
 8. **The map.** **Goal: Look under the pillow.** There lies the family's old map, with a dotted line leading out of the village. On the first tree along the line hangs a ribbon if the sister left it, or a wooden button if the brother did.
@@ -288,8 +288,8 @@ Fishing is open from here, and is never a goal. The first lost thing is a wooden
 
 Feeling: "I can look after myself, and I am going to find whoever left."
 
-1. **The first stew.** **Goal: Mend the pot hook**, then **Cook a stew.** The smell brings the first memory: a dark room, a spoon against a pot, and a voice the hero cannot place. Sister: "Eat. I'm not asking. ...Please eat." Brother: "I made it hot. Then I made it too hot. It's fine now."
-2. **The garden.** **Goal: Mend the well**, then **Plant something.** In a third house, a gardener's notebook explains the tomato seeds from the second one, and gives a head start. After a few plants the hero hums while working, which is how a growing skill shows. The player never has to wait for a crop to go on.
+1. **The first stew.** **Goal: Find a hook for the pot.** One hangs in a third house, further than the hero has looked before. **Goal: Cook a stew.** The smell brings the first memory: a dark room, a spoon against a pot, and a voice the hero cannot place. Sister: "Eat. I'm not asking. ...Please eat." Brother: "I made it hot. Then I made it too hot. It's fine now."
+2. **The garden.** **Goal: Mend the well**, then **Plant something.** In that same third house, a gardener's notebook explains the tomato seeds from the second one, and gives a head start. After a few plants the hero hums while working, which is how a growing skill shows. The player never has to wait for a crop to go on.
 3. **The chickens.** Clucking in the bushes. **Goal: Lead the chickens home.** The farm has its first voices.
 4. **Packing.** **Goal: Pack for the road.** Whatever the hero has goes into the satchel, foraged or cooked. Then **Follow the dotted line.**
 5. **The road.** Signs from the sibling line it. Sister left arrows cut far too deep, and a second note: "If you are reading this, you wandered off." Brother left an arrow pointing the wrong way, crossed out, then another: "Sorry. This way."
@@ -306,11 +306,11 @@ Feeling: "I am not alone."
 3. **The second Hearth.** Fallen timber lies around it. **Goal: Cut logs**, then **Light the Hearth.** If the hero has chopped a lot, each tree now gives more. The next village comes back in colour, and the donkey trots in as if it had led the way. In the ash lies a stone that glows, and it becomes the lantern.
 4. **The sheep.** An empty pen, a wool brush, and tufts of wool on the fence. **Goal: Find the lost sheep.** With its warm wool comes the second memory: a blanket pulled up, and tucked in too tightly. Sister: "There. Don't you dare be cold." Brother: "I gave you both blankets. I'm not cold. ...I'm a bit cold."
 5. **The voice.** This time the hero knows it. They take out the note, and it reads differently now. Sister, about him: "That's my brother. That idiot. He went out there alone." Brother, about her: "That's my sister. She's going to shout at me so much." A small smile. "I can't wait."
-6. **The ride home.** **Goal: Ride home for timber.** The donkey knows the way, so the player can look around. For the way back, the game offers a nap in the cart, and the hero wakes up in the second village.
-7. **One home.** In the second village one house still has its painted door. **Goal: Bring this house back.** The player clears the wreckage, mends the walls and roof, and picks the colours. A family diary lies inside.
+6. **The ride home.** One house in the second village still has its painted door, but no glass in its windows and no beds. There is timber here, but not those. **Goal: Ride home for glass and furniture.** They wait in the broken houses of the first village. The donkey knows the way, so the player can look around. For the way back, the game offers a nap in the cart, and the hero wakes up in the second village.
+7. **One home.** **Goal: Bring this house back.** The player clears the wreckage, mends the walls and roof, and picks the colours. A family diary lies inside.
 8. **The lit window.** **Goal: Light the fireplace.** Smoke rises, and evening comes. Three people come down the road from the edge of the mist. They are the first voices the hero has heard outside a memory. "We saw the big glow, but not which way was home. Then there was a window."
 9. **The table.** Everyone eats stew. The hero gives back the diary, and the spoon if they fished it up. The family laughs at the page about the donkey, who was theirs, and has clearly chosen.
-10. **The news.** The family met someone on the road. If it was the sister: "She was cross with the mist. She said she had a sleepyhead at home." Brother: "That's her!" If it was the brother: "He asked us the way twice. He had to hurry, he said, someone was asleep." Sister: "Twice. Of course." They hand over a small parcel. Sister's: mittens, and "Wear them." Brother's: half a honey cake, and "I saved you half. Most of half."
+10. **The news.** The family met someone on the road. If it was the sister: "She was cross with the mist. She said she had a sleepyhead at home." Brother: "That's her!" If it was the brother: "He asked us the way. We were lost too. He thanked us, and asked again. He had to hurry, he said, someone was asleep." Sister: "Twice. Of course." They hand over a small parcel. Sister's: mittens, and "Wear them." Brother's: half a honey cake, and "I saved you half. Most of half."
 11. **The road goes on.** The next part of the map fills in, up to the circled place. The hero looks back at one lit window, then at the road.
 
 ### What stays open on purpose
