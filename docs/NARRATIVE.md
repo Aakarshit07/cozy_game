@@ -97,7 +97,7 @@ Only one bonus works at a time. The character shows it, such as rosy cheeks or a
 
 The siblings ran out of food, and now the valley feeds the hero again. The chapter ends with a full table, a warm house and a reason to leave.
 
-Later chapters: the donkey, the cart and the sheep in chapter two, then fishing and building.
+Later chapters: the donkey, the cart and the sheep in chapter two, then building. Fishing sits between chapters one and two.
 
 ### The small farm
 
@@ -127,6 +127,17 @@ The donkey is the only animal that pulls the cart. A horse can wait.
 3. It has two pockets. **Useful** holds food, seeds and materials. **Keepsakes** holds the note, the old photo and what the sibling left on the trails.
 4. The player can pick up a keepsake and look at it, and the hero has a short thought about it. As memories return, those thoughts change. At first the note makes the hero ask "Who wrote this?", and later it makes them smile.
 5. Big things do not fit. Timber and furniture for other villages need a cart, from chapter two. Chopped logs are carried as they are today.
+
+### Fishing
+
+A quiet choice between chapters one and two, never a required step.
+
+1. **One simple action.** Cast, wait for the float to dip, and pull. If the player misses, the fish swims off and another comes along. There is no bar to watch.
+2. **The waiting is the reward.** The hero sits down and the camera settles low by the water, with frogs, wind and slowly changing light.
+3. **Reading the water.** Ripples and shadows show where the fish are, with no numbers.
+4. **Time and weather matter a little.** Some fish come at dawn, some at night, and some in the rain once the game has weather.
+5. **Lost things.** Sometimes the catch is something small the storm carried off, such as a toy boat, a spoon or a boot. These go with the keepsakes, and some belong to villagers the hero meets later.
+6. **The rod.** The hero finds it in the house after the repairs. It is a parent's, with a worn handle, and the hero's hands somehow remember how to use it.
 
 ### The donkey and the cart
 
@@ -190,7 +201,10 @@ This opens chapter two.
 | A donkey to befriend, and a cart to repair | Adds | |
 | The donkey stops where the mist begins | Adds | |
 | Napping in the cart to return to a visited place | Adds | |
-| Fishing and building in later chapters | Adds | |
+| Fishing with one simple action, as a choice | Adds | |
+| Lost belongings among the catches | Adds | |
+| A parent's fishing rod | Adds | |
+| Building in later chapters | Adds | |
 | The storm is shown at the start | **Changes** | It is not shown at the start, and comes back later as memories |
 
 ## Open
