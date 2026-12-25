@@ -87,6 +87,17 @@ Bonuses only. Eating, resting and keeping warm make the hero better for a while.
 
 Only one bonus works at a time. The character shows it, such as rosy cheeks or a warm glow, and there are no icons.
 
+### Skills
+
+Skills grow with use, and have two parts.
+
+1. **Learned.** Permanent, and grows slowly. A tree that gave 2 logs gives 3, and crops the player often grows come up a little faster.
+2. **In practice.** The 4 skills used most recently get an extra boost, so 3 logs become 4. When a fifth is used, the oldest returns to its learned level, never below it.
+
+The extra fades only by doing other things, never by time. Staying away costs nothing.
+
+Skills are separate from the bonuses above, so the hero can have both.
+
 ### What the player does in chapter one
 
 1. **Fire.** Gather leftover wood and warm the house.
@@ -215,6 +226,8 @@ The player does not manage a village, and villagers are not given jobs.
 | Chickens for eggs, and sheep for milk and wool | Adds | |
 | A warm meal in chapter one | Same | Cooking is planned next |
 | Four bonuses, one at a time, shown by the character | Adds | |
+| Skills that grow with use, with an extra for the 4 most recent | Adds | |
+| A learned skill is never lost | Same | Nothing is lost by staying away |
 | A lantern to carry | Adds | |
 | The family's map, which fills in as the mist clears | Adds | |
 | The sibling's scribbles and dotted line on the map | Adds | |
