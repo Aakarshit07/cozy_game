@@ -91,13 +91,26 @@ Only one bonus works at a time. The character shows it, such as rosy cheeks or a
 
 1. **Fire.** Gather leftover wood and warm the house.
 2. **Chopping.** Cut logs and light the Hearth.
-3. **Gathering.** Berries, mushrooms and herbs appear where the mist has cleared.
-4. **One warm meal.** Cook what was found in the empty kitchen, and get the first bonus.
-5. **Repairs.** Fix the house, then find the family's old map and the first trail, which points to the road.
+3. **Gathering and growing.** Berries, fruit, mushrooms and herbs appear where the mist has cleared. The garden grows again, watered from the repaired well.
+4. **One warm meal.** Cook the first stew in the empty kitchen, and get the first bonus.
+5. **Repairs.** Fix the house, then find the family's old map and the first trail, which points to the road. At the very end, the chickens are heard in the bushes and led home.
 
 The siblings ran out of food, and now the valley feeds the hero again. The chapter ends with a full table, a warm house and a reason to leave.
 
-Later chapters: the donkey and the cart in chapter two, then fishing and building.
+Later chapters: the donkey, the cart and the sheep in chapter two, then fishing and building.
+
+### The small farm
+
+The farm starts silent and grey, and fills with life as the mist clears.
+
+1. **The garden.** Tomatoes, potatoes, radishes and spinach are grown for the stew, beside the crops the game already has.
+2. **The stew.** Any three things in the pot make a good stew. Different mixes give different names and smells, and none can fail. It is the warm meal that gives the running bonus.
+3. **The well.** The player repairs its rope and bucket, then fills the watering can there. One fill waters the whole garden. Water also goes into stews and tea. There is no thirst.
+4. **Chickens.** They are heard in the bushes once the mist clears. The player leads them home, and eggs turn up in funny places.
+5. **Sheep.** They are found in the next region. They give milk for creamy stew and cheese, and wool for new clothes.
+6. **No chores.** Animals never go hungry or fall ill. Eggs and milk wait for the player.
+
+The donkey is the only animal that pulls the cart. A horse can wait.
 
 ### The map
 
@@ -160,6 +173,11 @@ This opens chapter two.
 | Survival gives bonuses only, with no meters and no punishment | Same | |
 | Fire, chopping and repairs | Same | |
 | Gathering wild food | Adds | Only farming exists |
+| Growing crops | Same | |
+| Tomatoes, potatoes and spinach | Adds | Radishes are already in the game |
+| A stew from any three things, which cannot fail | Adds | |
+| A well to repair and draw water from | Adds | |
+| Chickens for eggs, and sheep for milk and wool | Adds | |
 | A warm meal in chapter one | Same | Cooking is planned next |
 | Four bonuses, one at a time, shown by the character | Adds | |
 | A lantern to carry | Adds | |
