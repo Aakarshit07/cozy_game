@@ -16,11 +16,12 @@ export const STEPS = rows([
   { id: 'torch', goal: 'Light a torch.', inside: false, warm: true },
   { id: 'look', goal: 'Walk out and see how far the mist has moved.', inside: false, warm: true },
   { id: 'rest', goal: 'Go in and rest by the fire.', inside: true, warm: true },
-  { id: 'food', goal: 'Look for something to eat. The nearest house has its door open.', inside: true, warm: true },
+  { id: 'food', goal: 'Look for something to eat. Berries grow by the nearest house.', inside: true, warm: true },
   { id: 'first', goal: 'See what else is left at the first house.', inside: false, warm: true, count: FIRST, keep: true },
   { id: 'second', goal: 'Look in the next house.', inside: false, warm: true },
   { id: 'pot', goal: 'Take the pot home to the fireplace.', inside: false, warm: true },
   { id: 'photo', goal: 'Look at the picture by the fireplace.', inside: true, warm: true },
+  { id: 'find', goal: 'Find the big fireplace. The path leads to it.', inside: false, warm: true },
   { id: 'hearth', goal: '', inside: false, warm: true },
   { id: 'page', goal: 'Find the rest of the note along the path.', inside: false, warm: true, count: SCRAPS, keep: true },
   { id: 'pillow', goal: 'Go home and look under the pillow of the other bed.', inside: false, warm: true },
@@ -31,8 +32,9 @@ export type Step = (typeof STEPS)[number]['id']
 
 const isStep = (id: unknown): id is Step => STEPS.some((s) => s.id === id)
 
+const ORDER = 2
 export function createSteps(saved: unknown, newcomer: boolean) {
-  const raw = (saved ?? {}) as { step?: unknown }
+  const old = (saved ?? {}) as { step?: unknown; order?: unknown }, raw = old.step === 'photo' && old.order !== ORDER ? { step: 'shutter' } : old
   let at = STEPS.findIndex((s) => s.id === (isStep(raw.step) ? raw.step : newcomer ? 'asleep' : 'done')), got = 0
   if (STEPS[at].id === 'home') got = LEFTOVER
   const start: Row = STEPS[at], before = (raw as { got?: unknown }).got
@@ -62,7 +64,7 @@ export function createSteps(saved: unknown, newcomer: boolean) {
       return true
     },
     spend() { got = 0 },
-    toJSON: () => (now().keep ? { step: now().id, got } : { step: now().id }),
+    toJSON: () => ({ step: now().id, order: ORDER, ...(now().keep ? { got } : {}) }),
   }
 }
 export type Steps = ReturnType<typeof createSteps>

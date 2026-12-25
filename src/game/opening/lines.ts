@@ -27,6 +27,7 @@ const LINES = {
   seeds: { sister: ['Tomato seeds. These need ground that’s awake.', 'And those are paw prints.'], brother: ['Tomatoes! Very small ones. Oh, they’re seeds.', 'Something with paws walked by here.'] },
   foxes: { sister: ['Oh. You have babies.', 'I’ll whisper.'], brother: ['Hello. And hello. And hello.', 'They live here now. Good.'] },
   hook: { sister: ['There’s a pale ring where a pot used to hang. And no hook.', 'Of course there isn’t.'], brother: ['There’s a pale ring here. Somebody took their pot, and the hook too.', 'Cold mushrooms, then.'] },
+  'cold hearth': { sister: ['There you are. You’re enormous.', 'And stone cold. This will need real logs. The pale trees should do.'], brother: ['It’s even bigger than in the picture!', 'It needs big wood. Those pale trees by the path look dry.'] },
   scraps: { sister: ['It worked. Obviously it worked.', 'There’s something white in the grass. More of my note?'], brother: ['It worked! Everything is so green!', 'Is that paper in the grass?'] },
   found: ['Another piece. The torn edges fit.'],
   whole: { sister: ['The other bed. Somebody lived here with me.', 'And they left to help.'], brother: ['The other bed! I live with somebody.', 'They went out to help. All by themselves.'] },

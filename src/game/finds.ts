@@ -40,9 +40,10 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
 
   const [doorA, doorB] = [doorOf(0), doorOf(1)], front = HOUSES.map((h) => h.recipe.size.depth / 2)
   still.add(byHouse(0, makeCrate(), doorA + 1.75, front[0] + 0.75, 0, 0.2), byHouse(1, makeCrate(), doorB - 1.6, front[1] + 0.8, 0, -0.25))
-  still.add(byHouse(0, makeSack(), doorA + 2.4, front[0] + 1.05))
+  const sack = byHouse(0, makeSack(), doorA + 2.4, front[0] + 1.05)
+  still.add(sack)
   const pot = byHouse(0, makePot(), doorA + 1.75, front[0] + 0.75, 0.46, 0.4)
-  const recipe = byHouse(0, makePaper(0.28, 0.36), doorA - 1.02, front[0] + 0.16, 1.45), torn = byHouse(0, makePaper(0.26, 0.12), doorA - 2.1, front[0] + 1.6, 0.42, 0.5)
+  const recipe = byHouse(0, makePaper(0.28, 0.36, true), doorA + 1.0, front[0] + 0.2, 1.4), torn = byHouse(0, makePaper(0.26, 0.12), doorA - 2.1, front[0] + 1.6, 0.42, 0.5)
   const nail = byHouse(0, makeCrate(), doorA - 2.1, front[0] + 1.45, 0, 0.7)
   nail.scale.setScalar(0.72)
   still.add(nail)
@@ -61,14 +62,17 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
   still.add(makePrints(way))
   group.add(foxes.group, wild)
 
-  const some = (then: () => void) => () => { if (opening().count('first')) then() }
+  const EARLY_STEPS: Partial<Record<Step, Step[]>> = { first: ['food', 'first'], second: ['food', 'first', 'second'] }
+  const open = (f: Find) => (EARLY_STEPS[f.when] ?? [f.when]).includes(step())
+  const tidy = () => { if (step() === 'second' && taken.has('seeds')) opening().finish('second') }
+  const some = (then: () => void) => () => { if (step() !== 'food') opening().count('first'); tidy(); then() }
   const after = (line: Parameters<Opening['speak']>[0]) => () => { opening().thoughts.clear(); opening().speak(line); if (step() === 'second') opening().speak('next') }
   const where = (id: string, when: Step, label: string, o: THREE.Object3D, run: () => void): Find => ({ id, when, label, x: o.position.x, z: o.position.z, group: o, run })
   const all: Find[] = [
     where('pot', 'first', 'Take the pot', pot, () => pick('pot', some(after('pan')))),
     where('recipe', 'first', 'Read the paper by the door', recipe, () => { opening().recipe(() => pick('recipe', some(after('recipe')))) }),
     where('scrap', 'first', 'Pick up the scrap of paper', torn, () => { opening().scrap(0, () => pick('scrap', some(after('scrap')))) }),
-    where('seeds', 'second', 'Take the seeds', seeds, () => pick('seeds', () => { farm.find('tomato-seeds', 3); opening().finish('second'); opening().thoughts.clear(); opening().speak('seeds') })),
+    where('seeds', 'second', 'Take the seeds', seeds, () => pick('seeds', () => { farm.find('tomato-seeds', 3); tidy(); opening().thoughts.clear(); opening().speak('seeds') })),
     ...SCRAPS.map(([x, z], i) => {
       const o = put(makePaper(0.3, 0.16), x, z, 0.32, i * 1.3)
       o.rotation.x = -1
@@ -89,7 +93,10 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
     made.group.position.set(p.x, height(p.x, p.z), p.z)
     made.group.rotation.y = i * 1.9
     wild.add(made.group)
-    return { ...p, id: w.id, early: i < EARLY, group: made.group, fruit: made.fruit, gone: 0 }
+    const shine = glow('#ffd08a', 1, 0)
+    shine.position.set(p.x, height(p.x, p.z) + 0.5, p.z)
+    group.add(shine)
+    return { ...p, shine, id: w.id, early: i < EARLY, group: made.group, fruit: made.fruit, gone: 0 }
   })
   for (const f of all) { mergeStill(f.group, { alike }); quiet(f.group) }
   for (const p of patches) if (p.id === 'mushrooms') { mergeStill(p.group, { alike, keep: [p.fruit] }); mergeStill(p.fruit, { alike }); quiet(p.group) }
@@ -100,20 +107,28 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
       p.gone = REGROW
       sound.harvest()
       farm.find(p.id)
-      if (step() === 'food') { opening().finish('food'); opening().thoughts.clear(); opening().speak('eaten') }
+      if (step() !== 'food') return
+      opening().finish('food')
+      for (const id of ['pot', 'recipe', 'scrap']) if (taken.has(id)) opening().count('first')
+      tidy()
+      opening().thoughts.clear()
+      opening().speak('eaten')
+      if (step() === 'second') opening().speak('next')
+      save.flush()
     })
   }
   const far = (p: { x: number; z: number }) => Math.hypot(p.x - player.pos.x, p.z - player.pos.z)
 
   return {
     group, still,
-    solids: [...HOUSES.map((_, i) => ({ ...besideHouse(i, i ? doorB - 1.6 : doorA + 1.75, front[i] + 0.77), r: 0.42, slip: true })), { x: foxes.x, z: foxes.z, r: 0.65, slip: true }, { ...post, r: 0.2, slip: true }, ...patches.filter((p) => p.id === 'berries').map((p) => ({ x: p.x, z: p.z, r: 0.5, slip: true }))],
+    solids: [...HOUSES.map((_, i) => ({ ...besideHouse(i, i ? doorB - 1.6 : doorA + 1.75, front[i] + 0.77), r: 0.42, slip: true })), ...foxes.solids, { x: nail.position.x, z: nail.position.z, r: 0.34, slip: true }, { x: sack.position.x, z: sack.position.z, r: 0.28, slip: true }, { ...post, r: 0.2, slip: true }, ...patches.filter((p) => p.id === 'berries' || p.early).map((p) => ({ x: p.x, z: p.z, r: 0.5, slip: true }))],
     action(): { label: string; run: () => void } | null {
-      const find = all.filter((f) => f.when === step() && !taken.has(f.id) && far(f) < REACH).sort((a, b) => far(a) - far(b))[0]
+      const find = all.filter((f) => open(f) && !taken.has(f.id) && far(f) < REACH).sort((a, b) => far(a) - far(b))[0]
+      const patch = opening().steps.past('rest') ? patches.find((p) => p.gone <= 0 && p.group.visible && far(p) < REACH) : undefined, wildFood = patch ? { label: NAMES[patch.id], run: () => gather(patch) } : null
+      if (wildFood && step() === 'food') return wildFood
       if (find) return find
       if (opening().steps.past('first') && far(foxes) < 2.6) return { label: 'Say hello', run: () => { foxes.greet(); player.act('pet', foxes); if (!met) { met = true; save.flush() } if (!opening().thoughts.busy) opening().speak('foxes') } }
-      const patch = opening().steps.past('rest') ? patches.find((p) => p.gone <= 0 && p.group.visible && far(p) < REACH) : undefined
-      return patch ? { label: NAMES[patch.id], run: () => gather(patch) } : null
+      return wildFood
     },
     get complete() { const now = ended < 0; if (now) ended = 0; return now },
     update(dt: number, time: number, wake: number) {
@@ -124,7 +139,7 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
       tokens.brother.visible = shown && mine === 'brother'
       hints.forEach((h, i) => {
         const f = all[i]
-        h.visible = f.when === step() && !taken.has(f.id)
+        h.visible = open(f) && !taken.has(f.id)
         ;(h.material as THREE.SpriteMaterial).opacity = 0.26 + Math.sin(time * 2.2 + i) * 0.09
       })
       for (const p of patches) {
@@ -133,6 +148,8 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
         p.group.visible = grown > 0.01 && far(p) < SEEN
         p.group.scale.setScalar(Math.max(0.01, grown) * (p.id === 'berries' ? 0.95 : 1))
         p.fruit.visible = p.gone <= 0
+        p.shine.visible = p.early && p.gone <= 0 && step() === 'food'
+        p.shine.material.opacity = 0.24 + Math.sin(time * 2.2) * 0.08
       }
       onBack.visible = taken.has('pot') && !opening().steps.past('pot') && !player.busy
       foxes.group.visible = opening().steps.past('rest') && far(foxes) < 18

@@ -53,9 +53,9 @@ function joined(from: THREE.Group) {
 }
 const FINE = 7
 export function makeNeighbours() {
-  const heaps = makeHeaps(), group = new THREE.Group(), shells: { mesh: THREE.InstancedMesh; fine: THREE.BufferGeometry; x: number; z: number }[] = [], slate = box(1, 1, 1, 0.16, 1), rails: { from: { x: number; z: number }; to: { x: number; z: number }; r: number }[] = []
+  const first = makeHeaps(), group = new THREE.Group(), shells: { mesh: THREE.InstancedMesh; fine: THREE.BufferGeometry; x: number; z: number }[] = [], slate = box(1, 1, 1, 0.16, 1), rails: { from: { x: number; z: number }; to: { x: number; z: number }; r: number }[] = []
   HOUSES.forEach(({ x, z, turn, recipe, seed }, i) => {
-    const { width, depth, height: tall } = recipe.size, house = makeHouse(recipe, () => {}, heaps), w = width / 2 - 0.12, d = depth / 2 - 0.12
+    const { width, depth, height: tall } = recipe.size, heaps = Object.fromEntries(Object.entries(first).map(([name, bits]) => [name, bits.empty()])) as typeof first, house = makeHouse(recipe, () => {}, heaps), w = width / 2 - 0.12, d = depth / 2 - 0.12
     const dark = mesh(new THREE.BoxGeometry(width - 0.7, tall, depth - 0.7), homely(lambert({ color: '#2c2320' })), 0, tall / 2, 0)
     dark.castShadow = false
     house.group.add(dark, rubble(seed, width, depth))
@@ -94,8 +94,8 @@ export function makeSack() {
   g.add(mesh(new THREE.LatheGeometry(line.map(([a, b]) => new THREE.Vector2(a, b)), 16), CLOTH), mesh(new THREE.TorusGeometry(0.066, 0.014, 6, 14).rotateX(Math.PI / 2), WOOD, 0, 0.385, 0))
   return g
 }
-export function makePaper(wide = 0.24, tall = 0.3) {
-  const m = mesh(new THREE.PlaneGeometry(wide, tall), PAPER)
+export function makePaper(wide = 0.24, tall = 0.3, onWall = false) {
+  const m = mesh(new THREE.PlaneGeometry(wide, tall), onWall ? homely(PAPER.clone()) : PAPER)
   m.castShadow = false
   return m
 }

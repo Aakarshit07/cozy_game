@@ -5,8 +5,10 @@ import { misty } from './mist'
 import { planHouse } from './house/check'
 import { floorOf } from './house/measure'
 import { COTTAGE_RECIPE } from './house/recipe'
+import { COTTAGE, NEIGHBOURS, fromYard, toYard } from './places'
 
-export const COTTAGE = { x: -7, z: 5, turn: 0.5 }
+export { COTTAGE, NEIGHBOURS, fromYard, toYard }
+
 export const YARD = { left: -7.4, right: 7.6, front: 7.5, back: -9.4, garden: { x: 2.8, z: -6.3, wide: 3.7, deep: 3.3 } }
 export const HEARTH = { x: 20, z: -36 }
 export const HEARTH_PLAN = {
@@ -18,10 +20,6 @@ export const HEARTH_PLAN = {
   sunk: 0.34,
   edge: 0.2,
 }
-export const NEIGHBOURS = [
-  { x: 5.5, z: 18, turn: -2.45, seed: 12 },
-  { x: 18, z: 12.5, turn: -2.2, seed: 5 },
-]
 export const byNeighbour = (x: number, z: number, r: number) => NEIGHBOURS.some((n) => Math.hypot(x - n.x, z - n.z) < r)
 export function besideHouse(i: number, x: number, z: number) {
   const n = NEIGHBOURS[i], c = Math.cos(n.turn), s = Math.sin(n.turn)
@@ -32,14 +30,6 @@ export const POND = { x: -20, z: -24, r: 10 }
 export const PLAY = { x: 7, z: -15, r: 50 }
 export const WATER_Y = -0.75
 
-export function fromYard(x: number, z: number) {
-  const c = Math.cos(COTTAGE.turn), s = Math.sin(COTTAGE.turn)
-  return { x: COTTAGE.x + x * c + z * s, z: COTTAGE.z - x * s + z * c }
-}
-export function toYard(x: number, z: number) {
-  const c = Math.cos(COTTAGE.turn), s = Math.sin(COTTAGE.turn), dx = x - COTTAGE.x, dz = z - COTTAGE.z
-  return { x: dx * c - dz * s, z: dx * s + dz * c }
-}
 export const inYard = (x: number, z: number) => { const p = toYard(x, z); return p.x > YARD.left - 0.2 && p.x < YARD.right + 0.2 && p.z > YARD.back - 0.3 && p.z < YARD.front + 0.3 }
 
 const PATH = new THREE.CatmullRomCurve3(

@@ -18,6 +18,8 @@ import type { Player } from '../player'
 import { save } from '../save'
 import { makeCoat } from './coat'
 import { NOTES, RECIPE, SCRAP, linesFor, otherOf, wholeNote, type Line } from './lines'
+import { quiltShape } from '../../world/house/inside/quilt.ts'
+import { FILMS } from './film.ts'
 import { createSteps, type Step } from './steps'
 import { makeThoughts } from './thoughts'
 
@@ -34,6 +36,7 @@ const HOLD = 0.6
 const COLD = { breath: 2.7, shiver: 8 }
 const NIGHTWEAR: Outfit = { top: { piece: 'tunic', dyes: ['cream'] }, bottom: { piece: 'loose-trousers', dyes: ['linen'] }, feet: { piece: 'clogs', dyes: ['walnut', 'cream'] } }
 
+const TUCK = { x: 2.34, y: 0.64, z: -1.49, long: 1.15, rise: 0.24, colours: ['#c25b52', '#e8d9b8', '#5f7fa8', '#d9a24e', '#7a9a6e'] }
 const FLY = { long: 11, snore: 2.7 }
 const REST = { shut: 1.8, dawn: 2.6, open: 3.4, title: 5, close: 11, up: 12.2 }
 const NOTE = { x: -1.5, y: 0.735, z: 1.32, near: 1.35 }, PILLOW = { x: -2.55, y: 0.95, z: 1.42 }, FAR_ENOUGH = 7.9, SHUTTER_NEAR = 1.7
@@ -50,14 +53,19 @@ type Parts = {
 
 export function makeOpening(it: Parts) {
   const { player, indoors, dressing, sound, sparks, ui, torch, repairs } = it, { room } = indoors
-  const steps = createSteps(it.from ? { step: it.from } : save.section('opening', () => steps), it.newcomer), thoughts = makeThoughts(ui.thought)
+  const steps = createSteps(it.from ? { step: it.from, order: 2 } : save.section('opening', () => steps), it.newcomer), thoughts = makeThoughts(ui.thought)
   const at = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), basis = new THREE.Matrix4(), lean = new THREE.Quaternion(), home = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), COTTAGE.turn)
   const flame = glow('#ffc76a', 0.34, 0), core = glow('#fff1c4', 0.1, 0), hint = glow('#ffd08a', 1, 0), clothes = new THREE.Group()
   let scene1 = -1, parting = -1, opened = -1, fire = steps.warm ? 1 : 0, breath = 1, shiver = 3, choosingClothes = false, looking: 'photo' | 'note' | null = null, reading: (() => void) | null = null, held = 0, fly = -1, resting = -1, snored = 0, warned = false, walked = 0, coat: ReturnType<typeof makeCoat> | null = null, seenIn = false, cutTo = '', lidsAt = -1
   const letter = mesh(new THREE.PlaneGeometry(0.24, 0.3).rotateX(-Math.PI / 2), lambert({ color: '#f6ecd2', emissive: '#f6ecd2', emissiveIntensity: 0.12, side: THREE.DoubleSide }), NOTE.x, NOTE.y, NOTE.z)
   letter.rotation.y = 0.5
   letter.castShadow = letter.visible = false
-  room.group.add(flame, core, hint, clothes, letter)
+  const tucked = mesh(quiltShape({ wide: 0.98, long: TUCK.long, drop: 0.3, foot: 0.05, round: 0.07, across: 7, along: 7, colours: TUCK.colours, seed: 3 }), lambert({ vertexColors: true, side: THREE.DoubleSide }), TUCK.x, TUCK.y, TUCK.z)
+  const folds = tucked.geometry.attributes.position
+  for (let i = 0; i < folds.count; i++) folds.setY(i, folds.getY(i) + TUCK.rise * Math.exp(-((folds.getX(i) / 0.27) ** 2)) * (1 - THREE.MathUtils.smoothstep(folds.getZ(i), 0.1, TUCK.long)))
+  tucked.geometry.computeVertexNormals()
+  tucked.rotation.y = -Math.PI / 2
+  room.group.add(flame, core, hint, clothes, letter, tucked)
   const speak = (line: Line) => thoughts.think(...linesFor(line, it.person()))
   const spot = (name: string, dx = 0, dy = 0, dz = 0) => room.group.localToWorld(at.copy(room.spot(name)).add(new THREE.Vector3(dx, dy, dz)))
   const local = (o: THREE.Object3D, name: string, dz = 0) => o.position.copy(room.spot(name)).setZ(room.spot(name).z + dz)
@@ -100,6 +108,7 @@ export function makeOpening(it: Parts) {
     lids(1)
     if (fly >= 0) { fly = -1; indoors.away(false) }
     ui.snore.hidden = true
+    it.say('', '')
     if (steps.step !== 'asleep') return
     finish('asleep')
     thoughts.clear()
@@ -205,6 +214,11 @@ export function makeOpening(it: Parts) {
     player.act('lay', room.group.localToWorld(at.copy(room.hearth())), () => { sound.place(); finish('pot'); thoughts.clear(); speak('hook') })
   }
   const byShutter = () => { const s = repairs.spot('shutter'); return Math.hypot(s.x - player.pos.x, s.z - player.pos.z) < SHUTTER_NEAR }
+  function film(name: keyof typeof FILMS, k: number, toEye: THREE.Vector3, toAim: THREE.Vector3, above = true) {
+    const shot = FILMS[name](k), a = fromYard(shot.eye[0], shot.eye[2]), b = fromYard(shot.aim[0], shot.aim[2])
+    toEye.set(a.x, shot.eye[1] + (above ? height(a.x, a.z) : 0), a.z)
+    toAim.set(b.x, shot.aim[1], b.z)
+  }
   hang()
 
   return {
@@ -250,13 +264,18 @@ export function makeOpening(it: Parts) {
         player.carry(steps.got)
       }
       if (steps.step === 'shutter' && repairs.mending.done('shutter')) finish('shutter')
+      if (steps.step === 'sticks') for (let i = 0, n = torch.rules.sticks; i < n; i++) steps.gather('sticks')
       if (steps.past('rest')) it.hour(MORNING)
+    },
+    get goal() {
+      if (steps.step !== 'look' || torch.lit) return steps.goal
+      return torch.rules.sticks ? 'Light the torch, then see how far the mist has moved.' : 'Gather a small stick for the torch.'
     },
     use() { if (looking) closePicture(); else if (scene1 >= TIMES.wake) thoughts.next() },
     blocks() { return steps.step === 'cold' },
     action(): { label: string; run: () => void } | null {
       const { step } = steps
-      if (step === 'torch' && torch.rules.sticks > 0) return { label: 'Light a torch', run: lightTorch }
+      if ((step === 'torch' || (step === 'look' && !torch.lit && !indoors.inside)) && torch.rules.sticks > 0) return { label: 'Light a torch', run: lightTorch }
       if (step === 'shutter' && !indoors.inside && !indoors.passing && byShutter()) return { label: 'Mend the shutter', run: mendShutter }
       if (!indoors.inside) return null
       if (step === 'note' && near('letter', NOTE.near)) return { label: 'Read the note', run: () => open('note') }
@@ -291,7 +310,8 @@ export function makeOpening(it: Parts) {
     update(dt: number, time: number) {
       letter.visible = !steps.past('note')
       pan.visible = steps.past('pot')
-      thoughts.update(dt)
+      if (!dressing.open) thoughts.update(dt)
+      tucked.visible = steps.step === 'asleep' && scene1 < TIMES.sleep + 0.5
       held += dt
       if (fly >= 0) {
         fly += dt
@@ -376,18 +396,12 @@ export function makeOpening(it: Parts) {
     awake() { player.group.visible = true },
     frame(toEye: THREE.Vector3, toAim: THREE.Vector3) {
       if (fly >= 0) {
-        const k = THREE.MathUtils.smootherstep(fly, 0, FLY.long), a = fromYard(THREE.MathUtils.lerp(11, -1.9, k ** 0.8), THREE.MathUtils.lerp(29, 3.9, k)), b = fromYard(-2.1, 0)
-        toEye.set(a.x, THREE.MathUtils.lerp(12, 1.75, k), a.z)
-        toAim.set(b.x, THREE.MathUtils.lerp(2.4, 1.5, k), b.z)
+        film('flight', THREE.MathUtils.smootherstep(fly, 0, FLY.long), toEye, toAim, false)
       } else if (resting >= 0 && cutTo) {
-        const k = THREE.MathUtils.clamp((resting - REST.dawn) / (REST.up - REST.dawn), 0, 1), a = fromYard(6.5 - k * 2.5, 15 + k * 3)
-        toEye.set(a.x, height(a.x, a.z) + 3 + k * 3, a.z)
-        toAim.set(COTTAGE.x, 2, COTTAGE.z)
+        film('sunrise', THREE.MathUtils.clamp((resting - REST.dawn) / (REST.up - REST.dawn), 0, 1), toEye, toAim)
       } else if (parting >= 0 || resting >= 0) {
         if (cutTo) {
-          const k = THREE.MathUtils.clamp((parting - PARTING.start) / (PARTING.end - PARTING.start), 0, 1), a = fromYard(4 + k * 1.5, 19 + k * 5)
-          toEye.set(a.x, height(a.x, a.z) + 5.5 + k * 3.5, a.z)
-          toAim.set(COTTAGE.x, 1.6, COTTAGE.z)
+          film('parting', THREE.MathUtils.clamp((parting - PARTING.start) / (PARTING.end - PARTING.start), 0, 1), toEye, toAim)
         } else {
           const a = fromYard(0.5, 1.5), f = fromYard(-1.55, -1.3)
           toEye.set(a.x, 1.75, a.z)

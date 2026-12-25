@@ -81,7 +81,7 @@ h1 { font-size: clamp(54px, 9vw, 112px); line-height: .95; font-weight: 700; let
 body:has(#clothes:not([hidden])) #thought { opacity: 0 }
 #skip { position: fixed; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); min-height: 44px; padding: 6px 18px; border-radius: 22px; background: rgb(36 49 59 / .6) }
 #skip:hover { background: rgb(36 49 59 / .9) }
-@media (max-height: 520px) { #thought { bottom: auto; top: 62px; font-size: 20px } }
+@media (max-height: 520px) { #thought { bottom: auto; top: 92px; font-size: 20px } }
 body:has(#skip:not([hidden])) #tools, body:has(#lids:not([hidden])) #tools { display: none }
 #photo { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(14 18 24 / .72) }
 #photo figure { display: grid; justify-items: center; gap: 18px }
@@ -115,7 +115,7 @@ body:has(#clothes:not([hidden])) #banner { opacity: 0; transition-duration: .2s 
 #tools button { background: none; min-height: 44px; padding: 6px 12px; font-size: 17px }
 #tools button:hover { text-decoration: underline; text-underline-offset: 4px }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important } }
-@media (max-width: 640px) { #goal { top: 66px; left: 20px; max-width: calc(100vw - 40px) } }
+@media (max-width: 640px) { #goal { top: max(66px, var(--bar, 0px)); left: 20px; max-width: calc(100vw - 40px) } }
 #view { background: #000 }
 
 #tools button:disabled { opacity: .45; cursor: default; text-decoration: none }
@@ -186,7 +186,7 @@ body:has(#clothes:not([hidden])) #banner { opacity: 0; transition-duration: .2s 
 #speed.found dl { display: none }
 #speed.found textarea { font-size: 14px; line-height: 1.35; max-height: calc(100vh - 130px) }
 @media (max-width: 900px) { #speed { bottom: 96px } #speed.found textarea { max-height: calc(100vh - 220px) } #goal { max-width: calc(100vw - 560px) } #basket { bottom: 88px } }
-@media (max-width: 780px) { #goal { top: 66px; max-width: calc(100vw - 40px) } #basket { max-width: calc(100vw - 40px) } }
+@media (max-width: 780px) { #goal { top: max(66px, var(--bar, 0px)); max-width: calc(100vw - 40px) } #basket { max-width: calc(100vw - 40px) } }
 @media (max-width: 640px) {
   #speed, #speed.found { left: auto; right: 12px; top: 164px; bottom: auto; width: 208px; padding: 8px 14px 0; font-size: 15px }
   #speed.found { left: 12px; width: auto }

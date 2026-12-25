@@ -116,6 +116,7 @@ let wake = 0, wakeTime = 0, told = false, nightAt = 1
 let yaw = 0.3, pitch = 0.46, dist = 12, zoomTo = 12, zoomSpeed = 0, raised = 0, tilted = 0.46, turned = 0.3, following = 0
 const CAMERA = { close: 2.4, far: 22, low: -0.12, sky: -1.42, high: 1.15, zoom: 7, turn: 18, follow: 12, settle: 0.8, vanish: 6 }
 
+new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${$('tools').getBoundingClientRect().bottom + 4}px`)).observe($('tools'))
 const goal = $('goal'), prompt = $<HTMLButtonElement>('prompt'), banner = $('banner')
 function setGoal(text: string) {
   if (goal.textContent !== text) goal.textContent = text
@@ -148,7 +149,7 @@ obstacles.push(...finds.solids)
 const chart = makeChart($('chart'), () => player.pos, () => { canvas.focus(); if (opening.steps.step === 'pillow') { opening.finish('pillow'); opening.speak('chart') } })
 indoors.hide(torch.group)
 function currentGoal() {
-  if (opening.steps.goal) return opening.steps.goal
+  if (opening.goal) return opening.goal
   if (lit) return farm.started() ? repairs.goal() : 'Go home and tend the garden behind the cottage.'
   if (laid >= WOOD_NEEDED) return 'Light the Hearth.'
   if (wood + laid >= WOOD_NEEDED) return 'Carry the wood up the path to the old Hearth.'
@@ -259,11 +260,12 @@ function embers(time: number) {
   hearth.halo.scale.setScalar(EMBERS.size)
   m.opacity = THREE.MathUtils.lerp(EMBERS.day, EMBERS.night, sky.night) * (0.8 + Math.sin(time * 1.1) * 0.2)
 }
-let choosing: ReturnType<typeof makeChoosing> | null = null
+let choosing: ReturnType<typeof makeChoosing> | null = null, comicSeen = false
+comicSeen = save.section('comic', () => comicSeen) === true
 const startGame = () => {
   $('title').classList.add('gone')
   sound.start()
-  if (!choosing) return begin()
+  if (!choosing) return opening.steps.step === 'asleep' && !comicSeen ? tell() : begin()
   stage = 'choose'
   choosing.open()
 }
@@ -272,8 +274,13 @@ function chose() {
   choosing = null
   if (!debug.has('time')) clock = DARK_HOUR
   sound.start()
+  tell()
+}
+function tell() {
   stage = 'comic'
   comic.play(() => {
+    comicSeen = true
+    save.flush()
     $('veil').classList.add('lift')
     begin()
     moveCamera(0, 0, true)
@@ -283,7 +290,7 @@ function begin() {
   stage = 'play'
   $('title').classList.add('gone')
   if (opening.free) {
-    if (lit) opening.finish('hearth')
+    if (lit) { opening.finish('find'); opening.finish('hearth') }
     player.place(OUTSIDE.x, OUTSIDE.z, OUTSIDE.yaw)
     indoors.walked()
   }
@@ -563,6 +570,7 @@ function step(dt: number, time: number) {
       pitch = 0.3
       dist = zoomTo = 8
       zoomSpeed = 0
+      opening.finish('find')
       if (opening.steps.step === 'hearth') { opening.finish('hearth'); opening.speak('scraps') }
     }
   }
@@ -572,6 +580,7 @@ function step(dt: number, time: number) {
   const free = stage === 'play' && !opening.playing && !opening.rousing && !opening.looking && !chart.open
   if (stage === 'play') {
     opening.update(dt, time)
+    if (opening.steps.step === 'find' && Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) < 11) { opening.finish('find'); opening.speak('cold hearth') }
     const shine = opening.light((k) => k * k * (3 - 2 * k))
     mist.uHome.value.z = opening.flying ? CLEARING.window : shine ? shine.r : opening.lamp > 0 ? THREE.MathUtils.lerp(CLEARING.from, CLEARING.lamp, Math.min(1, opening.lamp)) : opening.steps.warm && !lit ? THREE.MathUtils.lerp(CLEARING.to, CLEARING.day, opening.steps.past('rest') || opening.outside ? 1 - sky.night : 0) : lit ? mist.uHome.value.z : CLEARING.from * 4
     if (shine) mist.uWave.value = shine.wave

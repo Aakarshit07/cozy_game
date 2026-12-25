@@ -51,7 +51,7 @@ export function makeFoxes() {
   const place = (dx: number, dz: number, turn: number, scale: number) => makeSitter({ ...FOX, ...besideHouse(FOXES.house, FOXES.x + dx, FOXES.z + dz), turn: NEIGHBOURS[FOXES.house].turn + turn, scale, nose: '#2c2020', ears: '#4a2c22' })
   const all = [place(0, 0, 0.5, 1.45), place(0.62, 0.28, 0.1, 0.78), place(-0.45, 0.5, 0.9, 0.7)], group = new THREE.Group()
   group.add(...all.map((f) => f.group))
-  return { group, x: all[0].x, z: all[0].z, greet() { for (const f of all) f.pet() }, update(dt: number, time: number, x: number, z: number) { all.forEach((f, i) => f.update(dt, time + i * 1.7, x, z)) } }
+  return { group, x: all[0].x, z: all[0].z, solids: all.map((f, i) => ({ x: f.x, z: f.z, r: i ? 0.42 : 0.65, slip: true })), greet() { for (const f of all) f.pet() }, update(dt: number, time: number, x: number, z: number) { all.forEach((f, i) => f.update(dt, time + i * 1.7, x, z)) } }
 }
 export function makeCat() {
   const w = fromYard(CAT.x, CAT.z)

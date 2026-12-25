@@ -2,10 +2,11 @@
 
 One thing now, two things next, everything else waits. Finished work moves to [LOG.md](LOG.md).
 
-**Status:** version 5.10 is released with the new opening.
+**Status:** version 5.10 is released. Version 5.11, the prologue and chapter one from [NARRATIVE.md](NARRATIVE.md), is on the branch `claude/sweet-fermi-uzgvin` and not released.
 
 **Waiting for the owner**
-- Play the opening, and say what a trail is before memories are built
+- Play the prologue and chapter one, and agree to the parts marked **changes** in [NARRATIVE.md](NARRATIVE.md): the story in the game now differs from [STORY.md](STORY.md)
+- Decide on the torch, which burns sticks, while the rules exclude fuel
 - Confirm or change the suggested order for a bigger world: repair scenes, separate room and outside, field tiles and a bigger farm, a builder
 - Test high detail on the Windows laptop. Version 5.5 gave 33 to 42 frames a second there, and 26 to 34 ms a picture
 - Check the drafts of [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) and [CLAUDE.md](../CLAUDE.md)
@@ -18,8 +19,10 @@ Guides worth reading when a task needs them, never installed: [awesome-gamedev-a
 
 ## Now
 
-### The opening
-Agreed with the owner, in [STORY.md](STORY.md). Built in 5.10 and waiting for the owner to play it.
+### The prologue and chapter one
+Asked for by the narrative lead, in [NARRATIVE.md](NARRATIVE.md). Built in 5.11, from the title screen to the signpost past the Hearth.
+
+Left from chapter one: the coat in the second house, the fishing rod on the mended roof, and the satchel view. Near the gate the picture needs more drawing than the limits allow: 229 calls against 200, and 1,056,000 triangles against 955,000.
 
 The repairs and the room inside, from 5.9, are still waiting for the owner's word too. The shared meal after a repair waits for cooking.
 

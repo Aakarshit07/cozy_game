@@ -27,7 +27,7 @@ test('a step cannot finish early or twice', () => {
 })
 test('every step comes back after closing the game', () => {
   for (const { id } of STEPS) {
-    const s = createSteps(JSON.parse(JSON.stringify(createSteps({ step: id }, true))), false)
+    const s = createSteps(JSON.parse(JSON.stringify(createSteps({ step: id, order: 2 }, true))), false)
     assert.equal(s.step, id)
     assert.equal(s.got, id === 'home' ? LEFTOVER : 0)
   }
@@ -61,6 +61,10 @@ test('every step tells the player one thing to do, except asleep, the Hearth and
   for (const s of STEPS) assert.equal(s.goal === '', ['asleep', 'hearth', 'done'].includes(s.id))
 })
 
+test('a save from 5.10, made after the fire, goes on from the shutter', () => {
+  assert.equal(createSteps({ step: 'photo' }, false).step, 'shutter')
+  assert.equal(createSteps({ step: 'photo', order: 2 }, false).step, 'photo')
+})
 test('pieces already found are kept after a reload, and the count can still be finished', () => {
   const steps = createSteps({ step: 'page' }, false)
   steps.gather('page')
