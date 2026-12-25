@@ -2,7 +2,7 @@
 
 A separate version of the story, written idea by idea. It replaces nothing in [STORY.md](STORY.md) or [CHARACTERS.md](CHARACTERS.md). Do not build anything from it until the owner agrees.
 
-**Confirmed** holds only what the narrative author has agreed to. Each part is marked against the current story:
+**Confirmed** holds what the narrative author has agreed to or asked for. Three parts of it carry details the lead filled in, which the author has not yet confirmed: the endings of chapters four to six, **Pace and side stories**, and **Thinking, exploring and coming back**. Each part is marked against the current story:
 
 - **Same**: already in the current story
 - **Adds**: new, and does not conflict with it
@@ -88,22 +88,24 @@ The author's ideas: no combat, but puzzles, small games and clues that make the 
 | **3** | The second cave | Turn old mirrors so that the glowing stone lights the far wall |
 | **4** | The grey well | Follow the water: which stream is clear, which is grey, and where they meet |
 | **4** | The third cave | Move three water gates so that the stream runs and the path stays dry |
-| **5** | The high road | For two. One stands where the other cannot see, and each has half of the clue |
+| **5** | The two gates | For two. One sees the signs and the other has the levers, and they call to each other |
+| **5** | The broken bridge | For two. Each can hold up one half while the other crosses. In what order do two people, a donkey and a lantern get over? |
+| **6** | The order of the fires | Which Hearth can see which? Light them so that no gap is left for the mist |
 
 **Skills that grow.** Each skill has five steps, and each step gives something the player can see: a cleaner swing, a bigger catch, a new dish, a longer tune. A page in the hero's notebook shows them as small drawings, not bars. The main story never asks for a step. The rules under **Skills** stay as they are.
 
 **Reasons to come back**
 
-1. **Crops take their time.** Quick ones are ready within a day in the game, and slow ones such as tomatoes and pumpkins take two or three. A day in the game is 20 minutes of play, and crops also grow while the player is away.
-2. **Water makes them faster.** A dry plant only grows slower. It never dies, and a player who stays away for a month comes back to a harvest.
+1. **Crops take their time.** Quick ones are ready within a day in the game, and slow ones such as tomatoes and pumpkins take two or three. For crops a day means 20 minutes of play, whatever the light is doing, and a night's rest counts as one whole day. They also grow while the player is away, by one day at most.
+2. **Water makes them faster.** A dry plant only grows slower. It never dies, and a player who stays away for a month comes back to plants that are taller, never to dead ones.
 3. **Something has always happened.** A gift from the foxes, an egg in an odd place, a letter, a new bird, a neighbour who has painted a door.
-4. **Something is always nearly ready.** The album has an empty page, a tune misses a line, a cave has a door that needs the next skill.
+4. **Something is always nearly ready.** The album has an empty page, a tune misses a line, the second cave has a door that opens to a tune the hero does not know yet.
 
 Nothing is counted against the player for staying away. There are no daily rewards and no streaks.
 
-**Rare animals.** Some come only at a certain hour, place or weather, such as a moth at a new lamp or a white hare in the first snow. The hero catches small ones gently or sits still for shy ones, draws them in the album, and lets them go. A clue for each is in a diary or in what a neighbour says.
+**Rare animals.** Some come only at a certain hour, place or weather, such as a moth at a new lamp or a white hare at dawn. The hero catches small ones gently or sits still for shy ones, draws them in the album, and lets them go. A clue for each is in a diary or in what a neighbour says.
 
-**Music.** The hero remembers one line of a song and not the rest. Each person who comes home knows another line. The hero plays it on the whistle or by the fire, and some animals and one cave door answer to it. At the long table everybody sings the whole song.
+**Music.** The hero remembers one line of a song and not the rest. Others bring the rest: the sibling's voice in the first memory, the family in chapter three, the three children in chapter four, and the parents in chapter five. The hero plays it on the whistle or by the fire. Some animals answer to it, and so does the door in the second cave. At the long table everybody sings the whole song.
 
 **Small fun things.** Skipping stones, flying a kite, sliding down the hill, hide and seek with the children, a race with the donkey that the donkey always wins.
 
@@ -116,7 +118,7 @@ Nothing is counted against the player for staying away. There are no daily rewar
 | **First cave**, chapter two | A den with chalk drawings by three children, and half of a map | The other half is marked in chapter three's land |
 | **Second cave**, chapter three | Their rules, their names and a bigger drawing: "Our best one is behind the water" | The stream above the grey village |
 | **Third cave**, chapter four | The three children themselves | Chapter four, whether or not the player saw the first two |
-| **Way under the mountain**, chapter five | The oldest drawings, made by the keepers of the Hearths | A quiet short cut to the high road |
+| **Way under the mountain**, chapter five | The oldest drawings, made by the keepers of the Hearths | A quiet way that comes out beside the last bend of the high road |
 
 ### The start screens
 
@@ -430,7 +432,7 @@ The workbench has no list of recipes. It offers something once the hero has seen
 | Side story | How it goes | Comes back in |
 |---|---|---|
 | **The pot on the sill**, from day one | The seeds need warm ground, and there is none. The hero plants one in a chipped cup and sets it on the window sill. It is only soil until the Hearth is lit, and then it sprouts. Planted later, it sprouts at once | The evening of day two. The first tomato of chapter two. The farm at the end |
-| **The third cub**, from day one | A fox has two cubs, but there are three sets of small prints. They lead past the first and second lamps to the reeds by the pond, where a cub sits on a stone, too proud to cry. If the hero walks gently, it follows them home. The next morning there is a gift on the doorstep: one sock, with a name sewn in, too washed out to read | The reunion in chapter four: "You lost this." The foxes at the edge of the garden, at the end |
+| **The third cub**, seen on day one, finished from day two | A fox has two cubs, but there are three sets of small prints. They lead past the first and second lamps to the reeds by the pond, where a cub sits on a stone, too proud to cry. If the hero walks gently, it follows them home. The next morning there is a gift on the doorstep: one sock, with a name sewn in, too washed out to read | The reunion in chapter four: "You lost this." The foxes at the edge of the garden, at the end |
 | **The den in the big tree**, from day two | There is a platform and no way up, so the hero makes a ladder. Inside are two cups, two cushions, and marks for how tall two people were, scratched out and argued over. A wooden whistle hangs on one peg. The other peg is empty. Before the page is whole: "Why does that make me sad?" After: "You took yours with you" | The chickens in chapter two. The reunion in chapter four. The two pegs at the end |
 | **The neighbour's window**, from day two | The hero sets the table straight, hangs the fallen sign back up, and carries a flame from the Hearth to the window. Nobody comes yet, because the house is not mended. Sister: "In case they're late." Brother: "So they know which one is theirs" | The view from the signpost. The neighbours come home to it in chapter six. If it is still dark then, the siblings light it together |
 | **The quiet water**, from day three | The jetty has lost three boards. The hero mends it, sits down and fishes. The first lost thing is a wooden spoon with a name burned into its handle | The table in chapter three, where it is given back |
@@ -456,9 +458,9 @@ The main steps are below. The three days, what opens what, and the side stories 
 
 | Day | Main | Side stories |
 |---|---|---|
-| One, **the kitchen** | The hook, the first stew, the first memory | **The neighbour's dish**: the recipe in the first house has a second page, and its secret is on the shelf there. It is on the long table at the end |
-| Two, **the garden** | The well, planting, the chickens, whose eggs go into the buns for the road | **The gardener's bed**: plant the bed drawn in the notebook. The gardener comes home to it in chapter six. **The egg thief**: small paw prints by the nest. The foxes stay near the garden from now on |
-| Three, **the road** | Packing, the sibling's arrows, the bell, the donkey | **The wrong turn**: a side path leads to the sibling's first camp, with a fire put out carefully and a second bowl set out. In chapter three the family has seen that camp too |
+| One, **the kitchen** | The hook, the first stew, the first memory with the first line of the song | **The neighbour's dish**: the recipe in the first house has a second page, and its secret is on the shelf there. It is on the long table at the end |
+| Two, **the garden** | The well, planting, the chickens, whose eggs go into the buns for the road | **The album**: found with the notebook. A moth from the first path lamp is already drawn on its first page, by somebody else. **The gardener's bed**: plant the bed drawn in the notebook. The gardener comes home to it in chapter six. **The egg thief**: small paw prints by the nest. The foxes stay near the garden from now on |
+| Three, **the road** | Packing, the sibling's arrows, the bell, the donkey | **The wrong turn**: a side path leads to the sibling's first camp, with a fire put out carefully and a second bowl set out. In chapter three the family has seen that camp too. **The first cave**: chalk drawings by three children, and half of a map |
 
 What opens what: the hook gives cooking, cooking gives food for the road, the well gives the garden, and food wins over the donkey. The chickens can always be led home by walking gently. The whistle brings them all at once.
 
@@ -478,7 +480,7 @@ Feeling: "I am not alone."
 | Day | Main | Side stories |
 |---|---|---|
 | One, **the cart** | Mending the cart, the walk into the mist | **Lost and found**: a chest by the road holds things the storm carried off. Each goes back to its owner as they come home |
-| Two, **the second Hearth** | The Hearth, the glowing stone, the sheep, the second memory | **The dark cellar**: only the glowing stone can light it. On its wall is a drawing of all the Hearths, each in sight of the next. It explains the circled place in chapter four |
+| Two, **the second Hearth** | The Hearth, the glowing stone, the sheep, the second memory | **The second cave**: only the glowing stone can light it. The children's rules and names, and an old drawing of all the Hearths, each in sight of the next. It explains the keepers' wall in chapter four. **The white hare**: seen at dawn near the second Hearth. It is back in chapter six |
 | Three, **the lit window** | The ride home, one house, the family | **A bench by the road**: mend it for whoever comes next. The family is resting there when chapter four begins. The spoon is given back at the table, if the hero fished it up |
 
 What opens what: the cart carries glass and furniture, those mend a house, a mended house has a lit window, and the window brings people.
@@ -491,7 +493,7 @@ What opens what: the cart carries glass and furniture, those mend a house, a men
 6. **The ride home.** One house in the second village still has its painted door, but no glass in its windows and no beds. There is timber here, but not those. **Goal: Ride home for glass and furniture.** They wait in the broken houses of the first village. The donkey knows the way, so the player can look around. For the way back, the game offers a nap in the cart, and the hero wakes up in the second village.
 7. **One home.** **Goal: Bring this house back.** The player clears the wreckage, mends the walls and roof, and picks the colours. A family diary lies inside.
 8. **The lit window.** **Goal: Light the fireplace.** Smoke rises, and evening comes. Three people come down the road from the edge of the mist. They are the first voices the hero has heard outside a memory. "We saw the big glow, but not which way was home. Then there was a window."
-9. **The table.** Everyone eats stew. The hero gives back the diary, and the spoon if they fished it up. The family laughs at the page about the donkey, who was theirs, and has clearly chosen.
+9. **The table.** Everyone eats stew and egg buns, and the family sings a line the hero did not know was missing. The hero gives back the diary, and the spoon if they fished it up. The family laughs at the page about the donkey, who was theirs, and has clearly chosen.
 10. **The news.** The family met someone on the road. If it was the sister: "She was cross with the mist. She said she had a sleepyhead at home." Brother: "That's her!" If it was the brother: "He asked us the way. We were lost too. He thanked us, and asked again. He had to hurry, he said, someone was asleep." Sister: "Twice. Of course." They hand over a small parcel. Sister's: mittens, and "Wear them." Brother's: half a honey cake, and "I saved you half. Most of half."
 11. **The road goes on.** The next part of the map fills in, up to the circled place. The hero looks back at one lit window, then at the road.
 
@@ -505,13 +507,13 @@ A first sketch, like the two chapters after it. Feeling: "Found you."
 | Two, **behind the water** | The third cave, the children, clear water | **The children's own map**: the door in the cave that leads under the mountain |
 | Three, **the circled place** | The bell, and the sibling | **Hide and seek**: the children play it everywhere from now on, up to the last evening |
 
-1. **The grey well.** The dotted line passes a village where people stayed, around small fires. The water in their well has been grey since the storm, so nothing tastes right and nobody has the strength to do much. Three children went to look for clean water and have not come back. The village has heard them singing behind the hill, so they know they are well, but nobody can find the way in.
-2. **Behind the water.** The hero follows the grey water up to a cave behind a small waterfall. Fallen stones have blocked the stream, and closed the way out. If the hero saw the first two caves, they know the children's names and call them.
-3. **The children.** They have been living in their best den, on mushrooms, a clean spring and somebody's bread. They are proud of it and not very pleased to be rescued. The youngest wants to know if there is stew. Somebody had found them through a crack in the rock: "They passed us bread every day. They said they were going up to the tall house to find out how to get us out." It was the sibling.
-4. **Clear water.** The three gates open the stream and the way out together. The children run home, and the well runs clear.
-5. **A village again.** People come out of their houses. They cook, they mend, and they ask what the hero needs. For the first time the hero does not cut the logs alone: the whole village carries wood, and the Hearth is lit by many hands. From now on they are friends, and they come when they are needed.
-6. **The bell.** Above the village the mist is so thick that the hero can only listen. The village rings its bell so that the hero can always find the way back. From higher up a whistle answers, always the same three notes. If the hero has the other whistle, they play it. If not, they shout, and it works just as well.
-7. **Found.** The dotted line ends at a tall house where the keepers of the Hearths once lived. The sibling went there to learn how to stop the mist, and it closed in around them. They are well. Sister, found: "I SAID don't wander off." Brother, found: "You woke up! I was going to be back before you woke up." The first thing they ask is whether the children got out. If the hero has the sock, they hand it over.
+1. **The grey well.** The dotted line passes a village where people stayed, around small fires. The water in their well has been grey since the storm, so nothing tastes right and nobody has the strength to do much. Three people do the talking: the baker, who has not stopped baking, the old water taster, and the children's grandmother. Three children went behind the hill to play in their den when the storm came, and the way out has been under water ever since. They are well. There is a crack in the rock just wide enough for a loaf, and the baker goes there every morning. "Somebody passed through and showed us that crack. Then they went up to the tall house, to find out how the gates work." It was the sibling.
+2. **Behind the water.** An old water gate has stuck, so the passage is flooded and the stream runs through mud on its way to the well. It is too dark for anyone in the village to find the gates. The hero has the glowing stone. If the hero saw the first two caves, they know the children's names and call them.
+3. **The three gates.** Set right, they drain the passage and send clear water to the well at the same time.
+4. **The children.** They have the best den in the world and are not very pleased to be rescued. The youngest wants to know if there is stew. They teach the hero their line of the song.
+5. **A village again.** People come out of their houses. They cook, they mend, and they ask what the hero needs. For the first time the hero does not cut the logs alone: the whole village carries wood, and the third Hearth is lit by many hands. From now on they are friends, and they come when they are needed.
+6. **The bell.** The tall house stands beyond the reach of the third Hearth, where the mist is so thick that the hero can only listen. The village rings its bell so that the hero can always find the way back. From higher up a whistle answers, always the same three notes. If the hero has the other whistle, they play it. If not, they shout, and it works just as well.
+7. **Found.** The dotted line ends at a tall house where the keepers of the Hearths once lived. The sibling went there for the gates, and for a way to stop the mist, and it closed in around them. The keepers' pantry was full, so they are well. Sister, found: "I SAID don't wander off." Brother, found: "You woke up! I was going to be back before you woke up." The first thing they ask is whether the children got out. If the hero has the sock, they hand it over.
 8. **The last memory** comes, and it is the storm. In the comic someone says "Don't let go." It was the sibling. The hero did let go, to push them through the door, and the sibling went back out for them. Each of them saved the other.
 9. **The keepers' wall** shows the answer. One Hearth clears its own land. All of them together, each in sight of the next, leave the mist nowhere to stay. And from the top window, high up and very far, there is that one tiny glow.
 
@@ -519,19 +521,31 @@ A first sketch, like the two chapters after it. Feeling: "Found you."
 
 Feeling: "We are nearly all here."
 
+| Day | Main | Side stories |
+|---|---|---|
+| One, **two on the road** | **Goal: Follow the high road.** The two gates. The fourth Hearth, lit by two | **Who was right**: the siblings disagree about every mark and scratch from the den. Finding the old drawings settles one of them |
+| Two, **the bridge** | **Goal: Cross the bridge.** The broken bridge, and a night under one blanket | **Under the mountain**: the children's door, and the keepers' oldest drawings. **The heron**: it stands only where two people sit still |
+| Three, **the glow** | **Goal: Go up to the light.** The parents | **Father's hat**: it has been blowing ahead of them since the first day. It comes back on his head |
+
 1. The siblings travel together. They do what one could not: one holds the lamp and the other climbs. She gives hints, and he misses them.
-2. The storm blew out the village Hearth. The parents saved the last of its fire in the big lantern and carried it up to the highest Hearth, so that it would not be lost. They believed the children were safe at home. Then the mist closed the road behind them.
-3. They have kept that small fire alive ever since, in case somebody could see it. Somebody could, from the first evening at the signpost.
-4. The family is together. Nobody makes a speech. Somebody asks whether anyone has eaten.
+2. The storm blew out the village Hearth. The parents had seen the children run for the house, and saved the last of its fire in the big lantern. It was the only one left in the valley. Up at the highest Hearth there is a sheltered place where it could be kept, so they carried it there, meaning to be back by morning.
+3. A fire like that dies if nobody tends it, and one person cannot fetch wood and guard it too. So they stayed, and every night they built it as high as they could, so that the children would see it and know. The first evening at the signpost, the hero did.
+4. The family is together. Nobody makes a speech. Somebody asks whether anyone has eaten. By the fire the parents sing the last line of the song.
 
 ### Chapter six. The long table
 
 Feeling: "We are home."
 
-1. The highest Hearth needs more wood than one family can carry. Everyone comes up the road to help: the family, the village with the clear well, the three children, and the donkey in front.
-2. It is lit. Fire answers fire all the way down the valley, and the mist goes. For the first time the player sees the whole land.
+| Day | Main | Side stories |
+|---|---|---|
+| One, **the highest Hearth** | **Goal: Bring everyone up.** The order of the fires. The mist goes | **The white hare**: it sits on the ridge at that dawn, if the hero drew it before |
+| Two, **going home** | **Goal: See everyone home**, in any order the player likes | One for each door: the neighbours and their window, the gardener and the bed, the owners of the lost things, the taster and the last spring |
+| Three, **the long table** | **Goal: Come to the Hearth** | **Hide and seek** with everybody. **A dish of your own**: whatever the player cooks is on the table |
+
+1. The highest Hearth needs more wood than one family can carry. Everyone comes up the road to help: the family from the second village, the village with the clear well, the three children, and the donkey in front.
+2. It is lit. Fire answers fire all the way down the valley, five Hearths in sight of each other, and the mist goes. For the first time the player sees the whole land.
 3. Everyone goes home. The neighbours find their window, and the gardener finds the garden. People mend their own houses and each other's, and the hero helps wherever they like. Nobody has to be managed.
-4. One evening the whole village comes to the Hearth. Everybody has brought something, and there is too much. A photo is taken, and this time the hero knows every face.
+4. One evening the whole village comes to the Hearth. Everybody has brought something, and there is too much. Everyone who brought a line of the song sings it, and then they sing it all together. A photo is taken, and this time the hero knows every face.
 5. At home there are four bowls. The wood basket is full. Sister, if she is not the hero: "...You filled it." If she is: "You FILLED it." Brother: "It looked like it would be so nice."
 6. The game goes on. The farm, the family and the village are there to live in.
 
@@ -548,7 +562,7 @@ What caused the storm. The ending does not need it.
 | Part | Mark | Current story |
 |---|---|---|
 | The storm damaged the village | Same | |
-| A prologue and three chapters | Adds | |
+| A prologue and six chapters | Adds | |
 | The hero wakes with no memory | Same | |
 | The hero wakes by a small lit lamp | Same | |
 | The siblings are young teenagers | Adds | No age is given |

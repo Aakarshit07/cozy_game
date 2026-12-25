@@ -22,7 +22,7 @@ Guides worth reading when a task needs them, never installed: [awesome-gamedev-a
 ### The prologue and chapter one
 Asked for by the narrative lead, in [NARRATIVE.md](NARRATIVE.md). Built in 5.11, from the title screen to the signpost past the Hearth.
 
-The narrative lead has played 5.11 and finds the story too fast. The answer is written in [NARRATIVE.md](NARRATIVE.md): the story worked out backwards from its ending, and chapter one over three days, aiming for an hour, with a workbench, path lamps and five side stories. Nothing of it is built yet. Build day one first and time a player before the rest.
+The narrative lead has played 5.11 and finds the story too fast. The answer is written in [NARRATIVE.md](NARRATIVE.md): the story worked out backwards from its ending, and chapter one over three days, aiming for an hour, with a workbench, path lamps and five side stories. The whole plan is checked by `node tools/story.mjs`. Nothing of it is built yet. Build day one first and time a player before the rest.
 
 Left from chapter one: the coat in the second house, the fishing rod on the mended roof, and the satchel view. Near the gate the picture needs more drawing than the limits allow: 229 calls against 200, and 1,056,000 triangles against 955,000.
 
