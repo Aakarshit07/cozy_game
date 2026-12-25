@@ -96,7 +96,7 @@ Skills grow with use, and have two parts.
 
 The extra fades only by doing other things, never by time. Staying away costs nothing.
 
-Skills are separate from the bonuses above, so the hero can have both.
+Skills are separate from the bonuses above, so the hero can have both. There is no bar for a skill: the hero shows it with a cleaner swing or a quiet hum.
 
 ### What the player does in chapter one
 
@@ -160,6 +160,15 @@ This opens chapter two.
 4. **The donkey will not enter the mist.** It simply sits down. The cart goes only where Hearths have cleared the road.
 5. **It knows the way.** On the road it walks by itself, so the player can look around. To reach a place they have visited before, the player can nap in the cart and wake up there.
 6. **No chores.** It never goes hungry. A carrot makes it trot for a while, and brushing it is only for pleasure. The trot is the donkey's own bonus, so the hero can still have one.
+
+### Broken houses and diaries
+
+The more the player explores, the more broken houses they find.
+
+1. **Useful things.** Seeds, grain, pots, pans and clothes. These are the player's to keep.
+2. **Diaries teach.** One house has a seed, and another has the notebook that explains it. Any seed grows without its notebook. Finding the notebook gives a head start in that skill, and adds the plant's name, its best use and a recipe.
+3. **Personal things are borrowed.** The player gives a diary back when the family comes home, and the family has something to say about it.
+4. **Animals leave hints.** An empty coop, a bell or a wool brush tells the player who to track nearby.
 
 ### Tracking
 
@@ -242,6 +251,9 @@ The player does not manage a village, and villagers are not given jobs.
 | Lost belongings among the catches | Adds | |
 | A parent's fishing rod | Adds | |
 | Repairing the hero's own home | Same | |
+| Broken houses with useful things to find | Adds | |
+| Diaries that give a head start in a skill | Adds | |
+| Personal things are given back to returning families | Adds | |
 | Tracking animals, with no hunting | Adds | Whether the game has fighting is not decided |
 | Wild animals that visit the garden | Adds | |
 | Restoring other houses and choosing their look | Adds | |
