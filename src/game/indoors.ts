@@ -15,6 +15,8 @@ const DOOR = { name: 'door', near: 1.95, aside: 1.25, pull: 9, rest: 0.7 }
 const VIEW = { pitch: 0.52, least: 0.02, most: 1.2, dist: 7.4, close: 4, far: 10, up: 1.05, lookUp: 1.85, nearer: 0.72, middle: 0.45 }
 const FIRE = { color: '#ff9a4c', reach: 8, fade: 1.2, up: 0.55, out: 0.55, day: 3.2, night: 6.5 }
 const SPILL = { x: -0.4, y: 1.7, z: 3.7, power: 11 }
+const TORCH = { color: '#ffa552', power: 7, up: 0.55, reach: 12 }
+const COZY = { ...fromYard(0.75, 1.75), y: 1.75, power: 0.75, lift: 1.3, fill: new THREE.Color('#ffcf9c') }
 const MOON = { fill: 1.4, color: new THREE.Color('#8fb0e6') }
 const LAMP = { color: '#ffb45e', power: 2.6, off: new THREE.Vector3(-0.15, 0.16, 0.05) }
 const ROOM_LIGHT = { day: 1.5, night: 0.8, warm: new THREE.Color('#ffe2b8'), floor: new THREE.Color('#a9825c') }
@@ -176,29 +178,38 @@ export function makeIndoors({ scene, scenery, cottage, player, sky, light, hidde
       aim.set(COTTAGE.x + (player.pos.x - COTTAGE.x) * c, THREE.MathUtils.lerp(VIEW.lookUp, VIEW.up, down), COTTAGE.z + (player.pos.z - COTTAGE.z) * c)
       eye.set(aim.x + Math.sin(yaw) * Math.cos(pitch) * far, aim.y + Math.sin(pitch) * far, aim.z + Math.cos(yaw) * Math.cos(pitch) * far)
     },
-    update(dt: number, time: number, wake: number, camera: THREE.Vector3, fire = wake, lamp = 0) {
+    update(dt: number, time: number, wake: number, camera: THREE.Vector3, fire = wake, lamp = 0, torch: { at: THREE.Vector3; flame: number } | null = null, cozy = false) {
       turnLeaf(dt)
       rest = Math.max(0, rest - dt)
       if (roof !== cottage.state('roof')) { roof = cottage.state('roof'); room.redraw() }
       const show = glimpse(camera)
+      light.distance = !show && torch ? TORCH.reach : FIRE.reach
       if (!show) {
         const out = fromYard(SPILL.x, SPILL.z)
         light.position.set(out.x, SPILL.y, out.z)
         light.color.set(FIRE.color)
         light.intensity = fire * (1 - wake) * sky.night * SPILL.power
+        if (torch) {
+          light.position.copy(torch.at)
+          light.position.y += TORCH.up
+          light.color.set(TORCH.color)
+          light.intensity = torch.flame * TORCH.power * (1 + Math.sin(time * 13) * 0.05 + Math.sin(time * 7.3) * 0.05)
+        }
       }
       if (!room.group.visible) return
       const glow = room.burn(Math.max(fire, wake > 0.05 ? Math.min(1, wake * 2) : 0), time, sky.night)
       const lit = lamp > glow
       if (show && lit) light.position.copy(room.group.localToWorld(at.copy(room.spot('nightstand')).add(LAMP.off)))
       else if (show) light.position.copy(byFire)
+      if (show && cozy) light.position.set(COZY.x, COZY.y, COZY.z)
       if (show) light.color.set(lit ? LAMP.color : FIRE.color)
-      if (show) light.intensity = (lit ? lamp * LAMP.power : glow * THREE.MathUtils.lerp(FIRE.day, FIRE.night, sky.night))
+      if (show) light.intensity = (lit ? lamp * LAMP.power : glow * THREE.MathUtils.lerp(FIRE.day, FIRE.night, sky.night) * (cozy ? COZY.power : 1))
       room.pane.emissive.copy(sky.fill.color).lerp(sky.sun.color, 0.3 * wake)
       room.pane.emissiveIntensity = THREE.MathUtils.lerp(PANE.day, PANE.night, sky.night) * (0.6 + 0.4 * wake)
       if (!within()) return
       for (const l of site.lamps) l.intensity = 0
-      sky.fill.intensity *= THREE.MathUtils.lerp(ROOM_LIGHT.day, ROOM_LIGHT.night, sky.night) * THREE.MathUtils.lerp(MOON.fill, 1, Math.max(wake, fire))
+      if (cozy) sky.fill.color.lerp(COZY.fill, 0.75)
+      sky.fill.intensity *= (cozy ? COZY.lift : 1) * THREE.MathUtils.lerp(ROOM_LIGHT.day, ROOM_LIGHT.night, sky.night) * THREE.MathUtils.lerp(MOON.fill, 1, Math.max(wake, fire))
       sky.fill.color.lerp(MOON.color, 0.4 * (1 - Math.max(wake, fire)))
       sky.fill.color.lerp(ROOM_LIGHT.warm, 0.25 * wake)
       sky.fill.groundColor.lerp(ROOM_LIGHT.floor, 0.6 * wake)

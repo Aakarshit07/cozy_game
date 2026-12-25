@@ -11,20 +11,22 @@
 <main id="title">
   <h1>Hearthwood</h1>
   <p>The storm has passed, but its mist never left.</p>
-  <button id="play">New game</button>
-  <button id="again" hidden>New game</button>
-  <p class="keys"><b>W A S D</b> walk, <b>Shift</b> run, <b>drag</b> look around, <b>E</b> use</p>
+  <div class="starts"><button id="play">Start a new game</button><button id="again" hidden>Start a new game</button></div>
+  <dl class="keys"><div><dt>W A S D</dt><dd>walk</dd></div><div><dt>Shift</dt><dd>run</dd></div><div><dt>Drag</dt><dd>look around</dd></div><div><dt>E</dt><dd>use</dd></div></dl>
   <p class="touch">Drag the left side to walk and the right side to look around.</p>
 </main>
 <form id="choose" aria-label="Choose who you are" hidden></form>
+<section id="comic" role="dialog" aria-label="How it began" hidden></section>
 <div id="lids" hidden><i></i><i></i></div>
 <div id="veil"></div>
+<p id="snore" role="img" aria-label="Snoring" hidden><i>z</i><i>z</i><i>z</i></p>
 <p id="thought" aria-live="polite"></p>
 <button id="skip" hidden>Skip</button>
 <p id="goal" aria-live="polite"></p>
 <button id="prompt" hidden></button>
 <section id="banner" aria-live="polite"><h2></h2><p></p></section>
 <nav id="tools" hidden>
+  <button id="torch" hidden>Torch</button>
   <button id="dress">Clothes</button>
   <button id="time">Skip ahead</button>
   <button id="detail">Detail high</button>
@@ -32,6 +34,7 @@
   <button id="speeds">Speed</button>
 </nav>
 <section id="photo" role="dialog" aria-label="A picture on the wall" hidden><figure><img alt="An old picture: people standing around a great stone fireplace at dusk, its fire lighting the whole meadow."><button>Put it back</button></figure></section>
+<section id="note" role="dialog" aria-label="A torn note" hidden><div><p></p><button>Put it back</button></div></section>
 <section id="clothes" role="dialog" aria-label="Clothes" hidden></section>
 <script type="module" src="/src/main.ts"></script>
 </body>

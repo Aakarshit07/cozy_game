@@ -25,9 +25,10 @@ export const COTTAGE_ROOM: Room = {
   nightstand: { kind: 'nightstand', on: 'right', at: -0.665 },
   picture: { kind: 'picture', on: 'back', at: -0.6 },
   pegs: { kind: 'pegs', on: 'back', at: 0.42 },
-  table: { kind: 'table', x: -1.72, z: 0.74 },
-  'fire stool': { kind: 'stool', x: -0.94, z: 0.42 },
-  'window stool': { kind: 'stool', x: -2.42, z: 1.28 },
+  'other bed': { kind: 'bed', on: 'left', at: 1.42 },
+  table: { kind: 'table', x: -2.34, z: 0.18 },
+  'fire stool': { kind: 'stool', x: -1.44, z: 0.38 },
+  'window stool': { kind: 'stool', x: -2.72, z: -0.62 },
 }
 
 export const rightward = (side: Side) => (side === 'right' || side === 'back' ? 1 : -1)

@@ -155,10 +155,24 @@ export class Sound {
     if (!this.ctx) return
     this.burst(900, 0.5, 0.12, undefined, 'lowpass', 0.6)
   }
-  kindle() {
+  page() {
     if (!this.ctx) return
     const t = this.ctx.currentTime
-    this.burst(480, 1.1, 0.4, t, 'lowpass')
+    this.burst(2600, 0.16, 0.09, t, 'bandpass', 0.6)
+    this.burst(1500, 0.12, 0.07, t + 0.1, 'bandpass', 0.6)
+  }
+  snore(vol: number) {
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    for (let i = 0; i < 16; i++) this.burst(170 + (i % 2) * 40 + i * 5, 0.07, 0.34 * vol * Math.sin(((i + 1) / 17) * Math.PI), t + i * 0.055, 'lowpass', 4)
+    this.burst(620, 0.9, 0.05 * vol, t + 1.15, 'bandpass', 0.8)
+    this.tone(560, t + 1.2, 0.5, 0.012 * vol, 'sine', 330, this.master, 0.12)
+  }
+  kindle(small = false) {
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    this.burst(480, 1.1, small ? 0.2 : 0.4, t, 'lowpass')
+    if (small) return
     ;[220, 329.6, 440, 554.4].forEach((f, i) => this.tone(f, t + 1.2 + i * 0.5, 4, 0.08, 'triangle', undefined, this.music, 0.06))
     this.music.gain.setTargetAtTime(0.7, t, 0.3)
   }

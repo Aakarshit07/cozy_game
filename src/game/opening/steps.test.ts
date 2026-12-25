@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LEFTOVER, STEPS, createSteps } from './steps.ts'
+import { LEFTOVER, STEPS, TWIGS, createSteps } from './steps.ts'
 
 test('a newcomer goes through every step in order', () => {
   const s = createSteps(undefined, true), seen = [s.step]
   while (!s.done) {
-    if (s.step === 'wood') for (let i = 0; i < LEFTOVER; i++) s.gather()
+    if (s.step === 'wood') for (let i = 0; i < LEFTOVER; i++) s.gather('wood')
+    else if (s.step === 'sticks') for (let i = 0; i < TWIGS; i++) s.gather('sticks')
     else assert.ok(s.finish(s.step))
     seen.push(s.step)
   }
@@ -19,7 +20,7 @@ test('someone with an older story never sees the opening', () => {
 test('a step cannot finish early or twice', () => {
   const s = createSteps(undefined, true)
   assert.equal(s.finish('photo'), false)
-  assert.equal(s.gather(), false)
+  assert.equal(s.gather('wood'), false)
   assert.ok(s.finish('asleep'))
   assert.equal(s.finish('asleep'), false)
   assert.equal(s.step, 'cold')
@@ -37,12 +38,25 @@ test('bad saves start safely', () => {
 test('the wood goal counts, and the house is warm only after the fire', () => {
   const s = createSteps({ step: 'wood' }, false)
   assert.match(s.goal, /0 of 3$/)
-  s.gather()
+  s.gather('wood')
   assert.match(s.goal, /1 of 3$/)
   assert.equal(s.warm, false)
-  s.gather()
-  s.gather()
+  s.gather('wood')
+  s.gather('wood')
   assert.equal(s.step, 'home')
   s.finish('home')
   assert.equal(s.warm, true)
+})
+test('sticks do not count as wood, and wood does not count as sticks', () => {
+  const s = createSteps({ step: 'wood' }, false)
+  assert.equal(s.gather('sticks'), false)
+  assert.equal(s.got, 0)
+  const t = createSteps({ step: 'sticks' }, false)
+  assert.equal(t.gather('wood'), false)
+  for (let i = 0; i < TWIGS; i++) t.gather('sticks')
+  assert.equal(t.step, 'torch')
+  assert.equal(t.got, 0)
+})
+test('every step tells the player one thing to do, except asleep and done', () => {
+  for (const s of STEPS) assert.equal(s.goal === '', s.id === 'asleep' || s.id === 'done')
 })

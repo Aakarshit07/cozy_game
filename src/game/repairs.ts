@@ -10,7 +10,7 @@ import { save } from './save'
 
 type Repair = { id: string; name: string; logs: number; at: [number, number]; reach: number; part?: string; puff: [number, number, number]; title: string; line: string }
 export const REPAIRS: Repair[] = [
-  { id: 'shutter', name: 'shutter', logs: 2, at: [-1.45, 2.75], reach: 1.7, part: 'bench window', puff: [-1.3, 1.4, 2.6], title: 'The shutter hangs straight', line: 'No more rattling in the wind.' },
+  { id: 'shutter', name: 'shutter', logs: 0, at: [-1.45, 2.75], reach: 1.7, part: 'bench window', puff: [-1.3, 1.4, 2.6], title: 'The shutter hangs straight', line: 'No more rattling in the wind.' },
   { id: 'fence', name: 'fence', logs: 4, at: [-5, 7.5], reach: 1.9, puff: [-5, 0.6, 7.5], title: 'The fence stands again', line: 'The yard feels like a yard once more.' },
   { id: 'roof', name: 'roof', logs: 6, at: [2.5, 2.7], reach: 1.8, part: 'roof', puff: [1.9, 3.6, 1.7], title: 'The roof is whole', line: 'The cottage is snug again, whatever the weather brings.' },
 ]
@@ -31,7 +31,7 @@ export function makeRepairs({ cottage, scenery, messes, sound, dust, say, drop }
   const solids = sections.map((all) => all.map((s) => ({ ...s, r: 0.33, slip: false })))
   const clear = (k: number) => solids[k].forEach((s, i) => { if (i >= mending.left(k)) { s.r = 0; s.slip = true } })
   FALLEN.forEach((_, k) => clear(k))
-  const held = () => mending.wood - loose
+  const held = () => (mending.next ? mending.wood - loose : 0)
   function redraw() {
     const fresh = storm.draw(mending.left, mending.done)
     scenery.swap(drawn, fresh)
@@ -51,7 +51,7 @@ export function makeRepairs({ cottage, scenery, messes, sound, dust, say, drop }
       save.flush()
     })
   }
-  function mend(r: Repair, player: Player) {
+  function mend(r: Repair, player: Player, then?: () => void) {
     const at = spots[REPAIRS.indexOf(r)]
     if (held() < r.logs) return say('', `The ${r.name} needs ${r.logs} logs, and you have ${held()}. ${lacking()}`)
     player.act('lay', at, () => {
@@ -63,7 +63,8 @@ export function makeRepairs({ cottage, scenery, messes, sound, dust, say, drop }
       sound.chop()
       const [x, up, z] = r.puff, p = fromYard(x, z), y = height(p.x, p.z) + up
       for (let i = 0; i < 26; i++) dust.add(p.x + (Math.random() - 0.5) * 1.3, y + (Math.random() - 0.5) * 0.6, p.z + (Math.random() - 0.5) * 0.8, { v: [0, 0.7, 0], spread: 0.9, life: 1.3, size: 0.15, g: 0.9, color: i % 2 ? '#e9d3a4' : '#fff0d2' })
-      say(r.title, mending.next ? r.line : `${r.line} Everything the storm broke is mended.`)
+      if (then) then()
+      else say(r.title, mending.next ? r.line : `${r.line} Everything the storm broke is mended.`)
       save.flush()
     })
   }
@@ -75,6 +76,8 @@ export function makeRepairs({ cottage, scenery, messes, sound, dust, say, drop }
   const lacking = () => FALLEN.some((_, k) => mending.left(k) > 0) ? `Cut up the trees the storm brought down.` : `One is still lying on the grass.`
   return {
     ready,
+    fix: (id: string, player: Player, then: () => void) => mend(REPAIRS.find((r) => r.id === id)!, player, then),
+    spot: (id: string) => spots[REPAIRS.findIndex((r) => r.id === id)],
     solids: solids.flat(),
     get wood() { return held() },
     mending,

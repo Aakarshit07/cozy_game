@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import '@fontsource/alegreya/latin-500.css'
 import '@fontsource/alegreya/latin-700.css'
+import '@fontsource/alegreya/latin-500-italic.css'
 import './style.css'
 import { mist, lambert } from './world/mist'
 import { COTTAGE, FAR_HEARTH, HEARTH, HEARTH_SOLIDS, PLAY, POND, WATER_Y, ground, height, wayPast, fromYard, makeTerrain, pathDistance } from './world/terrain'
@@ -23,7 +24,9 @@ import { Sound } from './game/audio'
 import { Particles } from './game/particles'
 import { makeDressing } from './game/dressing'
 import { makeFarm } from './game/farm'
-import { POCKET, chosen, makeChoosing } from './game/choosing'
+import { BY_FIRE, chosen, makeChoosing } from './game/choosing'
+import { makeComic } from './game/comic'
+import { makeTorch } from './game/torch'
 import { save } from './game/save'
 import { makeSpeed } from './game/speed'
 import { makeIndoors } from './game/indoors'
@@ -35,9 +38,10 @@ const WOOD_NEEDED = 4
 const HITS = 3
 const REGION_RADIUS = 88
 const EMBERS = { day: 0.16, night: 0.2, size: 11 }
-const ASLEEP = mist.uR.value
 const WAKE_SECONDS = 9
 const SUNRISE = 0.31
+const COZY_HOUR = 0.93
+const OUTSIDE = { x: 1.5, z: 12, yaw: 2.6 }
 const VIEW_HOME = { x: 13.4, z: -23 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -99,7 +103,8 @@ const logMat = lambert({ color: '#c9b48f' })
 const input = new Input(canvas)
 let opening: ReturnType<typeof makeOpening>
 const FRESH = 'hearthwood fresh'
-let stage: 'title' | 'choose' | 'play' | 'waking' = 'title'
+let stage: 'title' | 'choose' | 'comic' | 'play' | 'waking' = 'title'
+const athome = () => stage === 'title' || stage === 'choose' || stage === 'comic'
 let lit = false, wood = 0, laid = 0
 let clock = 0.4
 let skip = 0
@@ -127,6 +132,9 @@ function say(title: string, line: string, ms = 5500) {
 }
 const repairs = makeRepairs({ cottage, scenery, messes: yard.messes, sound, dust, say, drop: (x, z, turn) => dropLog(x, z, turn, 'mends') })
 obstacles.push(...repairs.solids)
+const torch = makeTorch({ player, sound, sparks }), torchAt = new THREE.Vector3(), comic = makeComic($('comic'), sound)
+scene.add(torch.group)
+indoors.hide(torch.group)
 function currentGoal() {
   if (!opening.steps.done) return opening.steps.goal
   if (lit) return farm.started() ? repairs.goal() : 'Go home and tend the garden behind the cottage.'
@@ -236,44 +244,50 @@ function embers(time: number) {
   hearth.halo.scale.setScalar(EMBERS.size)
   m.opacity = THREE.MathUtils.lerp(EMBERS.day, EMBERS.night, sky.night) * (0.8 + Math.sin(time * 1.1) * 0.2)
 }
-function region(x: number, z: number, r: number) { mist.uC.value.set(x, z); mist.uR.value = r }
 let choosing: ReturnType<typeof makeChoosing> | null = null
 const startGame = () => {
   $('title').classList.add('gone')
   sound.start()
   if (!choosing) return begin()
   stage = 'choose'
-  region(POCKET.x, POCKET.z, POCKET.r)
-  $('veil').classList.add('lift')
   choosing.open()
-  moveCamera(0, 0, true)
 }
 $('play').onclick = startGame
-canvas.addEventListener('click', (e) => { if (stage === 'choose') choosing!.pickAt(e.clientX) })
 function chose() {
   choosing = null
   if (!debug.has('time')) clock = DARK_HOUR
   sound.start()
-  region(HEARTH.x, HEARTH.z, ASLEEP)
-  $('veil').classList.replace('lift', 'lift-again')
-  begin()
-  moveCamera(0, 0, true)
+  stage = 'comic'
+  comic.play(() => {
+    $('veil').classList.add('lift')
+    begin()
+    moveCamera(0, 0, true)
+  })
 }
 function begin() {
   stage = 'play'
+  $('title').classList.add('gone')
+  if (opening.steps.done) {
+    player.place(OUTSIDE.x, OUTSIDE.z, OUTSIDE.yaw)
+    indoors.walked()
+  }
   const tree = chops.find((c) => !c.down)
   if (!lit && wood + laid < WOOD_NEEDED && tree) faceTowards(tree)
   else if (!lit) faceTowards(HEARTH)
   if (!lit) pitch = 0.3
   $('tools').hidden = false
   opening.begin()
+  cut = true
   canvas.focus()
 }
 const mute = () => { $('mute').textContent = sound.toggle() ? 'Sound off' : 'Sound on' }
 const skipAhead = () => { if (stage === 'play' && lit) skip = 0.125 }
 $('mute').onclick = mute
 $('time').onclick = skipAhead
+$('torch').onclick = () => opening.lightTorch()
 input.onKey = (k) => {
+  if (stage === 'comic') return void comic.key(k)
+  if (k === 'KeyF' && stage === 'play' && opening.mayTorch && !opening.playing && !opening.looking && !dressing.open) opening.lightTorch()
   if (k === 'KeyM') mute()
   if (k === 'KeyT') skipAhead()
   if (k === 'KeyC' && !opening.playing) dressing.toggle()
@@ -376,9 +390,11 @@ function moveCamera(dt: number, time: number, snap = false) {
   const filmed = opening?.playing
   if (stage !== 'play' || filmed || dressing.open || indoors.inside) following = 0
   if (stage === 'title') {
-    const narrow = camera.aspect < 0.9
-    eye.set(narrow ? 9 : 9.5 + Math.sin(time * 0.1) * 0.6, narrow ? 13 : 10.5, narrow ? 34 : 26)
-    aim.set(narrow ? -3.5 : -3, narrow ? 4 : 3.4, narrow ? 3 : 3)
+    const narrow = camera.aspect < 0.9, drift = calm ? 0 : Math.sin(time * 0.12) * 0.18, a = fromYard((narrow ? 1.6 : 1.05) + drift, narrow ? 6.2 : 4.4), b = fromYard(narrow ? -0.5 : 0.9, narrow ? -0.4 : -1.2)
+    eye.set(a.x, narrow ? 2.6 : 2.1, a.z)
+    aim.set(b.x, narrow ? 1.5 : 1.35, b.z)
+  } else if (stage === 'comic') {
+    ease = 0
   } else if (stage === 'choose') {
     choosing!.frame(camera, eye, aim)
     ease = calm ? 1 : 1 - Math.exp(-dt * 5)
@@ -505,7 +521,7 @@ function step(dt: number, time: number) {
   }
   const was = clock
   clock = (clock + passed) % 1
-  if (!lit && stage === 'play' && was <= LATEST && clock > LATEST) clock = LATEST
+  if (!lit && !opening.steps.past('rest') && was <= LATEST && clock > LATEST) clock = LATEST
 
   if (stage === 'waking') {
     wakeTime += dt
@@ -529,11 +545,12 @@ function step(dt: number, time: number) {
   }
 
   choosing?.update(dt, time, camera)
+  if (athome()) { indoors.walked(); mist.uHome.value.z = CLEARING.to }
   const free = stage === 'play' && !opening.playing && !opening.rousing && !opening.looking
   if (stage === 'play') {
     opening.update(dt, time)
     const shine = opening.light((k) => k * k * (3 - 2 * k))
-    mist.uHome.value.z = shine ? shine.r : opening.lamp > 0 ? THREE.MathUtils.lerp(CLEARING.from, CLEARING.lamp, Math.min(1, opening.lamp)) : opening.steps.warm && !lit ? CLEARING.to : lit ? mist.uHome.value.z : CLEARING.from * 4
+    mist.uHome.value.z = opening.flying ? CLEARING.window : shine ? shine.r : opening.lamp > 0 ? THREE.MathUtils.lerp(CLEARING.from, CLEARING.lamp, Math.min(1, opening.lamp)) : opening.steps.warm && !lit ? THREE.MathUtils.lerp(CLEARING.to, CLEARING.day, opening.steps.past('rest') || opening.outside ? 1 - sky.night : 0) : lit ? mist.uHome.value.z : CLEARING.from * 4
     if (shine) mist.uWave.value = shine.wave
   }
   player.bounds = opening.steps.done ? PLAY : LEASH
@@ -554,7 +571,13 @@ function step(dt: number, time: number) {
     slideRails()
     footfall = player.update(dt / strides, time, dir, going, input.run && stage === 'play' && !indoors.passing, indoors.inside || indoors.passing ? [] : obstacles) || footfall
   }
-  if (stage === 'play') indoors.walked()
+  if (stage === 'play') {
+    indoors.walked()
+    if (!choosing) {
+      torch.gather(opening.steps.past('shutter') && !indoors.inside, dt, opening.stick)
+      if (torch.update(dt, time, sky.night) === 'out') opening.burnedOut()
+    }
+  }
   if (footfall) sound.footstep(pathDistance(player.pos.x, player.pos.z) < 1.3)
   if (player.atEdge && m.amount > 0.3 && time > edgeTold) {
     const line = lit || (opening.steps.warm && !opening.steps.done) ? 'The mist is still too thick beyond here.' : 'The mist is too thick to go on.'
@@ -601,6 +624,9 @@ function step(dt: number, time: number) {
   }
   $('time').hidden = !lit
   $('dress').hidden = !opening.steps.past('cold')
+  $('torch').hidden = !opening.mayTorch || (sky.night < 0.35 && !torch.lit)
+  const torchLine = torch.lit ? 'Put out torch (F)' : `Torch (F), ${torch.rules.sticks} ${torch.rules.sticks === 1 ? 'stick' : 'sticks'}`
+  if ($('torch').textContent !== torchLine) $('torch').textContent = torchLine
   setGoal(free && !dressing.open ? currentGoal() : '')
 
   chops.forEach((c) => c.pale((1 - wake) * (1 - sky.night * 0.62)))
@@ -609,7 +635,7 @@ function step(dt: number, time: number) {
   farHearth.setAwake(0, time)
   if (!lit && opening.steps.done) embers(time)
   hearth.beam.uniforms.uA.value = stage === 'waking' ? THREE.MathUtils.smoothstep(wakeTime, 0.6, 1.6) * (1 - THREE.MathUtils.smoothstep(wakeTime, 5, 9)) * 0.45 : 0
-  cottage.update(wake, sky.night, opening.fire)
+  cottage.update(wake, sky.night, opening.window)
   yard.update(wake, sky.night)
   cat.update(dt, time, player.pos.x, player.pos.z)
   if (birds.update(dt, time, player.pos, wake > 0.95, sky.night)) sound.flutter()
@@ -620,10 +646,10 @@ function step(dt: number, time: number) {
   moveCamera(dt, time)
   mist.uSee.value = stage === 'play' && !opening.playing && !indoors.inside ? camera.position.distanceTo(player.pos) : 0
   grass.update(camera, player.pos)
-  focus.value = camera.position.distanceTo(stage === 'waking' ? hearth.group.position : stage === 'choose' ? tmp.set(POCKET.x, 1, POCKET.z) : opening.outside ? tmp.set(COTTAGE.x, 1, COTTAGE.z) : player.pos)
-  sky.update(clock, wake, stage === 'waking' ? tmp.set(HEARTH.x - 4, 0, HEARTH.z + 14) : stage === 'title' ? tmp.set(0, 0, 0) : opening.outside ? tmp.set(COTTAGE.x, 0, COTTAGE.z) : player.pos, camera.position)
-  indoors.update(dt, time, wake, camera.position, opening.fire, opening.lamp)
-  const atHome = indoors.inside ? opening.fire * 0.55 : 0, fireNear = lit && !indoors.inside ? Math.max(0, 1 - Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) / 18) : atHome
+  focus.value = camera.position.distanceTo(stage === 'waking' ? hearth.group.position : athome() ? tmp.set(BY_FIRE.x, 1, BY_FIRE.z) : opening.outside ? tmp.set(COTTAGE.x, 1, COTTAGE.z) : player.pos)
+  sky.update(athome() ? COZY_HOUR : clock, wake, stage === 'waking' ? tmp.set(HEARTH.x - 4, 0, HEARTH.z + 14) : athome() ? tmp.set(COTTAGE.x, 0, COTTAGE.z) : opening.outside ? tmp.set(COTTAGE.x, 0, COTTAGE.z) : player.pos, camera.position)
+  indoors.update(dt, time, wake, camera.position, athome() ? 1 : opening.fire, opening.lamp, torch.lit ? { at: torch.tip(torchAt), flame: torch.flame } : null, athome())
+  const atHome = athome() ? 0.55 : indoors.inside ? opening.fire * 0.55 : 0, fireNear = lit && !indoors.inside ? Math.max(0, 1 - Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) / 18) : atHome
   pond.update(dt, time, player, wake, sky)
   sound.update(time, wake, fireNear, sky.night, pond.nearness(player.pos))
 }
@@ -674,17 +700,19 @@ if (!newcomer && !debug.has('lit')) {
     again.textContent = sure ? 'This browser would not let go of the old story' : 'Forget this story and choose again?'
     sure = true
   }
-  again.onblur = () => { sure = false; again.textContent = 'New game' }
+  again.onblur = () => { sure = false; again.textContent = 'Start a new game' }
 }
 if (newcomer) choosing = makeChoosing(scene, player, $<HTMLFormElement>('choose'), calm, chose)
 opening = makeOpening({
   player, indoors, dressing, sound, sparks, calm, newcomer, from: debug.get('step') ?? undefined,
-  ui: { thought: $('thought'), lids: $('lids'), skip: $<HTMLButtonElement>('skip'), photo: $('photo'), view: canvas },
+  ui: { thought: $('thought'), lids: $('lids'), skip: $<HTMLButtonElement>('skip'), photo: $('photo'), note: $('note'), snore: $('snore'), view: canvas }, torch, repairs,
+  say, hour: (at) => { if (!debug.has('time')) clock = at }, night: () => torch.rules.dark(sky.night),
   person: () => chosen()?.person ?? 'sister', drop: (x, z, turn) => dropLog(x, z, turn, 'home'),
   turn: (y, p) => { yaw = turned = y; pitch = tilted = p }, cut: () => { cut = true }, eye: () => camera.position,
 })
-$('play').textContent = newcomer ? 'New game' : 'Continue'
-if (newcomer) $('title').querySelector('p')!.textContent = 'A grey mist lies over the valley.'
+$('play').textContent = newcomer ? 'Start a new game' : 'Continue'
+player.place(BY_FIRE.x, BY_FIRE.z, BY_FIRE.yaw)
+indoors.walked()
 addEventListener('pagehide', save.flush)
 document.addEventListener('visibilitychange', () => { if (document.hidden) save.flush() })
 
@@ -693,7 +721,7 @@ try { if (sessionStorage.getItem(FRESH)) { sessionStorage.removeItem(FRESH); if 
 await scenery.prepare(camera, lookAt.target)
 let last = performance.now(), time = 0
 const pacer = createPacer(60)
-if (import.meta.env.DEV) Object.assign(window, { game: { opening, cottage, repairs, indoors, dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { torch, comic, opening, cottage, repairs, indoors, dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   if (speed.testing) { last = now; return }
   if (!pacer.due(now / 1000)) return
