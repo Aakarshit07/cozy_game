@@ -27,8 +27,8 @@ Built in 5.9. Reviewed and fixed in 5.9.1, and waiting for the owner to play it.
 
 ## Next
 
-1. **Cooking**, a use for crops.
-2. **Opening cutscene.** The storm, its cause and the aftermath, leading into choosing a character. The cause is not decided. Brief in [STORY.md](STORY.md).
+1. **The opening.** Start screen, dark room, clothes, leftover wood, the fire in the house, the first small clearing in the mist, and the photo of the Hearth. It replaces the storm cutscene. Starts when the owner says so. Brief in [STORY.md](STORY.md).
+2. **Cooking**, a use for crops.
 
 ## Future
 

@@ -2,6 +2,10 @@
 
 What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pictures of each version are listed in [VERSIONS.md](VERSIONS.md).
 
+## 2026-12-25
+
+- **The opening is decided.** The owner's new opening replaces the storm cutscene: a dark room, waking without memory, clothes, a fire in the house, a small clearing in the mist, then the photo that leads to the Hearth. The storm comes back later as memories. Documents only, nothing built.
+
 ## 2026-12-24
 
 - **The building kit.** Our cottage is now made from small named parts, a recipe of settings and a seed, and looks the same as before: 18 bricks moved by up to 3 cm. It costs the same to draw. A second recipe makes a different house with no new code; it is only a test and is not in the game. The roof and the shutter each have a damaged and a whole version, ready for repairs. Pictures in `docs/screenshots/kit`. Not in a released version yet, because nothing looks different.

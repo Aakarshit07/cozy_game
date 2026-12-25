@@ -1,20 +1,31 @@
 # Story
 
-**Decided** holds only what the owner has said. Do not build anything from **Not decided** until the owner agrees.
+**Decided** holds only what the owner has said or agreed to. Do not build anything from **Not decided** until the owner agrees.
 
 ## Decided
 
-The order of the opening:
+### Start screen
+The player chooses New game. A start screen for choosing a character follows, and the player can name them.
 
-1. A cutscene shows the storm: what caused it, how it happened, and what is going on.
-2. The aftermath of the storm.
-3. The player picks a character and names them.
-4. The story continues, and the player plays.
+### The opening
+1. A dark room with a small lit lamp, which slowly goes out.
+2. The player wakes up hazy, remembers nothing and feels a bit cold.
+3. They put on some clothes. This is how the clothes are discovered.
+4. They go out and talk about how dark it is. There is too much mist, it is too cold, and they cannot see.
+5. The game prompts: how about we start a fire? They collect some leftover wood and come back into the house.
+6. They light the fire inside the house. The mist parts from the house in a small sphere. This is how the mist is discovered.
+7. A small photo frame in the house shows the big fireplace where people used to gather. The player wonders whether a bigger fire could clear more.
+8. They find the big fireplace, the Hearth. Lighting it clears the mist from the whole area.
+
+### Memories
+- The storm is not shown at the start. It comes back later as memories.
+- Memories and trails help the character remember family members and mechanisms. The other sibling is part of this.
 
 From before: the storm damaged the village and the cottage, its mist stayed over the valley, and lighting a Hearth brings a region back to life.
 
 ## Not decided
 
 - What caused the storm
-- What the two characters are doing during the storm
-- How long the cutscene is, and whether it has voices, text or neither
+- What a trail is, and what each memory shows
+- Where the other sibling is, and when they are found
+- Suggested, not agreed: faint moonlight and softly glowing clothes and door in the dark; cold shown by breath and shivering, with no meter; leftover wood is enough for the house, while the Hearth needs chopped trees; a faint glow shows where the Hearth is; short thoughts, one line at a time
