@@ -117,6 +117,10 @@ The extra fades only by doing other things, never by time. Staying away costs no
 
 Skills are separate from the bonuses above, so the hero can have both. There is no bar for a skill: the hero shows it with a cleaner swing or a quiet hum.
 
+### The mist by day and by night
+
+Daylight thins the mist near home. By day the houses nearby show as soft grey shapes, and the hero can explore them. At night the mist closes in again. Further out it stays thick, so nobody wanders off too early. Only a Hearth clears it for good.
+
 ### Light at night
 
 1. **The torch.** It burns small sticks from the satchel and is only needed at night. Sticks are everywhere. The flame shrinks as it burns, and there is no bar. Without a torch there is still moonlight.
@@ -252,6 +256,7 @@ The player does not manage a village, and villagers are not given jobs.
 | Four bonuses, one at a time, shown by the character | Adds | |
 | Skills that grow with use, with an extra for the 4 most recent | Adds | |
 | A learned skill is never lost | Same | Nothing is lost by staying away |
+| Daylight thins the mist near home | Adds | |
 | A torch that burns small sticks | Adds, and the owner must agree | Hearth fuel and meters to keep full are ruled out |
 | A glowing stone that makes a lasting lantern | Adds | |
 | The family's map, which fills in as the mist clears | Adds | |
@@ -283,5 +288,5 @@ The player does not manage a village, and villagers are not given jobs.
 - How the sibling saved the hero in the storm
 - Where the sibling went, and where they are now
 - What caused the storm
-- How the hero sees and gathers in the nearby village before the Hearth clears the mist
+- What food the hero can gather before the Hearth is lit, when nothing grows in the mist
 - The exact age of each sibling, and who is older
