@@ -8,8 +8,8 @@ import { hasQuirk } from './site'
 
 export type Swap = (from: Group, to: Group) => void
 
-export function makeHouse(recipe: HouseRecipe, swap: Swap) {
-  const paints = makePaints(recipe.colours, hasQuirk(recipe, 'weathered')), { site, sections } = assemble(recipe, paints, makeHeaps())
+export function makeHouse(recipe: HouseRecipe, swap: Swap, heaps = makeHeaps()) {
+  const paints = makePaints(recipe.colours, hasQuirk(recipe, 'weathered')), { site, sections } = assemble(recipe, paints, heaps)
   const { pane, lampGlass } = paints
   return {
     group: site.group, lampGlass, site,

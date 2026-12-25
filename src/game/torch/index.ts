@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { makeFire } from '../../world/fire'
 import { lambert } from '../../world/mist'
 import { fromYard, height } from '../../world/terrain'
@@ -22,19 +23,22 @@ export function makeTorch({ player, sound, sparks }: { player: Player; sound: So
   const group = new THREE.Group(), hand = new THREE.Group(), fire = makeFire(FLAME), at = new THREE.Vector3()
   const wood = lambert({ color: '#b08a5c', emissive: '#c79a63', emissiveIntensity: 0.22 })
   const spots = [...BY_HOME.map(([x, z]) => fromYard(x, z)), ...BY_PATH.map(([x, z]) => ({ x, z }))].map((p, i) => ({ ...p, turn: i * 2.3, gone: 0 }))
-  const twig = new THREE.CylinderGeometry(0.018, 0.028, 0.62, 6).rotateZ(Math.PI / 2), side = new THREE.CylinderGeometry(0.01, 0.016, 0.2, 5)
-  const twigs = spots.map((s) => {
-    const g = new THREE.Group()
-    for (const [dx, dz, turn] of [[0, 0, 0], [0.03, 0.08, 0.5], [-0.05, -0.07, -0.35]]) { const m = new THREE.Mesh(twig, wood); m.position.set(dx, 0.02, dz); m.rotation.y = turn; m.castShadow = true; g.add(m) }
-    const m = new THREE.Mesh(side, wood)
-    m.position.set(0.14, 0.07, 0.03)
-    m.rotation.z = -0.7
-    g.add(m)
-    g.position.set(s.x, height(s.x, s.z) + 0.05, s.z)
-    g.rotation.y = s.turn
-    group.add(g)
-    return g
-  })
+  const lay = (g: THREE.BufferGeometry, x: number, y: number, z: number, turn: number, tilt = 0) => g.rotateZ(tilt).rotateY(turn).translate(x, y, z)
+  const twig = () => new THREE.CylinderGeometry(0.018, 0.028, 0.62, 6).rotateZ(Math.PI / 2)
+  const pile = mergeGeometries([lay(twig(), 0, 0.02, 0, 0), lay(twig(), 0.03, 0.02, 0.08, 0.5), lay(twig(), -0.05, 0.02, -0.07, -0.35), lay(new THREE.CylinderGeometry(0.01, 0.016, 0.2, 5), 0.14, 0.07, 0.03, 0, -0.7)])
+  const twigs = new THREE.InstancedMesh(pile, wood, spots.length), dummy = new THREE.Object3D()
+  twigs.frustumCulled = false
+  const show = (i: number, on: boolean) => {
+    const s = spots[i]
+    dummy.position.set(s.x, height(s.x, s.z) + 0.05, s.z)
+    dummy.rotation.y = s.turn
+    dummy.scale.setScalar(on ? 1 : 0)
+    dummy.updateMatrix()
+    twigs.setMatrixAt(i, dummy.matrix)
+    twigs.instanceMatrix.needsUpdate = true
+  }
+  spots.forEach((_, i) => show(i, true))
+  group.add(twigs)
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.017, 0.5, 8).translate(0, 0.16, 0), lambert({ color: '#6a4c35' })), wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.03, 0.1, 9).translate(0, TIP - 0.05, 0), lambert({ color: '#4a382c' }))
   handle.castShadow = true
   fire.group.position.y = TIP - 0.02
@@ -59,10 +63,10 @@ export function makeTorch({ player, sound, sparks }: { player: Player; sound: So
     gather(open: boolean, dt: number, onStick: () => void) {
       group.visible = open
       spots.forEach((s, i) => {
-        if (s.gone > 0) s.gone -= dt
-        twigs[i].visible = s.gone <= 0
+        if (s.gone > 0 && (s.gone -= dt) <= 0) show(i, true)
         if (!open || s.gone > 0 || player.busy || Math.hypot(s.x - player.pos.x, s.z - player.pos.z) > REACH || !rules.add()) return
         s.gone = BACK
+        show(i, false)
         if (!player.doing) player.act('pickup')
         sound.pickup()
         onStick()

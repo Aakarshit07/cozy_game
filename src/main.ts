@@ -15,6 +15,7 @@ import { makeChoppable, makeFlowers, makeTrees, makeWaterside } from './world/pl
 import { GLOW, makeHearth } from './world/buildings'
 import { makeCottage } from './world/cottage'
 import { COTTAGE_RECIPE } from './world/house/recipe'
+import { HOUSES, makeNeighbours } from './world/neighbours'
 import { GATE, makeYard } from './world/yard'
 import { makeBirds, makeCat } from './world/critters'
 import { makePond } from './world/pond'
@@ -26,6 +27,8 @@ import { makeDressing } from './game/dressing'
 import { makeFarm } from './game/farm'
 import { BY_FIRE, chosen, makeChoosing } from './game/choosing'
 import { makeComic } from './game/comic'
+import { makeChart } from './game/chart'
+import { makeFinds } from './game/finds'
 import { makeTorch } from './game/torch'
 import { save } from './game/save'
 import { makeSpeed } from './game/speed'
@@ -59,13 +62,14 @@ const camera = new THREE.PerspectiveCamera(36, 1, 0.3, 600)
 const sky = new Sky()
 const cottage = makeCottage((from, to) => scenery.swap(from, to))
 const yard = makeYard(cottage.lampGlass), cat = makeCat(), birds = makeBirds(), pond = makePond()
+const neighbours = makeNeighbours()
 const hearth = makeHearth(HEARTH.x, HEARTH.z)
 const farHearth = makeHearth(FAR_HEARTH.x, FAR_HEARTH.z)
 farHearth.group.scale.setScalar(2.4)
 const trees = makeTrees(), grass = makeGrass()
 const chops = [makeChoppable(10.4, 1.5, 61), makeChoppable(4.2, -8.5, 62)]
 const scenery = makeStage(renderer, scene, sky.sun)
-scenery.still(sky.group, makeTerrain(), grass.group, makeFlowers(), makeWaterside(), trees.group, cottage.group, yard.group, hearth.group, farHearth.group)
+scenery.still(sky.group, makeTerrain(), grass.group, makeFlowers(), makeWaterside(), trees.group, cottage.group, yard.group, neighbours.group, hearth.group, farHearth.group)
 scenery.moving(cat.group, new THREE.Sphere(new THREE.Vector3(cat.x, 0.5, cat.z), 1))
 scenery.moving(birds.group)
 scenery.loose(yard.can)
@@ -80,7 +84,7 @@ const sound = new Sound(), farm = makeFarm(sound, dust, DAY_SECONDS, yard.can)
 scene.add(farm.group)
 pond.mirrors(scene, sky, trees)
 const solids = [...trees.solids, ...yard.solids, ...HEARTH_SOLIDS]
-const rails = [...yard.rails, ...farm.rails].map((l) => ({ r: 0.2, ...l, x: 0, z: 0 }))
+const rails = [...yard.rails, ...neighbours.rails, ...farm.rails].map((l) => ({ r: 0.2, ...l, x: 0, z: 0 }))
 const obstacles = [...solids, ...rails]
 function slideRails() {
   for (const l of rails) {
@@ -104,7 +108,7 @@ const input = new Input(canvas)
 let opening: ReturnType<typeof makeOpening>
 const FRESH = 'hearthwood fresh'
 let stage: 'title' | 'choose' | 'comic' | 'play' | 'waking' = 'title'
-const athome = () => stage === 'title' || stage === 'choose' || stage === 'comic'
+const athome = () => !debug.has('lit') && (stage === 'title' || stage === 'choose' || stage === 'comic')
 let lit = false, wood = 0, laid = 0
 let clock = 0.4
 let skip = 0
@@ -134,9 +138,17 @@ const repairs = makeRepairs({ cottage, scenery, messes: yard.messes, sound, dust
 obstacles.push(...repairs.solids)
 const torch = makeTorch({ player, sound, sparks }), torchAt = new THREE.Vector3(), comic = makeComic($('comic'), sound)
 scene.add(torch.group)
+const finds = makeFinds({ player, sound, farm, opening: () => opening, person: () => chosen()?.person ?? 'sister' })
+scene.add(finds.group)
+scenery.still(finds.still)
+indoors.hide(finds.group)
+indoors.hide(finds.still)
+indoors.hide(neighbours.group)
+obstacles.push(...finds.solids)
+const chart = makeChart($('chart'), () => player.pos, () => { canvas.focus(); if (opening.steps.step === 'pillow') { opening.finish('pillow'); opening.speak('chart') } })
 indoors.hide(torch.group)
 function currentGoal() {
-  if (!opening.steps.done) return opening.steps.goal
+  if (opening.steps.goal) return opening.steps.goal
   if (lit) return farm.started() ? repairs.goal() : 'Go home and tend the garden behind the cottage.'
   if (laid >= WOOD_NEEDED) return 'Light the Hearth.'
   if (wood + laid >= WOOD_NEEDED) return 'Carry the wood up the path to the old Hearth.'
@@ -145,16 +157,18 @@ function currentGoal() {
 
 type Action = { label: string; run: () => void; plot?: number }
 function nearestAction(): Action | null {
-  if (stage !== 'play' || dressing.open || player.busy || opening.rousing || opening.playing || opening.looking) return null
+  if (stage !== 'play' || dressing.open || player.busy || opening.rousing || opening.playing || opening.looking || chart.open) return null
   const here = opening.action()
   if (here) return here
   const door = indoors.action(cat), mend = lit && !door && !indoors.inside && !indoors.passing ? repairs.ready(player) : null
   if (door && indoors.inside && opening.blocks()) return { label: door.label, run: opening.tooCold }
   if (door || indoors.inside || indoors.passing) return door
-  for (const c of chops) if (!c.down && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 2) {
+  const find = finds.action()
+  if (find) return find
+  if (opening.free) for (const c of chops) if (!c.down && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 2) {
     return { label: 'Chop', run: () => player.act('chop', c, () => hit(c)) }
   }
-  if (!lit && Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) < 3.4) {
+  if (!lit && opening.free && Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) < 3.4) {
     if (laid >= WOOD_NEEDED) return { label: 'Light the Hearth', run: light }
     if (wood > 0) return { label: 'Lay the wood', run: lay }
   }
@@ -164,6 +178,7 @@ function nearestAction(): Action | null {
 }
 let action: Action | null = null
 const use = () => {
+  if (chart.open) return chart.close()
   if (opening.playing || opening.looking) return opening.use()
   const a = action
   action = null
@@ -267,7 +282,8 @@ function chose() {
 function begin() {
   stage = 'play'
   $('title').classList.add('gone')
-  if (opening.steps.done) {
+  if (opening.free) {
+    if (lit) opening.finish('hearth')
     player.place(OUTSIDE.x, OUTSIDE.z, OUTSIDE.yaw)
     indoors.walked()
   }
@@ -285,13 +301,16 @@ const skipAhead = () => { if (stage === 'play' && lit) skip = 0.125 }
 $('mute').onclick = mute
 $('time').onclick = skipAhead
 $('torch').onclick = () => opening.lightTorch()
+const openMap = () => { if (chart.open) chart.close(); else if (stage === 'play' && opening.steps.past('pillow') && !opening.playing && !opening.looking && !dressing.open) chart.show() }
+$('map').onclick = openMap
 input.onKey = (k) => {
   if (stage === 'comic') return void comic.key(k)
   if (k === 'KeyF' && stage === 'play' && opening.mayTorch && !opening.playing && !opening.looking && !dressing.open) opening.lightTorch()
   if (k === 'KeyM') mute()
+  if (k === 'KeyN') openMap()
   if (k === 'KeyT') skipAhead()
   if (k === 'KeyC' && !opening.playing) dressing.toggle()
-  if (k === 'Escape') { dressing.close(); opening.closePicture() }
+  if (k === 'Escape') { dressing.close(); opening.closePicture(); chart.close() }
   if (k === 'KeyP' && !$('tools').hidden) speed.toggle()
   if (!dressing.open) farm.key(k)
 }
@@ -365,13 +384,15 @@ function ambient(time: number) {
 
 const look = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), tmp = new THREE.Vector3()
 let cut = false
-const HOME = COTTAGE_RECIPE.size, HOME_ROOF = roofOf(HOME)
-function inCottage(x: number, y: number, z: number, eaves = true, spare = 1) {
-  const c = Math.cos(COTTAGE.turn), sn = Math.sin(COTTAGE.turn), dx = x - COTTAGE.x, dz = z - COTTAGE.z
-  const lx = Math.abs(dx * c - dz * sn), lz = Math.abs(dx * sn + dz * c), roof = HOME_ROOF.heightAt(lz) + 0.15 + 0.45 * spare
-  if (lx < HOME.width / 2 + 0.3 * spare && lz < HOME.depth / 2 + 0.25 * spare) return y < roof
-  return eaves && lx < HOME.width / 2 + 0.5 + 0.4 * spare && lz < HOME.depth / 2 + 0.5 + 0.2 * spare && y < roof && y > roof - 0.75
+const HOMES = [{ ...COTTAGE, size: COTTAGE_RECIPE.size }, ...HOUSES.map((h) => ({ ...h, size: h.recipe.size }))].map((h) => ({ ...h, floor: height(h.x, h.z), roof: roofOf(h.size), c: Math.cos(h.turn), s: Math.sin(h.turn) }))
+function inHome({ x: hx, z: hz, size, floor, roof: top, c, s }: (typeof HOMES)[number], x: number, y: number, z: number, eaves: boolean, spare: number) {
+  const dx = x - hx, dz = z - hz, up = y - floor
+  if (Math.abs(dx) > 7 || Math.abs(dz) > 7) return false
+  const lx = Math.abs(dx * c - dz * s), lz = Math.abs(dx * s + dz * c), roof = top.heightAt(lz) + 0.15 + 0.45 * spare
+  if (lx < size.width / 2 + 0.3 * spare && lz < size.depth / 2 + 0.25 * spare) return up < roof
+  return eaves && lx < size.width / 2 + 0.5 + 0.4 * spare && lz < size.depth / 2 + 0.5 + 0.2 * spare && up < roof && up > roof - 0.75
 }
+const inCottage = (x: number, y: number, z: number, eaves = true, spare = 1) => HOMES.some((h) => inHome(h, x, y, z, eaves, spare))
 function hiddenByHome(up: number) {
   const { x, y, z } = camera.position, p = player.pos, steps = 60
   for (let i = 1; i < steps; i++) { const k = i / steps; if (inCottage(p.x + (x - p.x) * k, p.y + up + (y - p.y - up) * k, p.z + (z - p.z) * k, true, 0)) return true }
@@ -392,7 +413,7 @@ function moveCamera(dt: number, time: number, snap = false) {
   if (stage === 'title') {
     const narrow = camera.aspect < 0.9, drift = calm ? 0 : Math.sin(time * 0.12) * 0.18, a = fromYard((narrow ? 1.6 : 1.05) + drift, narrow ? 6.2 : 4.4), b = fromYard(narrow ? -0.5 : 0.9, narrow ? -0.4 : -1.2)
     eye.set(a.x, narrow ? 2.6 : 2.1, a.z)
-    aim.set(b.x, narrow ? 1.5 : 1.35, b.z)
+    aim.set(b.x, narrow ? 2.15 : 1.35, b.z)
   } else if (stage === 'comic') {
     ease = 0
   } else if (stage === 'choose') {
@@ -464,6 +485,7 @@ const lookAt = makeLook(renderer, scene, camera), { focus } = lookAt
 let mirrored = -1
 const without = { mirror: false, shadows: false }
 const draw = () => {
+  neighbours.view(camera.position)
   if (!without.mirror && (!indoors.inside || opening?.outside || Math.abs(clock - mirrored) > 0.02) && pond.reflect(renderer, scene, camera)) mirrored = clock
   if (!without.shadows) scenery.shadows.frame()
   indoors.draw(camera.position, lookAt.draw)
@@ -541,19 +563,20 @@ function step(dt: number, time: number) {
       pitch = 0.3
       dist = zoomTo = 8
       zoomSpeed = 0
+      if (opening.steps.step === 'hearth') { opening.finish('hearth'); opening.speak('scraps') }
     }
   }
 
   choosing?.update(dt, time, camera)
   if (athome()) { indoors.walked(); mist.uHome.value.z = CLEARING.to }
-  const free = stage === 'play' && !opening.playing && !opening.rousing && !opening.looking
+  const free = stage === 'play' && !opening.playing && !opening.rousing && !opening.looking && !chart.open
   if (stage === 'play') {
     opening.update(dt, time)
     const shine = opening.light((k) => k * k * (3 - 2 * k))
     mist.uHome.value.z = opening.flying ? CLEARING.window : shine ? shine.r : opening.lamp > 0 ? THREE.MathUtils.lerp(CLEARING.from, CLEARING.lamp, Math.min(1, opening.lamp)) : opening.steps.warm && !lit ? THREE.MathUtils.lerp(CLEARING.to, CLEARING.day, opening.steps.past('rest') || opening.outside ? 1 - sky.night : 0) : lit ? mist.uHome.value.z : CLEARING.from * 4
     if (shine) mist.uWave.value = shine.wave
   }
-  player.bounds = opening.steps.done ? PLAY : LEASH
+  player.bounds = opening.steps.past('rest') ? PLAY : LEASH
   dressing.allow(free && !player.busy && opening.mayDress, dt)
   const m = free && !dressing.open && !player.busy ? input.move() : { x: 0, y: 0, amount: 0 }
   dir.set(m.x * Math.cos(yaw) + m.y * Math.sin(yaw), 0, m.y * Math.cos(yaw) - m.x * Math.sin(yaw))
@@ -580,8 +603,8 @@ function step(dt: number, time: number) {
   }
   if (footfall) sound.footstep(pathDistance(player.pos.x, player.pos.z) < 1.3)
   if (player.atEdge && m.amount > 0.3 && time > edgeTold) {
-    const line = lit || (opening.steps.warm && !opening.steps.done) ? 'The mist is still too thick beyond here.' : 'The mist is too thick to go on.'
-    if (opening.steps.done && !opening.thoughts.busy) say('', line, 2600)
+    const line = lit || (opening.steps.warm && !opening.steps.past('rest')) ? 'The mist is still too thick beyond here.' : 'The mist is too thick to go on.'
+    if (opening.free && !opening.thoughts.busy) say('', line, 2600)
     else opening.tell(line)
     edgeTold = time + 9
   }
@@ -623,6 +646,7 @@ function step(dt: number, time: number) {
     prompt.innerHTML = matchMedia('(pointer: coarse)').matches ? action.label : `<b>E</b>${action.label}`
   }
   $('time').hidden = !lit
+  $('map').hidden = !opening.steps.past('pillow')
   $('dress').hidden = !opening.steps.past('cold')
   $('torch').hidden = !opening.mayTorch || (sky.night < 0.35 && !torch.lit)
   const torchLine = torch.lit ? 'Put out torch (F)' : `Torch (F), ${torch.rules.sticks} ${torch.rules.sticks === 1 ? 'stick' : 'sticks'}`
@@ -633,13 +657,15 @@ function step(dt: number, time: number) {
   paleLog.emissiveIntensity = 0.3 - sky.night * 0.17
   hearth.setAwake(lit ? Math.min(1, (stage === 'waking' ? wakeTime / 3 : 1)) : 0, time, sky.night)
   farHearth.setAwake(0, time)
-  if (!lit && opening.steps.done) embers(time)
+  if (!lit && opening.free) embers(time)
   hearth.beam.uniforms.uA.value = stage === 'waking' ? THREE.MathUtils.smoothstep(wakeTime, 0.6, 1.6) * (1 - THREE.MathUtils.smoothstep(wakeTime, 5, 9)) * 0.45 : 0
   cottage.update(wake, sky.night, opening.window)
   yard.update(wake, sky.night)
   cat.update(dt, time, player.pos.x, player.pos.z)
   if (birds.update(dt, time, player.pos, wake > 0.95, sky.night)) sound.flutter()
 
+  finds.update(dt, time, wake)
+  if (finds.complete) say('Chapter one ends here', 'The road goes on, and so will the story. Your home and garden are yours to tend.', 8000)
   ambient(time)
   sparks.update(dt)
   dust.update(dt)
@@ -708,10 +734,11 @@ opening = makeOpening({
   ui: { thought: $('thought'), lids: $('lids'), skip: $<HTMLButtonElement>('skip'), photo: $('photo'), note: $('note'), snore: $('snore'), view: canvas }, torch, repairs,
   say, hour: (at) => { if (!debug.has('time')) clock = at }, night: () => torch.rules.dark(sky.night),
   person: () => chosen()?.person ?? 'sister', drop: (x, z, turn) => dropLog(x, z, turn, 'home'),
-  turn: (y, p) => { yaw = turned = y; pitch = tilted = p }, cut: () => { cut = true }, eye: () => camera.position,
+  turn: (y, p) => { yaw = turned = y; pitch = tilted = p }, cut: () => { cut = true }, chart: () => { player.act('pickup'); chart.show() }, eye: () => camera.position,
 })
 $('play').textContent = newcomer ? 'Start a new game' : 'Continue'
-player.place(BY_FIRE.x, BY_FIRE.z, BY_FIRE.yaw)
+if (debug.has('lit')) player.place(OUTSIDE.x, OUTSIDE.z, OUTSIDE.yaw)
+else player.place(BY_FIRE.x, BY_FIRE.z, BY_FIRE.yaw)
 indoors.walked()
 addEventListener('pagehide', save.flush)
 document.addEventListener('visibilitychange', () => { if (document.hidden) save.flush() })
@@ -721,7 +748,7 @@ try { if (sessionStorage.getItem(FRESH)) { sessionStorage.removeItem(FRESH); if 
 await scenery.prepare(camera, lookAt.target)
 let last = performance.now(), time = 0
 const pacer = createPacer(60)
-if (import.meta.env.DEV) Object.assign(window, { game: { torch, comic, opening, cottage, repairs, indoors, dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { torch, comic, finds, chart, neighbours, opening, cottage, repairs, indoors, dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   if (speed.testing) { last = now; return }
   if (!pacer.due(now / 1000)) return

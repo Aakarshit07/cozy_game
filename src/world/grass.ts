@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { eachTile } from '../../engine/perf/index.ts'
 import { misty, softLeaf } from './mist'
-import { HEARTH, PLAY, YARD, groundColor, height, inYard, isShore, noise, pathDistance, rng, toYard } from './terrain'
+import { HEARTH, PLAY, YARD, byNeighbour, groundColor, height, inYard, isShore, noise, pathDistance, rng, toYard } from './terrain'
 
 const SPAN = 136
 const FADE = 20, THIN = 28
@@ -18,7 +18,7 @@ function bake() {
     const y = toYard(x, z)
     let tall = 0.62 + noise(x * 2.1 + 9, z * 2.1) * 0.35 + (r() - 0.5) * 0.1
     if (inYard(x, z)) tall *= 0.62
-    if (isShore(x, z)) tall = 0
+    if (isShore(x, z) || byNeighbour(x, z, 3.1)) tall = 0
     if (Math.abs(y.x) < 3.35 && Math.abs(y.z) < 2.45) tall = 0
     if (Math.abs(y.x - bed.x) < bed.wide / 2 + 0.05 && Math.abs(y.z - bed.z) < bed.deep / 2 + 0.05) tall = 0
     if (Math.hypot(x - HEARTH.x, z - HEARTH.z) < 3.6) tall = 0

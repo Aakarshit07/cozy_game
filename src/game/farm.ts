@@ -18,7 +18,9 @@ export const CROPS: Produce[] = [
   { id: 'cabbage', name: 'Cabbage', many: 'cabbages', stages: STAGES, time: 0.45, yields: [1, 1], seeds: [1, 2], start: 3, color: '#a7c596' },
   { id: 'sunflower', name: 'Sunflower', many: 'sunflowers', stages: STAGES, time: 0.6, yields: [1, 1], seeds: [1, 3], start: 2, color: '#ffcf4a' },
   { id: 'pumpkin', name: 'Pumpkin', many: 'pumpkins', stages: STAGES, time: 0.8, yields: [1, 2], seeds: [1, 2], start: 2, color: '#ee9440' },
+  { id: 'tomato', name: 'Tomato', many: 'tomatoes', stages: STAGES, time: 0.4, yields: [3, 4], seeds: [1, 2], again: { times: 3, time: 0.16 }, start: 0, color: '#e0482f' },
 ]
+export const WILD = [{ id: 'berries', name: 'Handful of berries', many: 'handfuls of berries' }, { id: 'mushrooms', name: 'Mushroom', many: 'mushrooms' }, { id: 'grain', name: 'Sack of grain', many: 'sacks of grain' }]
 const seedsOf = (id: string) => id + '-seeds'
 const DRY = 0.5, SOAK = 0.16
 const SURVIVORS: [number, CropId, number][] = [[0, 'sunflower', 0.95], [1, 'cabbage', 0.8], [3, 'carrot', 0.6], [4, 'strawberry', 0.8], [6, 'strawberry', 0.97], [7, 'radish', 0.9], [9, 'pumpkin', 0.78], [11, 'cabbage', 0.55]]
@@ -109,6 +111,7 @@ export function makeFarm(sound: Sound, dust: Particles, daySeconds: number, canA
 
   return {
     group: beds.group, rails: beds.rails, garden, bag, spots,
+    find(id: string, n = 1) { bag.add(id, n); told = 5; save.flush() },
     action(player: Player): Doing | null {
       if (!near || acting || pouring || player.busy) return null
       const turn = player.group.rotation.y, ax = player.pos.x + Math.sin(turn) * 0.45, az = player.pos.z + Math.cos(turn) * 0.45
@@ -160,7 +163,7 @@ export function makeFarm(sound: Sound, dust: Particles, daySeconds: number, canA
       }
 
       told = Math.max(0, told - dt)
-      const have = CROPS.filter((c) => bag.count(c.id)).map((c) => `${bag.count(c.id)} ${bag.count(c.id) > 1 ? c.many : c.name.toLowerCase()}`)
+      const have = [...CROPS, ...WILD].filter((c) => bag.count(c.id)).map((c) => `${bag.count(c.id)} ${bag.count(c.id) > 1 ? c.many : c.name.toLowerCase()}`)
       tray.show(near, toPlant()?.id ?? chosen, seeds)
       tray.basket((near || told > 0) && have.length ? `Basket: ${have.join(', ')}` : '')
     },

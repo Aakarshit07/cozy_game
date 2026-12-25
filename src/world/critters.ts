@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { float } from '../../engine/water/index.ts'
 import { blob, type Lump } from './blob'
 import { plain } from './mist'
-import { PLAY, POND, WATER_Y, fromYard, height, pathDistance, shoreDistance, COTTAGE } from './terrain'
+import { PLAY, POND, WATER_Y, NEIGHBOURS, besideHouse, fromYard, height, pathDistance, shoreDistance, COTTAGE } from './terrain'
 
 const part = (p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => {
   const o = new THREE.Mesh(g, m)
@@ -15,6 +15,7 @@ const part = (p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x: 
 const ball = (r: number, x = 1, y = 1, z = 1, n = r < 0.05 ? 9 : r < 0.1 ? 11 : 16) => new THREE.SphereGeometry(r, n, Math.round(n * 0.72)).scale(x, y, z)
 
 const CAT = { x: 6, z: 4.9, turn: -0.5 }
+type Sitting = { body: Lump[]; head: Lump[]; tail: Lump[]; x: number; z: number; turn: number; scale: number; nose: string; ears: string }
 const both = (l: Lump): Lump[] => [-1, 1].map((s) => ({ ...l, from: [l.from[0] * s, l.from[1], l.from[2]], to: l.to && [l.to[0] * s, l.to[1], l.to[2]], turn: (l.turn ?? 0) * s }))
 const GINGER = { color: '#e59a4f', under: '#c9803c' }, CREAM = { color: '#fff0dc', under: '#e6cfae' }, STRIPE = { color: '#bf6f30', under: '#a95f28' }
 const CAT_BODY: Lump[] = [
@@ -38,14 +39,32 @@ const CAT_HEAD: Lump[] = [
 const TAIL_PATH = [[0, 0.05, -0.2], [0.09, 0.036, -0.23], [0.17, 0.033, -0.17], [0.2, 0.033, -0.07], [0.19, 0.033, 0.03], [0.15, 0.033, 0.1]]
 const CAT_TAIL: Lump[] = TAIL_PATH.slice(1).map((to, i): Lump => ({ from: TAIL_PATH[i] as [number, number, number], to: to as [number, number, number], size: 0.036 - i * 0.002, end: 0.034 - i * 0.002, melt: 0.02, ...(i === 4 ? CREAM : i === 2 ? STRIPE : GINGER) }))
 
+const RUST = '#c4622c', DUSK = '#5a3a2e'
+const foxy = (all: Lump[]) => all.map((l) => (l.color === CREAM.color && l.from[1] < 0.06 ? { ...l, color: DUSK, under: DUSK } : l.color === CREAM.color ? l : { ...l, color: RUST, under: '#a44e22' }))
+const FOX = {
+  body: foxy(CAT_BODY),
+  head: [...foxy(CAT_HEAD), { from: [0, -0.024, 0.07], to: [0, -0.032, 0.135], size: 0.042, end: 0.02, melt: 0.04, ...CREAM } as Lump],
+  tail: [...foxy(CAT_TAIL).map((l) => ({ ...l, size: typeof l.size === 'number' ? l.size * 1.75 : l.size, end: l.end && l.end * 1.9 })), { from: TAIL_PATH[TAIL_PATH.length - 1], size: 0.062, melt: 0.05, ...CREAM } as Lump],
+}
+export const FOXES = { house: 1, x: -6.4, z: 2.2 }
+export function makeFoxes() {
+  const place = (dx: number, dz: number, turn: number, scale: number) => makeSitter({ ...FOX, ...besideHouse(FOXES.house, FOXES.x + dx, FOXES.z + dz), turn: NEIGHBOURS[FOXES.house].turn + turn, scale, nose: '#2c2020', ears: '#4a2c22' })
+  const all = [place(0, 0, 0.5, 1.45), place(0.62, 0.28, 0.1, 0.78), place(-0.45, 0.5, 0.9, 0.7)], group = new THREE.Group()
+  group.add(...all.map((f) => f.group))
+  return { group, x: all[0].x, z: all[0].z, greet() { for (const f of all) f.pet() }, update(dt: number, time: number, x: number, z: number) { all.forEach((f, i) => f.update(dt, time + i * 1.7, x, z)) } }
+}
 export function makeCat() {
-  const g = new THREE.Group(), fur = plain({ vertexColors: true }), dark = plain({ color: '#33241d' }), pink = plain({ color: '#e08a80' }), white = plain({ color: '#fffaf0' })
-  const body = part(g, blob(CAT_BODY, 0.031), fur, 0, 0, 0)
+  const w = fromYard(CAT.x, CAT.z)
+  return makeSitter({ body: CAT_BODY, head: CAT_HEAD, tail: CAT_TAIL, ...w, turn: COTTAGE.turn + CAT.turn, scale: 1.25, nose: '#e08a80', ears: '#e08a80' })
+}
+function makeSitter(it: Sitting) {
+  const g = new THREE.Group(), fur = plain({ vertexColors: true }), dark = plain({ color: '#33241d' }), pink = plain({ color: it.ears }), nose = plain({ color: it.nose }), white = plain({ color: '#fffaf0' })
+  const body = part(g, blob(it.body, 0.031), fur, 0, 0, 0)
   const head = new THREE.Group()
   head.position.set(0, 0.395, 0.06)
   g.add(head)
-  part(head, blob(CAT_HEAD, 0.0198), fur, 0, 0, 0)
-  part(head, ball(0.011, 1.3, 0.85, 0.8), pink, 0, -0.016, 0.112)
+  part(head, blob(it.head, 0.0198), fur, 0, 0, 0)
+  part(head, ball(0.011, 1.3, 0.85, 0.8), nose, 0, -0.016, it.nose === it.ears ? 0.112 : 0.158)
   const eyes = [-1, 1].map((s) => {
     const inner = part(head, new THREE.ConeGeometry(0.024, 0.062, 3).rotateY(Math.PI / 6).scale(1, 1, 0.35), pink, s * 0.078, 0.095, 0.022)
     inner.rotation.set(-0.12, s * 0.2, -s * 0.29)
@@ -60,12 +79,12 @@ export function makeCat() {
   head.traverse((o) => { o.castShadow = o === head.children[0] })
   const tail = new THREE.Group()
   tail.position.set(TAIL_PATH[0][0], 0, TAIL_PATH[0][2])
-  part(tail, blob(CAT_TAIL, 0.029), fur, 0, 0, -TAIL_PATH[0][2])
+  part(tail, blob(it.tail, 0.029), fur, 0, 0, -TAIL_PATH[0][2])
   g.add(tail)
-  const w = fromYard(CAT.x, CAT.z)
+  const w = { x: it.x, z: it.z }
   g.position.set(w.x, height(w.x, w.z) + 0.02, w.z)
-  g.rotation.y = COTTAGE.turn + CAT.turn
-  g.scale.setScalar(1.25)
+  g.rotation.y = it.turn
+  g.scale.setScalar(it.scale)
   let happy = 0
   return {
     group: g, x: w.x, z: w.z,

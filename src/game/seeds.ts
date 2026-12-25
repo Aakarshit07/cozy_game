@@ -8,8 +8,9 @@ const ART: Record<CropId, string> = {
   cabbage: '<circle cx="16" cy="17" r="13" fill="#8fb387"/><path d="M16 6c7 1 10 6 10 11s-4 11-10 11S6 22 6 17 9 7 16 6z" fill="#cfe0ae"/><path d="M16 28V11M16 22l-6-6M16 22l6-6M16 16l-4-4M16 16l4-4" stroke="#8fb387" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
   sunflower: `<g fill="#ffcf4a">${Array.from({ length: 12 }, (_, i) => `<ellipse cx="16" cy="5.5" rx="3" ry="5" transform="rotate(${i * 30} 16 16)"/>`).join('')}</g><circle cx="16" cy="16" r="7" fill="#6b4327"/><circle cx="16" cy="16" r="3.4" fill="#8a6a35"/>`,
   pumpkin: '<ellipse cx="16" cy="19" rx="14" ry="11" fill="#d9772f"/><ellipse cx="16" cy="19" rx="9" ry="11" fill="#ee9440"/><ellipse cx="16" cy="19" rx="3.8" ry="11" fill="#f7ab58"/><path d="M14 9c0-3 1-5 4-7l2 2c-2 1-2 3-2 5z" fill="#8a9a55"/>',
+  tomato: '<path d="M16 9c8-2 13 3 13 9 0 7-6 12-13 12S3 25 3 18c0-6 5-11 13-9z" fill="#e0482f"/><path d="M8 15c1-2 3-3 5-3" stroke="#ffb39a" stroke-width="2" fill="none" stroke-linecap="round"/>' + leaf('M16 11c-4 3-7 2-9 0 3-2 5-2 7-2l1-6h2l1 6c2 0 4 0 7 2-2 2-5 3-9 0z', '#6fa24a'),
 }
-type Entry = { id: CropId; name: string }
+type Entry = { id: CropId; name: string; start: number }
 
 export function makeSeedTray(crops: Entry[], choose: (id: CropId) => void) {
   const tray = document.createElement('div'), basket = document.createElement('p')
@@ -42,6 +43,7 @@ export function makeSeedTray(crops: Entry[], choose: (id: CropId) => void) {
         b.setAttribute('aria-label', `${c.name} seeds, ${n} left`)
         b.setAttribute('aria-pressed', String(c.id === chosen))
         b.disabled = n === 0
+        b.hidden = n === 0 && c.start === 0
       })
     },
     basket(text: string) {

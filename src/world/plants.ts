@@ -4,7 +4,7 @@ import { Scatter } from '../../engine/perf/scatter.three.ts'
 import { AWAKE, misty, lambert, softLeaf } from './mist'
 import { sprigMaterial } from './leaves'
 import { torn } from './storm'
-import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, fromYard, height, inYard, isShore, noise, pathDistance, rng } from './terrain'
+import { COTTAGE, FAR_HEARTH, HEARTH, PLAY, POND, byNeighbour, fromYard, height, inYard, isShore, noise, pathDistance, rng } from './terrain'
 
 export type Circle = { x: number; z: number; r: number; slip?: boolean }
 
@@ -34,7 +34,7 @@ const TINTS = [['#fff6e4', '#fff6e4', '#f6dc86'], ['#ee7a6a', '#e8697f', '#f0a45
 export function makeFlowers() {
   const r = rng(9), group = new THREE.Group()
   const spots: { x: number; z: number; s: number; color: string }[][] = [[], [], [], []]
-  const put = (k: number, x: number, z: number, s: number) => spots[k].push({ x, z, s, color: TINTS[k][(r() * TINTS[k].length) | 0] })
+  const put = (k: number, x: number, z: number, s: number) => { const color = TINTS[k][(r() * TINTS[k].length) | 0]; if (!byNeighbour(x, z, 4.3)) spots[k].push({ x, z, s, color }) }
   for (let c = 0; c < 120; c++) {
     const cx = PLAY.x + (r() - 0.5) * 100, cz = PLAY.z + (r() - 0.5) * 100, k = (r() * 3) | 0
     for (let i = 0; i < 15; i++) {
@@ -112,7 +112,7 @@ export function makeWaterside() {
     } while (inYard(x, z) || isShore(x, z) || near(x, z, HEARTH, 6) || pathDistance(x, z) < 1.9 || noise(x * 1.4 + 20, z * 1.4) < 0 || (x > -4 && x < 14 && z > 9))
     dummy.position.set(x, height(x, z), z)
     dummy.rotation.set(0, r() * 6.28, 0)
-    dummy.scale.setScalar(0.8 + r() * 0.8)
+    dummy.scale.setScalar((0.8 + r() * 0.8) * (byNeighbour(x, z, 4.6) ? 0 : 1))
     dummy.updateMatrix()
     ferns.setMatrixAt(i, dummy.matrix)
   }
@@ -230,6 +230,10 @@ const billowMat = (seeThrough = true) => {
   return softLeaf(misty(m, SWAY), 'billow' + seeThrough)
 }
 
+const BUSH = { sprigs: leafMat(false), billow: billowMat(false), berry: new THREE.SphereGeometry(0.042, 8, 6), red: lambert({ color: '#c8324a', emissive: '#7a1626', emissiveIntensity: 0.35 }) }
+BUSH.sprigs.color.set('#7f9f60')
+BUSH.billow.color.set('#7f9f60')
+
 function lobes(seed: number, n: number, wide: number, y0: number, y1: number, size: number): Puff[] {
   const r = rng(seed), out: Puff[] = [[0, (y0 + y1) / 2, 0, size * 1.25]]
   for (let i = 0; i < n; i++) {
@@ -326,7 +330,7 @@ export function makeTrees() {
     } while (inYard(x, z) || near(x, z, HEARTH, 7) || pathDistance(x, z) < 2.1 || isShore(x, z) || (x > -4 && x < 14 && z > 9))
     dummy.position.set(x, height(x, z), z)
     dummy.rotation.set(0, r() * 6.28, 0)
-    dummy.scale.setScalar(min + r() * (max - min))
+    dummy.scale.setScalar((min + r() * (max - min)) * (byNeighbour(x, z, 5) ? 0 : 1))
     dummy.updateMatrix()
     return dummy.matrix.clone()
   }
@@ -367,6 +371,24 @@ export function makeTrees() {
   }
 }
 export type Trees = ReturnType<typeof makeTrees>
+
+const BERRIES = 26
+export function makeBerryBush(seed: number, tall: number) {
+  const r = rng(seed), g = new THREE.Group(), shape = crown(55, [[0, 0.38, 0, 0.5], [0.45, 0.3, 0.12, 0.38], [-0.42, 0.27, 0.15, 0.36], [0.05, 0.3, -0.35, 0.36]], 300, 0.2, 2)
+  const leaves = new THREE.Mesh(shape.leaves[0], BUSH.sprigs), core = new THREE.Mesh(shape.core, BUSH.billow), fruit = new THREE.InstancedMesh(BUSH.berry, BUSH.red, BERRIES)
+  for (let i = 0; i < BERRIES; i++) {
+    const a = r() * 6.283, y = 0.25 + r() * 0.5, out = 0.72 - Math.abs(y - 0.35) * 0.5
+    dummy.position.set(Math.cos(a) * out, y, Math.sin(a) * out * 0.82)
+    dummy.rotation.set(0, 0, 0)
+    dummy.scale.setScalar(0.8 + r() * 0.5)
+    dummy.updateMatrix()
+    fruit.setMatrixAt(i, dummy.matrix)
+  }
+  core.castShadow = core.receiveShadow = leaves.receiveShadow = true
+  g.add(leaves, core, fruit)
+  g.scale.setScalar(tall)
+  return { group: g, fruit }
+}
 
 const CUT = { at: 0.35, size: 0.8, push: 0.3, weight: 4.2, cushion: 1.32, spring: 34, damp: 5, rest: 0.5, bare: 0.55, logs: 0.3 }
 export function makeChoppable(x: number, z: number, seed: number) {

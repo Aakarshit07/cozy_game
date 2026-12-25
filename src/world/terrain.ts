@@ -18,6 +18,15 @@ export const HEARTH_PLAN = {
   sunk: 0.34,
   edge: 0.2,
 }
+export const NEIGHBOURS = [
+  { x: 5.5, z: 18, turn: -2.45, seed: 12 },
+  { x: 18, z: 12.5, turn: -2.2, seed: 5 },
+]
+export const byNeighbour = (x: number, z: number, r: number) => NEIGHBOURS.some((n) => Math.hypot(x - n.x, z - n.z) < r)
+export function besideHouse(i: number, x: number, z: number) {
+  const n = NEIGHBOURS[i], c = Math.cos(n.turn), s = Math.sin(n.turn)
+  return { x: n.x + x * c + z * s, z: n.z - x * s + z * c }
+}
 export const FAR_HEARTH = { x: -52, z: -122 }
 export const POND = { x: -20, z: -24, r: 10 }
 export const PLAY = { x: 7, z: -15, r: 50 }
@@ -37,6 +46,7 @@ const PATH = new THREE.CatmullRomCurve3(
   [[-4.4, 9.6], [1, 11], [8, 5], [7, -6], [12, -17], [14, -26], [20, -36]].map(([x, z]) => new THREE.Vector3(x, 0, z)),
 ).getSpacedPoints(90)
 
+export const PATH_POINTS = PATH.filter((_, i) => i % 6 === 0).map(({ x, z }) => ({ x, z }))
 export function pathDistance(x: number, z: number) {
   let best = 1e9
   for (const p of PATH) best = Math.min(best, (p.x - x) ** 2 + (p.z - z) ** 2)
@@ -67,13 +77,14 @@ export const shoreDistance = (x: number, z: number) =>
 export const isShore = (x: number, z: number) => shoreDistance(x, z) < 0.75
 export const stayAshore = (p: { x: number; z: number }) => keepAshore(p, shoreDistance, -0.12)
 
-const LEVEL = { from: 4.6, to: 10 }
+const LEVEL = { from: 4.6, to: 10 }, PLATEAU = { from: 5.4, to: 9 }
 function hills(x: number, z: number) {
   let h = noise(x, z) * 1.5
   const near = Math.hypot(x - HEARTH.x, z - HEARTH.z)
   if (near < LEVEL.to) h += (noise(HEARTH.x, HEARTH.z) * 1.5 - h) * (1 - smooth(LEVEL.from, LEVEL.to, near))
   h *= smooth(9, 17, Math.hypot(x - COTTAGE.x, z - COTTAGE.z))
   h += 3.6 * (1 - smooth(5.5, 20, near))
+  for (const n of NEIGHBOURS) { const d = Math.hypot(x - n.x, z - n.z); if (d < PLATEAU.to) h += (noise(n.x, n.z) * 1.5 * smooth(9, 17, Math.hypot(n.x - COTTAGE.x, n.z - COTTAGE.z)) - h) * (1 - smooth(PLATEAU.from, PLATEAU.to, d)) }
   const s = shoreDistance(x, z)
   if (s < 9) {
     const slope = 0.34 + 0.14 * Math.sin(x * 0.31 + 0.8) * Math.cos(z * 0.27)

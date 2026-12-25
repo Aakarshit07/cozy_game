@@ -57,6 +57,20 @@ test('sticks do not count as wood, and wood does not count as sticks', () => {
   assert.equal(t.step, 'torch')
   assert.equal(t.got, 0)
 })
-test('every step tells the player one thing to do, except asleep and done', () => {
-  for (const s of STEPS) assert.equal(s.goal === '', s.id === 'asleep' || s.id === 'done')
+test('every step tells the player one thing to do, except asleep, the Hearth and done', () => {
+  for (const s of STEPS) assert.equal(s.goal === '', ['asleep', 'hearth', 'done'].includes(s.id))
+})
+
+test('pieces already found are kept after a reload, and the count can still be finished', () => {
+  const steps = createSteps({ step: 'page' }, false)
+  steps.gather('page')
+  const again = createSteps(JSON.parse(JSON.stringify(steps)), false)
+  assert.equal(again.got, 1)
+  while (again.step === 'page') again.gather('page')
+  assert.equal(again.step, 'pillow')
+  assert.equal(again.got, 0)
+  for (const got of [-3, 99, 1.5, 'two', null]) {
+    const odd = createSteps({ step: 'first', got }, false)
+    assert.ok(odd.got >= 0 && odd.got < 3)
+  }
 })

@@ -3,6 +3,7 @@ import type { Outfit } from '../../../engine/wardrobe/index.ts'
 import gathering from '../../assets/gathering.jpg'
 import { glow } from '../../world/buildings'
 import { mesh } from '../../world/bits'
+import { makePot } from '../../world/neighbours'
 import { lambert } from '../../world/mist'
 import { COTTAGE, fromYard, height, toYard } from '../../world/terrain'
 import type { Sound } from '../audio'
@@ -16,7 +17,7 @@ import { LOOKS, type Person } from '../people'
 import type { Player } from '../player'
 import { save } from '../save'
 import { makeCoat } from './coat'
-import { NOTES, linesFor, otherOf, type Line } from './lines'
+import { NOTES, RECIPE, SCRAP, linesFor, otherOf, wholeNote, type Line } from './lines'
 import { createSteps, type Step } from './steps'
 import { makeThoughts } from './thoughts'
 
@@ -28,14 +29,14 @@ const PARTING = { start: 1.9, open: 2.3, grow: 5.2, end: 9 }
 const BED = { head: [2.6, 0.83], lean: 0.45 }, BEDSIDE = { x: 0.95, z: -0.42, yaw: 0.35 }
 const WOOD = [[-1.5, 4.7, 0.4], [-3.1, 5.3, 1.2], [-4.9, 3.6, -0.5]]
 const NEAR = { pegs: 1.35, picture: 1.5, fireplace: 1.75 }
-const GLOWS: Partial<Record<Step, string>> = { cold: 'pegs', note: 'letter', dark: 'door', home: 'fireplace', shutter: 'door', sticks: 'door', look: 'door', rest: 'fireplace', photo: 'picture' }
+const GLOWS: Partial<Record<Step, string>> = { cold: 'pegs', note: 'letter', dark: 'door', home: 'fireplace', food: 'door', pot: 'fireplace', pillow: 'pillow', trail: 'door', shutter: 'door', sticks: 'door', look: 'door', rest: 'fireplace', photo: 'picture' }
 const HOLD = 0.6
 const COLD = { breath: 2.7, shiver: 8 }
 const NIGHTWEAR: Outfit = { top: { piece: 'tunic', dyes: ['cream'] }, bottom: { piece: 'loose-trousers', dyes: ['linen'] }, feet: { piece: 'clogs', dyes: ['walnut', 'cream'] } }
 
 const FLY = { long: 11, snore: 2.7 }
 const REST = { shut: 1.8, dawn: 2.6, open: 3.4, title: 5, close: 11, up: 12.2 }
-const NOTE = { x: -1.5, y: 0.735, z: 1.32, near: 1.35 }, FAR_ENOUGH = 7.9, SHUTTER_NEAR = 1.7
+const NOTE = { x: -1.5, y: 0.735, z: 1.32, near: 1.35 }, PILLOW = { x: -2.55, y: 0.95, z: 1.42 }, FAR_ENOUGH = 7.9, SHUTTER_NEAR = 1.7
 
 type Parts = {
   player: Player; indoors: ReturnType<typeof makeIndoors>; dressing: ReturnType<typeof makeDressing>
@@ -44,7 +45,7 @@ type Parts = {
   say: (title: string, line: string) => void; hour: (at: number) => void
   person: () => Person; night: () => boolean; newcomer: boolean; calm: boolean; from?: string
   drop: (x: number, z: number, turn: number) => void; turn: (yaw: number, pitch: number) => void
-  cut: () => void; eye: () => THREE.Vector3
+  chart: () => void; cut: () => void; eye: () => THREE.Vector3
 }
 
 export function makeOpening(it: Parts) {
@@ -52,7 +53,7 @@ export function makeOpening(it: Parts) {
   const steps = createSteps(it.from ? { step: it.from } : save.section('opening', () => steps), it.newcomer), thoughts = makeThoughts(ui.thought)
   const at = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), basis = new THREE.Matrix4(), lean = new THREE.Quaternion(), home = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), COTTAGE.turn)
   const flame = glow('#ffc76a', 0.34, 0), core = glow('#fff1c4', 0.1, 0), hint = glow('#ffd08a', 1, 0), clothes = new THREE.Group()
-  let scene1 = -1, parting = -1, opened = -1, fire = steps.warm ? 1 : 0, breath = 1, shiver = 3, choosingClothes = false, looking: 'photo' | 'note' | null = null, held = 0, fly = -1, resting = -1, snored = 0, warned = false, walked = 0, coat: ReturnType<typeof makeCoat> | null = null, seenIn = false, cutTo = '', lidsAt = -1
+  let scene1 = -1, parting = -1, opened = -1, fire = steps.warm ? 1 : 0, breath = 1, shiver = 3, choosingClothes = false, looking: 'photo' | 'note' | null = null, reading: (() => void) | null = null, held = 0, fly = -1, resting = -1, snored = 0, warned = false, walked = 0, coat: ReturnType<typeof makeCoat> | null = null, seenIn = false, cutTo = '', lidsAt = -1
   const letter = mesh(new THREE.PlaneGeometry(0.24, 0.3).rotateX(-Math.PI / 2), lambert({ color: '#f6ecd2', emissive: '#f6ecd2', emissiveIntensity: 0.12, side: THREE.DoubleSide }), NOTE.x, NOTE.y, NOTE.z)
   letter.rotation.y = 0.5
   letter.castShadow = letter.visible = false
@@ -129,10 +130,12 @@ export function makeOpening(it: Parts) {
       })
     })
   }
-  function open(what: 'photo' | 'note') {
+  function open(what: 'photo' | 'note', text = NOTES[otherOf(it.person())], then: (() => void) | null = null) {
     looking = what
+    reading = then
     held = 0
-    if (what === 'note') ui.note.querySelector('p')!.innerHTML = NOTES[otherOf(it.person())].join('<br>')
+    if (what === 'note') ui.note.querySelector('p')!.innerHTML = text.join('<br>')
+    ui.note.dataset.long = String(what === 'note' && text.length > 5)
     ui.note.dataset.by = otherOf(it.person())
     ui[what].hidden = false
     sound.pickup()
@@ -145,6 +148,7 @@ export function makeOpening(it: Parts) {
     ui[was].hidden = true
     ui.view.focus()
     if (steps.step === was) thoughts.clear()
+    if (reading) { const then = reading; reading = null; return then() }
     if (was === 'note' && steps.step === 'note') { finish('note'); speak('note') }
     if (was === 'photo' && steps.step === 'photo') { finish('photo'); speak('picture') }
   }
@@ -193,11 +197,23 @@ export function makeOpening(it: Parts) {
     const p = toYard(player.pos.x, player.pos.z), s = name === 'fireplace' ? room.hearth() : name === 'letter' ? NOTE : room.spot(name)
     return Math.hypot(p.x - s.x, p.z - s.z) < reach
   }
+  const byBed = () => { const p = toYard(player.pos.x, player.pos.z); return Math.hypot(p.x - PILLOW.x - 0.7, p.z - PILLOW.z) < 1.7 }
+  const pan = makePot()
+  pan.position.copy(room.hearth()).add(at.set(0.78, 0.02, 0.5))
+  room.group.add(pan)
+  function setDown() {
+    player.act('lay', room.group.localToWorld(at.copy(room.hearth())), () => { sound.place(); finish('pot'); thoughts.clear(); speak('hook') })
+  }
   const byShutter = () => { const s = repairs.spot('shutter'); return Math.hypot(s.x - player.pos.x, s.z - player.pos.z) < SHUTTER_NEAR }
   hang()
 
   return {
-    steps, thoughts, closePicture, lightTorch,
+    steps, thoughts, closePicture, lightTorch, speak, finish,
+    count(step: Step) { const done = steps.gather(step); save.flush(); return done },
+    recipe(then: () => void) { open('note', RECIPE, then) },
+    scrap(i: number, then: () => void) { open('note', [SCRAP[otherOf(it.person())][i]], then) },
+    page(then: () => void) { open('note', wholeNote(otherOf(it.person())), then) },
+    get free() { return steps.past('photo') },
     get fire() { return fire },
     get playing() { return fly >= 0 || scene1 >= 0 || parting >= 0 || resting >= 0 },
     get outside() { return fly >= 0 || cutTo === 'yard' },
@@ -214,7 +230,7 @@ export function makeOpening(it: Parts) {
       return (1 - dying) ** 1.5 * (1 + Math.sin(scene1 * 11) * 0.05 + Math.sin(scene1 * 23 + 1) * 0.04 + dying * Math.sin(scene1 * 31) * 0.5)
     },
     begin() {
-      if (steps.done) return
+      if (steps.past('photo')) return
       hang()
       if (steps.step === 'asleep') {
         wardrobe.wearAll({ hair: LOOKS[it.person()].hair, skin: LOOKS[it.person()].skin, ...NIGHTWEAR })
@@ -245,8 +261,10 @@ export function makeOpening(it: Parts) {
       if (!indoors.inside) return null
       if (step === 'note' && near('letter', NOTE.near)) return { label: 'Read the note', run: () => open('note') }
       if (step === 'rest' && near('fireplace', NEAR.fireplace)) return { label: 'Rest by the fire', run: rest }
+      if (step === 'pot' && near('fireplace', NEAR.fireplace)) return { label: 'Put down the pot', run: setDown }
+      if (step === 'pillow' && byBed()) return { label: 'Look under the pillow', run: it.chart }
       if (steps.step === 'cold' && near('pegs', NEAR.pegs)) return { label: 'Put on warm clothes', run: dress }
-      if (steps.past('cold') && near('picture', NEAR.picture)) return { label: 'Look at the picture', run: () => { if (steps.past('rest')) open('photo'); else if (!thoughts.busy) speak('tooDark') } }
+      if (steps.past('cold') && near('picture', NEAR.picture)) return { label: 'Look at the picture', run: () => { if (steps.past('pot')) open('photo'); else if (steps.past('rest')) { if (!thoughts.busy) speak('later') } else if (!thoughts.busy) speak('tooDark') } }
       if (steps.step === 'home' && near('fireplace', NEAR.fireplace)) return { label: 'Light the fire', run: kindle }
       if (!steps.past('home') && steps.past('cold') && near('fireplace', NEAR.fireplace)) return { label: 'Look at the fireplace', run: () => { if (!thoughts.busy) speak('needsWood') } }
       return null
@@ -272,6 +290,7 @@ export function makeOpening(it: Parts) {
     },
     update(dt: number, time: number) {
       letter.visible = !steps.past('note')
+      pan.visible = steps.past('pot')
       thoughts.update(dt)
       held += dt
       if (fly >= 0) {
@@ -334,6 +353,7 @@ export function makeOpening(it: Parts) {
       coat?.shine(0.16 + Math.sin(time * 2.2) * 0.07)
       if (goal === 'door') hint.position.set(0.6, 1.2, 1.95)
       else if (goal === 'letter') hint.position.set(NOTE.x, NOTE.y + 0.15, NOTE.z)
+      else if (goal === 'pillow') hint.position.set(PILLOW.x, PILLOW.y, PILLOW.z)
       else if (goal === 'fireplace') hint.position.copy(room.hearth()).add(at.set(0, 0.35, 0.3))
       else if (goal) local(hint, goal, 0.12)
       ;(hint.material as THREE.SpriteMaterial).opacity = 0.2 + Math.sin(time * 2.2) * 0.07

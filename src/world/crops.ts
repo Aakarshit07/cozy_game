@@ -159,6 +159,23 @@ function strawberry(s: Sculpt, stage: number) {
     s.place()
   }
 }
+function tomato(s: Sculpt, stage: number) {
+  if (stage === 1) return sprout(s, '#6fa24a', 0.15, 0.05, 0.6)
+  const tall = [0, 0, 0.34, 0.6, 0.72][stage], n = [0, 0, 6, 10, 11][stage]
+  s.stem([[0.07, -0.03, 0], [0.07, tall + 0.14, 0]], 0.014, '#b98a5a', 0.012)
+  s.stem([[0, -0.03, 0], [0.03, tall * 0.5, 0.01], [0.045, tall, 0]], 0.018, '#8aa953', 0.01)
+  for (let i = 0; i < n; i++) {
+    const t = 0.16 + (i / n) * 0.8, yaw = i * GOLDEN
+    for (const turn of [-0.7, 0, 0.7]) s.leaf({ from: [0.03, tall * t, 0], yaw: yaw + turn, lift: 0.7, bend: 1.2, len: (turn ? 0.12 : 0.18) * (1.15 - t * 0.4), wide: 0.05, stalk: 0.05, full: 0.9, wave: 0.01, color: '#4f8a48', tip: '#7db15a', seg: 5 })
+  }
+  if (stage < 3) return
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.2 + 0.5, y = tall * (0.3 + i * 0.1), d = 0.15 + (i % 2) * 0.03
+    if (stage === 3) { s.place([Math.sin(a) * d, y, Math.cos(a) * d], [0.9, a, 0]); for (let p = 0; p < 5; p++) s.leaf({ yaw: p * 1.257, lift: 0.3, bend: 0.4, len: 0.045, wide: 0.014, color: '#f3cf4c', seg: 3 }) }
+    else { s.place([Math.sin(a) * d, y, Math.cos(a) * d]); s.ball([0, 0, 0], [0.058, 0.05, 0.058], '#c93a26', '#ee6a3c', 14); for (let p = 0; p < 5; p++) s.leaf({ from: [0, 0.046, 0], yaw: p * 1.257, lift: 0.15, bend: 0.7, len: 0.045, wide: 0.011, color: '#5f9444', seg: 3 }) }
+    s.place()
+  }
+}
 function sunflower(s: Sculpt, stage: number) {
   if (stage === 1) return sprout(s, '#7fb552', 0.15, 0.06, 0.5)
   const tall = [0, 0, 0.42, 0.86, 1.12][stage], n = [0, 0, 5, 8, 9][stage]
@@ -212,6 +229,7 @@ export const LOOKS = {
   cabbage: { seed: '#8d6b58', tag: '#9cc47f', grow: cabbage },
   sunflower: { seed: '#4d4640', tag: '#ffcf4a', grow: sunflower, faces: true },
   pumpkin: { seed: '#f2e6c8', tag: '#c9652a', grow: pumpkin },
+  tomato: { seed: '#ead9a8', tag: '#e0482f', grow: tomato },
 } satisfies Record<string, Model>
 export type CropId = keyof typeof LOOKS
 export const STAGES = 5

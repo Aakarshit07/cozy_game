@@ -94,7 +94,7 @@ type See = true | 'close' | 'home'
 const GAP = { true: 1, close: 0.4, home: 0.2 }, NEAR = { true: [4, 2.6], close: [4, 2.6], home: [2, 1] }, HOLE = { true: [0.25, 0.15], close: [0.25, 0.15], home: [0.4, 0.2] }
 const seeThrough = (kind: See) => { const gap = GAP[`${kind}`], near = NEAR[`${kind}`], hole = HOLE[`${kind}`]; return `
   float hide = max(smoothstep(${near[0].toFixed(1)},${near[1].toFixed(1)},vViewPosition.z), smoothstep(uSee-${gap.toFixed(1)},uSee-${(gap * 2).toFixed(1)},vViewPosition.z)*${kind === 'home' ? 'uHid*' : ''}smoothstep(${hole[0]},${hole[1]},length(vViewPosition.xy)/vViewPosition.z));
-  ${kind === 'home' ? 'hide = max(hide, uGone);' : ''}
+  ${kind === 'home' ? 'hide = max(hide, uGone * step(length(vViewPosition), 9.5));' : ''}
   if (uSee > 0. && hide > fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;` }
 
 const PAINT = `

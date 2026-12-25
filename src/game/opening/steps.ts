@@ -1,6 +1,8 @@
 export const LEFTOVER = 3
 export const TWIGS = 3
-type Row = { id: string; goal: string; inside: boolean; warm: boolean; count?: number }
+export const FIRST = 3
+export const SCRAPS = 3
+type Row = { id: string; goal: string; inside: boolean; warm: boolean; count?: number; keep?: boolean }
 const rows = <const T extends readonly Row[]>(list: T) => list
 export const STEPS = rows([
   { id: 'asleep', goal: '', inside: true, warm: false },
@@ -14,7 +16,15 @@ export const STEPS = rows([
   { id: 'torch', goal: 'Light a torch.', inside: false, warm: true },
   { id: 'look', goal: 'Walk out and see how far the mist has moved.', inside: false, warm: true },
   { id: 'rest', goal: 'Go in and rest by the fire.', inside: true, warm: true },
+  { id: 'food', goal: 'Look for something to eat. The nearest house has its door open.', inside: true, warm: true },
+  { id: 'first', goal: 'See what else is left at the first house.', inside: false, warm: true, count: FIRST, keep: true },
+  { id: 'second', goal: 'Look in the next house.', inside: false, warm: true },
+  { id: 'pot', goal: 'Take the pot home to the fireplace.', inside: false, warm: true },
   { id: 'photo', goal: 'Look at the picture by the fireplace.', inside: true, warm: true },
+  { id: 'hearth', goal: '', inside: false, warm: true },
+  { id: 'page', goal: 'Find the rest of the note along the path.', inside: false, warm: true, count: SCRAPS, keep: true },
+  { id: 'pillow', goal: 'Go home and look under the pillow of the other bed.', inside: false, warm: true },
+  { id: 'trail', goal: 'Follow the dotted line past the Hearth.', inside: false, warm: true },
   { id: 'done', goal: '', inside: false, warm: true },
 ])
 export type Step = (typeof STEPS)[number]['id']
@@ -25,6 +35,8 @@ export function createSteps(saved: unknown, newcomer: boolean) {
   const raw = (saved ?? {}) as { step?: unknown }
   let at = STEPS.findIndex((s) => s.id === (isStep(raw.step) ? raw.step : newcomer ? 'asleep' : 'done')), got = 0
   if (STEPS[at].id === 'home') got = LEFTOVER
+  const start: Row = STEPS[at], before = (raw as { got?: unknown }).got
+  if (start.keep && Number.isInteger(before)) got = Math.min(start.count! - 1, Math.max(0, before as number))
   const now = (): Row & { id: Step } => STEPS[at]
   return {
     get step(): Step { return now().id },
@@ -50,7 +62,7 @@ export function createSteps(saved: unknown, newcomer: boolean) {
       return true
     },
     spend() { got = 0 },
-    toJSON: () => ({ step: now().id }),
+    toJSON: () => (now().keep ? { step: now().id, got } : { step: now().id }),
   }
 }
 export type Steps = ReturnType<typeof createSteps>
