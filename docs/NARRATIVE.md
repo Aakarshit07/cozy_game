@@ -14,6 +14,8 @@ A separate version of the story, written idea by idea. It replaces nothing in [S
 
 A small family lives happily in a village until a storm takes it all away. The brother and sister are left in it. One of them wakes with no memory, and the other is gone.
 
+The siblings are young teenagers, about 13 to 15.
+
 ### The start screens
 
 1. **Title.** A warm, cozy home by firelight with the kid inside. "Start a new game" is in the center, with the basic controls.
@@ -104,6 +106,7 @@ Later chapters: a map, fishing, building, carts and animals.
 | The storm damaged the village | Same | |
 | The hero wakes with no memory | Same | |
 | The hero wakes by a small lit lamp | Same | |
+| The siblings are young teenagers | Adds | No age is given |
 | The player chooses and names a character | Same | |
 | A warm title scene with the basic controls | Adds | |
 | The character screen has two columns, and no age field | Adds | |
@@ -143,5 +146,5 @@ Later chapters: a map, fishing, building, carts and animals.
 - How the sibling saved the hero in the storm
 - Where the sibling went, and where they are now
 - What caused the storm
-- How old the siblings are
+- The exact age of each sibling, and who is older
 - Whether the game has hunting
