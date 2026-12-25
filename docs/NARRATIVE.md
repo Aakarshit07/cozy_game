@@ -14,6 +14,12 @@ A separate version of the story, written idea by idea. It replaces nothing in [S
 
 A small family lives happily in a village until a storm takes it all away. The brother and sister are left in it. One of them wakes with no memory, and the other is gone.
 
+### The start screens
+
+1. **Title.** A warm, cozy home by firelight with the kid inside. "Start a new game" is in the center, with the basic controls.
+2. **Character.** Two columns: the character on the left, the name and Play on the right. There is no age field, because each sibling has a fixed age.
+3. **The comic**, below.
+
 ### Chapter one, the comic
 
 It plays before the first scene, and the player can skip it.
@@ -24,7 +30,11 @@ It plays before the first scene, and the player can skip it.
 
 ### The waking
 
-The hero is snoring in bed, tucked in, with a small lamp burning. There is a second, empty bed.
+The camera starts outside, over the grey valley. It drifts towards the house, follows the snoring inside and finds the hero asleep.
+
+The hero is snoring in bed, tucked in, with a small lamp burning. There is a second, empty bed. The lamp goes out, and the hero wakes.
+
+From here the player gets one small goal at a time, and each control is shown when it is first needed. Someone who skipped the comic still knows what to do.
 
 The hero remembers nothing, because of the storm. Someone tucked them in and lit the lamp: the other sibling was here, and left for a reason.
 
@@ -94,6 +104,11 @@ Later chapters: a map, fishing, building, carts and animals.
 | The storm damaged the village | Same | |
 | The hero wakes with no memory | Same | |
 | The hero wakes by a small lit lamp | Same | |
+| The player chooses and names a character | Same | |
+| A warm title scene with the basic controls | Adds | |
+| The character screen has two columns, and no age field | Adds | |
+| The first scene starts outside and moves into the house | **Changes** | It starts in the dark room |
+| One small goal at a time, with controls shown when needed | Adds | |
 | A comic opens the story | Adds | |
 | The storm caused the memory loss | Adds | No cause is given |
 | The hero is snoring and tucked in, beside a second, empty bed | Adds | |
