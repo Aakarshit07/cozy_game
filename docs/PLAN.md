@@ -22,6 +22,8 @@ Guides worth reading when a task needs them, never installed: [awesome-gamedev-a
 ### The prologue and chapter one
 Asked for by the narrative lead, in [NARRATIVE.md](NARRATIVE.md). Built in 5.11, from the title screen to the signpost past the Hearth.
 
+The narrative lead has played 5.11 and finds the story too fast. The answer is written in [NARRATIVE.md](NARRATIVE.md): chapter one over three days, about an hour, with a workbench, path lamps and five side stories. Nothing of it is built yet.
+
 Left from chapter one: the coat in the second house, the fishing rod on the mended roof, and the satchel view. Near the gate the picture needs more drawing than the limits allow: 229 calls against 200, and 1,056,000 triangles against 955,000.
 
 The repairs and the room inside, from 5.9, are still waiting for the owner's word too. The shared meal after a repair waits for cooking.
