@@ -30,11 +30,27 @@ The hero remembers nothing, because of the storm. Someone tucked them in and lit
 
 The hero is whichever sibling the player chose. The other is the one who is missing.
 
+### The days after the storm
+
+1. The storm took the hero's memory. The other sibling saved them, brought them home and took care of them while they slept.
+2. The parents have been missing since the storm.
+3. The mist stayed. It made the siblings unwell, and nothing would grow in it.
+4. The food ran out.
+
+This is story only: there is no hunger or health meter. The comic does not show these days. The player finds them through clues in the house, such as two bowls, empty jars and a used-up wood basket, and later through memories.
+
 ### Why the sibling left
 
-1. After the storm, the hero would not wake up. The sibling tucked them in, lit the lamp and went to find help.
-2. They left a short note by the bed: "Gone to get help. Stay warm. Don't wander off." The hero has no memory, so they do not know who wrote it.
+1. With no food left, the sibling had to go out to gather supplies and find a way to deal with the mist. They tucked the hero in and lit the lamp.
+2. They left a short note by the bed: "Gone to find food, and a way to stop this mist. Keep the fire going. Don't wander off." The hero has no memory, so they do not know who wrote it. By the time they wake, the fire is out.
 3. The mist closed in behind the sibling and hid the road, so they cannot get back.
+
+### Why the sibling did not light the Hearth
+
+1. They knew a small fire kept the mist out of the house. That is how the two of them survived.
+2. They had watched the storm blow out the Hearth, the biggest fire in the village, so they believed fire could do no more.
+3. They missed that the storm was over. Fire could not beat the storm, but it can beat the mist left behind.
+4. The hero does not remember the Hearth failing. They see the old photo with fresh eyes and wonder what a bigger fire could do.
 
 ### Why the Hearths matter
 
@@ -57,7 +73,13 @@ Trails are what the missing sibling left behind on the way, such as a mark on a 
 | The sibling who is not chosen is in the story, and is missing | Adds | Whether they appear is not decided |
 | Trails are what the sibling left behind | Adds | What a trail is, is not decided |
 | Lighting a Hearth clears its region | Same | |
-| The sibling left to find help | Adds | Where they are is not decided |
+| The sibling saved the hero and cared for them | Adds | |
+| The parents are missing since the storm | Adds | |
+| The mist makes people unwell, and nothing grows in it | Adds | |
+| The sibling left for food and a way to stop the mist | Adds | Where they are is not decided |
+| The sibling knew small fires help, but gave up on the Hearth | Adds | |
+| The photo makes the hero think of a bigger fire | Same | |
+| Later memories show the days after the storm | **Changes** | They bring back the storm |
 | A note by the bed, from someone the hero does not remember | Adds | |
 | The mist hid the road behind the sibling | Adds | |
 | Each Hearth reopens the sibling's road | Adds | A Hearth brings a region back to life |
@@ -65,8 +87,9 @@ Trails are what the missing sibling left behind on the way, such as a mark on a 
 
 ## Open
 
-- Where the parents and the villagers are
-- Who the sibling went to for help, and where they are now
+- Where the parents are, and why they were gone when the storm ended
+- Where the villagers are
+- How the sibling saved the hero in the storm
+- Where the sibling went, and where they are now
 - What caused the storm
 - How old the siblings are
-- What the later memories show, now that the storm is seen at the start
