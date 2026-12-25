@@ -62,6 +62,10 @@ Each Hearth the player lights reopens the next part of the road the sibling took
 
 Trails are what the missing sibling left behind on the way, such as a mark on a tree or a grumpy second note. They show early on that the sibling is safe and still going.
 
+### Survival in play
+
+Bonuses only. Eating, resting and keeping warm make the hero better for a while. Skipping them never hurts, and there are no bars to keep full.
+
 ## Differences from the current story
 
 | Part | Mark | Current story |
@@ -87,6 +91,7 @@ Trails are what the missing sibling left behind on the way, such as a mark on a 
 | A note by the bed, from someone the hero does not remember | Adds | |
 | The mist hid the road behind the sibling | Adds | |
 | Each Hearth reopens the sibling's road | Adds | A Hearth brings a region back to life |
+| Survival gives bonuses only, with no meters and no punishment | Same | |
 | The storm is shown at the start | **Changes** | It is not shown at the start, and comes back later as memories |
 
 ## Open
