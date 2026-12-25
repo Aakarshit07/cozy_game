@@ -93,11 +93,19 @@ Only one bonus works at a time. The character shows it, such as rosy cheeks or a
 2. **Chopping.** Cut logs and light the Hearth.
 3. **Gathering.** Berries, mushrooms and herbs appear where the mist has cleared.
 4. **One warm meal.** Cook what was found in the empty kitchen, and get the first bonus.
-5. **Repairs.** Fix the house, then find the first trail, which points to the road.
+5. **Repairs.** Fix the house, then find the family's old map and the first trail, which points to the road.
 
 The siblings ran out of food, and now the valley feeds the hero again. The chapter ends with a full table, a warm house and a reason to leave.
 
-Later chapters: a map, fishing, building, carts and animals.
+Later chapters: fishing, building, carts and animals.
+
+### The map
+
+1. It is the family's old map. The hero finds it at home at the end of chapter one, with most of it faded to grey by the mist.
+2. It fills in as the mist clears. Lighting a Hearth brings that region back in ink and colour.
+3. The missing sibling has scribbled on it: small notes, a circled place and a dotted line along the road. They took a copy and left this one for the hero.
+4. It shows where the player is, home, the Hearths and the trails they have found. There are no lists and no counters.
+5. The player opens it when they want it. There is no small map in the corner of the screen.
 
 ## Differences from the current story
 
@@ -136,7 +144,9 @@ Later chapters: a map, fishing, building, carts and animals.
 | A warm meal in chapter one | Same | Cooking is planned next |
 | Four bonuses, one at a time, shown by the character | Adds | |
 | A lantern to carry | Adds | |
-| A map, fishing, building, carts and animals in later chapters | Adds | |
+| The family's map, which fills in as the mist clears | Adds | |
+| The sibling's scribbles and dotted line on the map | Adds | |
+| Fishing, building, carts and animals in later chapters | Adds | |
 | The storm is shown at the start | **Changes** | It is not shown at the start, and comes back later as memories |
 
 ## Open
