@@ -63,12 +63,13 @@ export function makeThicket() {
   return {
     group, reeds: all.reeds, poles: all.poles,
     solid: { ...THICKET, r: 0.75, slip: true },
-    update(time: number, glowing: number) {
+    update(time: number, glowing: number, near: number, to: { x: number; z: number }) {
       swarm.visible = glowing > 0.02
       if (!swarm.visible) return
       const pos = air.attributes.position as THREE.BufferAttribute
       flies.forEach((f, i) => {
-        const x = THICKET.x + Math.cos(f.a + Math.sin(time * 0.2 + f.p) * 0.6) * f.d, z = THICKET.z + Math.sin(f.a + Math.sin(time * 0.2 + f.p) * 0.6) * f.d
+        const a = f.a + Math.sin(time * 0.2 + f.p) * 0.6, round = f.a + time * (0.25 + f.d * 0.05), d = 0.75 + f.d * 0.3, k = near * (0.8 + 0.2 * Math.sin(f.p))
+        const x = THREE.MathUtils.lerp(THICKET.x + Math.cos(a) * f.d, to.x + Math.cos(round) * d, k), z = THREE.MathUtils.lerp(THICKET.z + Math.sin(a) * f.d, to.z + Math.sin(round) * d, k)
         pos.setXYZ(i, x, height(x, z) + f.y + Math.sin(time * 0.8 + f.p) * 0.3, z)
       })
       pos.needsUpdate = true

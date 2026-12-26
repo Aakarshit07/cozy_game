@@ -40,6 +40,7 @@ export type Step = (typeof STEPS)[number]['id']
 
 const isStep = (id: unknown): id is Step => STEPS.some((s) => s.id === id)
 
+export const DAYLIGHT: Partial<Record<Step, number>> = { clear: 0.45, posts: 0.48, boards: 0.52, second: 0.63, lamp: 0.79, reeds: 0.79, evening: 0.79 }
 const ORDER = 3
 const MOVED: Record<string, Partial<Record<string, Step>>> = { old: { photo: 'shutter', second: 'pot' }, 2: { photo: 'clear', second: 'pot' } }
 export function createSteps(saved: unknown, newcomer: boolean) {

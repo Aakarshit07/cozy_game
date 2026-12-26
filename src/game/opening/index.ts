@@ -32,8 +32,8 @@ const TIMES = { lamp: 5.4, out: 1.5, sleep: 9.4, wake: 10.4, drowse: 17.6, rise:
 const PARTING = { start: 1.9, open: 2.3, grow: 5.2, end: 9 }
 const BED = { head: [2.6, 0.83], lean: 0.45 }, BEDSIDE = { x: 0.95, z: -0.42, yaw: 0.35 }
 const WOOD = [[-1.5, 4.7, 0.4], [-3.1, 5.3, 1.2], [-4.9, 3.6, -0.5]]
-const NEAR = { pegs: 1.35, picture: 1.5, fireplace: 1.75 }
-const GLOWS: Partial<Record<Step, string>> = { cold: 'pegs', note: 'letter', dark: 'door', home: 'fireplace', food: 'door', pot: 'fireplace', clear: 'door', second: 'door', lamp: 'door', evening: 'fireplace', pillow: 'pillow', trail: 'door', shutter: 'door', sticks: 'door', look: 'door', rest: 'fireplace', photo: 'picture' }
+const NEAR = { pegs: 1.35, byPegs: 0.95, picture: 1.5, fireplace: 1.75 }
+const GLOWS: Partial<Record<Step, string>> = { first: 'door', posts: 'door', boards: 'door', reeds: 'door', find: 'door', cold: 'pegs', note: 'letter', dark: 'door', home: 'fireplace', food: 'door', pot: 'fireplace', clear: 'door', second: 'door', lamp: 'door', evening: 'fireplace', pillow: 'pillow', trail: 'door', shutter: 'door', sticks: 'door', look: 'door', rest: 'fireplace', photo: 'picture' }
 const HOLD = 0.6
 const COLD = { breath: 2.7, shiver: 8 }
 const NIGHTWEAR: Outfit = { top: { piece: 'tunic', dyes: ['cream'] }, bottom: { piece: 'loose-trousers', dyes: ['linen'] }, feet: { piece: 'clogs', dyes: ['walnut', 'cream'] } }
@@ -276,6 +276,7 @@ export function makeOpening(it: Parts) {
       if (steps.past('rest')) it.hour(steps.past('second') && !steps.past('evening') ? DUSK : MORNING)
     },
     get goal() {
+      if (steps.step === 'lamp' && !it.night()) return 'Go back to the old lamp by the gate.'
       if (steps.step === 'lamp' && !torch.lit) return torch.rules.sticks ? 'Light a torch, then light the lamp by the gate.' : 'Gather a small stick for a torch.'
       if (steps.step !== 'look' || torch.lit) return steps.goal
       return torch.rules.sticks ? 'Light the torch, then see how far the mist has moved.' : 'Gather a small stick for the torch.'
@@ -294,11 +295,12 @@ export function makeOpening(it: Parts) {
         const p = toYard(player.pos.x, player.pos.z)
         if (Math.hypot(p.x - SILL.from.x, p.z - SILL.from.z) < SILL.near) {
           if (sill.planted) return { label: 'Look at the cup', run: () => { if (!thoughts.busy) speak(it.awake() ? 'sprout' : 'soil') } }
-          if (it.seeds() > 0) return { label: 'Plant a tomato seed in the chipped cup', run: () => player.act('plant', room.group.localToWorld(at.set(SILL.x, 0, SILL.z)), (e) => { if (e === 'set' && !sill.planted) { sill.plant(); it.sow(); sound.plant(); thoughts.clear(); speak('sill') } }) }
+          if (it.seeds() > 0) return { label: 'Plant a tomato seed in the chipped cup', run: () => player.act('plant', room.group.localToWorld(at.set(SILL.x, 0, SILL.z)), (e) => { if (e === 'set' && !sill.planted) { sill.plant(); it.sow(); sound.plant(); thoughts.clear(); speak(it.awake() ? 'late seed' : 'sill') } }) }
         }
       }
       if (step === 'pillow' && byBed()) return { label: 'Look under the pillow', run: it.chart }
       if (steps.step === 'cold' && near('pegs', NEAR.pegs)) return { label: 'Put on warm clothes', run: dress }
+      if (steps.past('rest') && near('pegs', NEAR.byPegs)) return { label: 'Look at the coat pegs', run: () => { if (!thoughts.busy) speak('pegs') } }
       if (steps.past('cold') && near('picture', NEAR.picture)) return { label: 'Look at the picture', run: () => { if (steps.past('evening')) open('photo'); else if (steps.past('food')) { if (!thoughts.busy) speak('soot') } else if (steps.past('rest')) { if (!thoughts.busy) speak('later') } else if (!thoughts.busy) speak('tooDark') } }
       if (steps.step === 'home' && near('fireplace', NEAR.fireplace)) return { label: 'Light the fire', run: kindle }
       if (!steps.past('home') && steps.past('cold') && near('fireplace', NEAR.fireplace)) return { label: 'Look at the fireplace', run: () => { if (!thoughts.busy) speak('needsWood') } }

@@ -16,7 +16,7 @@ export const place = (x: number, z: number) => fromYard(LEANTO.x + x, LEANTO.z +
 export const cutAt = (left: number) => { const k = (left - 0.5) / LEANTO.cuts, { from, to } = TRUNK; return place(from[0] + (to[0] - from[0]) * k, from[2] + (to[2] - from[2]) * k) }
 
 export function makeLeanTo() {
-  const wood = ['#9a7a56', '#8d7050', '#a38660'].map((color) => lambert({ color })), roof = ['#a8835a', '#96754f', '#b08d64'].map((color) => lambert({ color })), dark = lambert({ color: '#6f543d' }), bark = lambert({ color: '#7a6350' }), pale = lambert({ color: '#e0c08c' }), iron = lambert({ color: '#7d8488' }), glass = lambert({ color: '#b9d3cf' }), red = lambert({ color: '#b5523f' }), blue = lambert({ color: '#5f7fa8' })
+  const wood = ['#9a7a56', '#8d7050', '#a38660'].map((color) => lambert({ color })), roof = ['#a8835a', '#96754f', '#b08d64'].map((color) => lambert({ color })), dark = lambert({ color: '#6f543d' }), bark = lambert({ color: '#7a6350' }), leaves = lambert({ color: '#6f8a48' }), fresh = lambert({ color: '#8da356' }), pale = lambert({ color: '#e0c08c' }), iron = lambert({ color: '#7d8488' }), glass = lambert({ color: '#b9d3cf' }), red = lambert({ color: '#b5523f' }), blue = lambert({ color: '#5f7fa8' })
   const root = new THREE.Group()
   root.position.set(COTTAGE.x, 0, COTTAGE.z)
   root.rotation.y = COTTAGE.turn
@@ -57,6 +57,16 @@ export function makeLeanTo() {
       if (i === 0) {
         const end = torn(77, a, 0.12, 0), turn = between(new THREE.BufferGeometry(), bark, at(0), at(1)).quaternion
         for (const [geometry, m] of [[end.bark, bark], [end.wood, pale]] as const) { const o = mesh(geometry.rotateZ(Math.PI / 2), m, ...from.toArray()); o.quaternion.copy(turn); g.add(o) }
+      }
+    }
+    for (const [k, turn, up, long] of [[0.7, 0.5, 0.7, 0.75], [1.15, -2.1, 0.5, 0.6], [1.7, 0.9, 1, 0.7], [2.2, -1.2, 0.8, 0.55], [2.55, 2.3, 1.1, 0.5]]) {
+      if (k > left) continue
+      const a = at(k), tip = a.clone().add(new THREE.Vector3(Math.sin(turn) * long * 0.8, up * long * 0.7, Math.cos(turn) * long * 0.8))
+      g.add(between(new THREE.CylinderGeometry(0.045, 0.02, a.distanceTo(tip), 7).rotateZ(Math.PI / 2), bark, a, tip))
+      if (k > 1.4) for (let i = 0; i < 7; i++) {
+        const q = i * 2.4, leaf = mesh(new THREE.IcosahedronGeometry(0.15, 1).scale(1, 0.55, 0.8), i % 2 ? leaves : fresh, tip.x + Math.cos(q) * 0.17, tip.y + (i % 3 - 1) * 0.09, tip.z + Math.sin(q) * 0.17)
+        leaf.rotation.set(i, q, 0)
+        g.add(leaf)
       }
     }
     if (left) return

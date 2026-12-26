@@ -47,13 +47,14 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
   const nail = byHouse(0, makeCrate(), doorA - 2.1, front[0] + 1.45, 0, 0.7)
   nail.scale.setScalar(0.72)
   still.add(nail)
+  torn.rotation.order = 'YXZ'
   torn.rotation.x = -1.1
   const onBack = makePot()
   onBack.position.set(0, 0.4, -0.32)
   onBack.rotation.x = 0.35
   player.rig.body.add(onBack)
-  const tin = byHouse(1, makeTin(), doorB + 1.35, front[1] + 0.42, 0.24)
-  tin.rotation.x = -0.32
+  const tin = byHouse(1, makeTin(), doorB + 1.55, front[1] + 0.26, 0.25)
+  tin.rotation.order = 'YXZ'
   const seeds = byHouse(1, makeSeedBag(), doorB - 1.6, front[1] + 0.8, 0.46)
   const post = TRAIL[1], out = Math.atan2(HEARTH.x - post.x, HEARTH.z - post.z), on = Math.atan2(TRAIL[2].x - post.x, TRAIL[2].z - post.z)
   const tokens = { sister: makeToken('button'), brother: makeToken('ribbon') }, hang = { x: post.x + Math.sin(out) * 0.13, z: post.z + Math.cos(out) * 0.13 }
@@ -72,7 +73,6 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
       had = SETS[now]!.filter((id) => taken.has(id)).length
       if (opening().steps.got >= had) return
       opening().count(now)
-      if (now === 'second' && step() === 'lamp') opening().speak('dusk')
     }
   }
   const after = (line: Parameters<Opening['speak']>[0]) => () => { opening().thoughts.clear(); opening().speak(line); tidy() }
@@ -158,11 +158,13 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
         p.shine.visible = p.early && p.gone <= 0 && step() === 'food'
         p.shine.material.opacity = 0.24 + Math.sin(time * 2.2) * 0.08
       }
+      tin.rotation.x = -0.3 + Math.max(0, Math.sin(time * 1.3) * Math.sin(time * 5.1)) * 0.16
       onBack.visible = taken.has('pot') && !opening().steps.past('pot') && !player.busy
       foxes.group.visible = opening().steps.past('rest') && far(foxes) < 18
       if (foxes.group.visible) foxes.update(dt, time, player.pos.x, player.pos.z)
     },
     foxes: { x: foxes.x, z: foxes.z, y: height(foxes.x, foxes.z) },
+    has: (id: string) => taken.has(id),
     spot: (id: string) => all.find((f) => f.id === id)!,
   }
 }

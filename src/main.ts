@@ -28,6 +28,7 @@ import { makeFarm } from './game/farm'
 import { BY_FIRE, chosen, makeChoosing } from './game/choosing'
 import { makeComic } from './game/comic'
 import { makeChart } from './game/chart'
+import { DAYLIGHT } from './game/opening/steps'
 import { makeErrands } from './game/errands'
 import { makeFinds } from './game/finds'
 import { makeTorch } from './game/torch'
@@ -35,7 +36,7 @@ import { save } from './game/save'
 import { makeSpeed } from './game/speed'
 import { makeIndoors } from './game/indoors'
 import { makeRepairs } from './game/repairs'
-import { CLEARING, DARK_HOUR, DUSK, LATEST, MORNING, LEASH, makeOpening } from './game/opening'
+import { CLEARING, DARK_HOUR, LATEST, MORNING, LEASH, makeOpening } from './game/opening'
 
 const DAY_SECONDS = 20 * 60
 const WOOD_NEEDED = 4
@@ -45,7 +46,7 @@ const EMBERS = { day: 0.16, night: 0.2, size: 11 }
 const WAKE_SECONDS = 9
 const SUNRISE = 0.31
 const COZY_HOUR = 0.93
-const LIGHT = { afternoon: 0.7, night: 0.87, falling: 0.055 }
+const LIGHT = { afternoon: 0.7, night: 0.87, falling: 0.006, waiting: 0.022 }
 const OUTSIDE = { x: 1.5, z: 12, yaw: 2.6 }
 const VIEW_HOME = { x: 13.4, z: -23 }
 
@@ -148,7 +149,7 @@ indoors.hide(finds.group)
 indoors.hide(finds.still)
 indoors.hide(neighbours.group)
 obstacles.push(...finds.solids)
-const errands = makeErrands({ player, sound, dust, sparks, scenery, torch, opening: () => opening, night: () => torch.rules.dark(sky.night) })
+const errands = makeErrands({ player, sound, dust, sparks, scenery, torch, opening: () => opening, night: () => torch.rules.dark(sky.night), found: finds.has, outside: () => !indoors.inside })
 scene.add(errands.group)
 scenery.still(errands.still)
 indoors.hide(errands.group)
@@ -560,7 +561,8 @@ function step(dt: number, time: number) {
   const was = clock
   clock = (clock + passed) % 1
   const evening = opening.steps.past('second') && !opening.steps.past('evening')
-  if (evening && stage === 'play' && !opening.playing && clock > MORNING - 0.1 && clock < DUSK) clock = Math.min(DUSK, clock + dt * LIGHT.falling)
+  const due = DAYLIGHT[opening.steps.step] ?? 0
+  if (!lit && stage === 'play' && !opening.playing && clock > MORNING - 0.1 && clock < due) clock = Math.min(due, clock + dt * (errands.waiting ? LIGHT.waiting : LIGHT.falling))
   const latest = !opening.steps.past('rest') ? LATEST : evening ? LIGHT.night : LIGHT.afternoon
   if (!lit && was <= latest && clock > latest) clock = latest
 

@@ -27,5 +27,6 @@
 | v5.9.6 | A camera that never moves by itself, and a cottage that opens when it hides you | `docs/screenshots/v5.9.6` |
 | v5.10 | The opening: dark room, clothes, first fire, picture, Hearth at sunrise | `docs/screenshots/v5.10` |
 | v5.11 | The start screens, comic, prologue and chapter one, on a branch and not released | `docs/screenshots/v5.11` |
+| v5.12 | Day one of the longer chapter one: the workbench, the first lamp, the thicket and the evening, on a branch and not released | `docs/screenshots/v5.12` |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).

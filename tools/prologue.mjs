@@ -77,11 +77,11 @@ if (part === 'bench') {
 }
 if (part === 'lamp') {
   await p.click('#play'); await run(1); await leave(); await walk(4, 9); await walk(11, 8.5); await by(1, 0, 6.5, 0.6)
-  await find('tin'); await run(0.3); await snap('70-tin', [0.9, 0.4, 5]); await key('KeyE', 2); await find('seeds'); await run(0.3); await key('KeyE', 2); await snap('71-dusk', [0.9, 0.22, 9])
-  await walk(11, 8.5); await walk(8, 6.5); await run(5); await snap('72-dark'); await walk(9.1, 2.6, 0.5); await walk(6.6, 8.2, 0.5); await run(1); await snap('73-stick'); await at('lamp', 1.4); await run(0.4); await snap('74-at-lamp', [0.2, 0.25, 7])
+  await find('tin'); await run(0.3); await snap('70-tin', [2.6, 0.2, 4]); await snap('70-tin-side', [1.4, 0.2, 4]); await key('KeyE', 2); await find('seeds'); await run(0.3); await key('KeyE', 2); await snap('71-dusk', [0.9, 0.22, 9]); await at('duck', 1.1); await run(0.3); await snap('71-duck', [2.6, 0.3, 4]); await key('KeyE', 3); await snap('71-duck-line')
+  await walk(11, 8.5); await walk(8, 6.5); await run(5); await snap('72-dark'); await walk(9.1, 2.6, 0.5); await walk(6.6, 8.2, 0.5); await run(1); await snap('73-stick'); await at('lamp', 1.4); await run(14); await snap('74-at-lamp', [0.2, 0.25, 7])
   await key('KeyE', 1.5); await snap('75-torch'); await key('KeyE', 2.6); await key('KeyE', 0.1); await run(1.6); await snap('76-lighting'); await run(4); await snap('77-path', [0.4, 0.3, 11]); await snap('77-thicket', [2.7 + Math.PI * 0, 0.22, 9])
   for (const id of ['reeds 0', 'poles 0', 'reeds 1', 'reeds 2', 'poles 1']) { await at(id, 1.2); await run(0.3); if (id === 'poles 0') await snap('78-in-thicket', [2.6, 0.2, 5]); await key('KeyE', 2.4) }
-  await snap('79-gathered', [Math.PI, 0.25, 8])
+  await snap('79-gathered', [0.3, 0.25, 6]); await key('KeyE', 6); await snap('79-flies', [2.8, 0.2, 7]); await run(9); await snap('79-after')
 }
 if (part === 'evening') {
   await p.click('#play'); await run(1); await p.evaluate(() => window.game.farm.find('tomato-seeds', 3)); await snap('80-out', [0.5, 0.3, 9]); await go(0.6, 3.2); await key('KeyE', 5); await snap('81-in')

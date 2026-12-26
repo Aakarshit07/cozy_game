@@ -85,7 +85,7 @@ export class Player {
     const nz = this.pos.z + Math.cos(way) * went
     this.pos.x = nx
     this.pos.z = nz
-    for (const c of solids) this.pushOut(c.x, c.z, c.r + 0.3, c.slip)
+    for (const c of solids) if (c.r > 0) this.pushOut(c.x, c.z, c.r + 0.3, c.slip)
     stayAshore(this.pos)
     this.keep(this.pos)
     const { bounds } = this, ex = this.pos.x - bounds.x, ez = this.pos.z - bounds.z, e = Math.hypot(ex, ez)
