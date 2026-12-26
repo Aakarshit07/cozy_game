@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { mergeMoving, mergeStill } from '../../engine/perf/merge.three.ts'
 import { glow } from '../world/buildings'
 import { makeFoxes } from '../world/critters'
-import { HOUSES, doorOf, makeCrate, makeMushrooms, makePaper, makePot, makePrints, makeSack, makeSeedBag, makeSignpost, makeToken } from '../world/neighbours'
+import { HOUSES, doorOf, makeCrate, makeMushrooms, makePaper, makePot, makePrints, makeSack, makeSeedBag, makeSignpost, makeTin, makeToken } from '../world/neighbours'
 import { makeBerryBush } from '../world/plants'
 import { HEARTH, besideHouse, height } from '../world/terrain'
 import type { Sound } from './audio'
@@ -52,6 +52,8 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
   onBack.position.set(0, 0.4, -0.32)
   onBack.rotation.x = 0.35
   player.rig.body.add(onBack)
+  const tin = byHouse(1, makeTin(), doorB + 1.35, front[1] + 0.42, 0.24)
+  tin.rotation.x = -0.32
   const seeds = byHouse(1, makeSeedBag(), doorB - 1.6, front[1] + 0.8, 0.46)
   const post = TRAIL[1], out = Math.atan2(HEARTH.x - post.x, HEARTH.z - post.z), on = Math.atan2(TRAIL[2].x - post.x, TRAIL[2].z - post.z)
   const tokens = { sister: makeToken('button'), brother: makeToken('ribbon') }, hang = { x: post.x + Math.sin(out) * 0.13, z: post.z + Math.cos(out) * 0.13 }
@@ -59,20 +61,28 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
   for (const t of Object.values(tokens)) put(t, hang.x, hang.z, 1.12, out)
 
   const paws = besideHouse(1, doorB - 0.2, front[1] + 1.5), way = Array.from({ length: 17 }, (_, i) => { const k = i / 18, bow = Math.sin(k * Math.PI) * 0.9; return { x: THREE.MathUtils.lerp(paws.x, foxes.x, k) + bow * 0.5, z: THREE.MathUtils.lerp(paws.z, foxes.z, k) - bow } })
-  still.add(makePrints(way))
+  still.add(makePrints(way), makePrints(Array.from({ length: 15 }, (_, i) => ({ x: foxes.x - 0.9 - i * 0.33, z: foxes.z - 0.7 - i * 0.12 + Math.sin(i * 0.6) * 0.3 })), 0.6))
   group.add(foxes.group, wild)
 
-  const EARLY_STEPS: Partial<Record<Step, Step[]>> = { first: ['food', 'first'], second: ['food', 'first', 'second'] }
+  const EARLY_STEPS: Partial<Record<Step, Step[]>> = { first: ['food', 'first'], second: ['food', 'first', 'pot', 'clear', 'posts', 'boards', 'second'] }
   const open = (f: Find) => (EARLY_STEPS[f.when] ?? [f.when]).includes(step())
-  const tidy = () => { if (step() === 'second' && taken.has('seeds')) opening().finish('second') }
-  const some = (then: () => void) => () => { if (step() !== 'food') opening().count('first'); tidy(); then() }
-  const after = (line: Parameters<Opening['speak']>[0]) => () => { opening().thoughts.clear(); opening().speak(line); if (step() === 'second') opening().speak('next') }
+  const SETS: Partial<Record<Step, string[]>> = { first: ['pot', 'recipe', 'scrap'], second: ['seeds', 'tin'] }
+  function tidy() {
+    for (let now = step(), had = 0; SETS[now]; now = step()) {
+      had = SETS[now]!.filter((id) => taken.has(id)).length
+      if (opening().steps.got >= had) return
+      opening().count(now)
+      if (now === 'second' && step() === 'lamp') opening().speak('dusk')
+    }
+  }
+  const after = (line: Parameters<Opening['speak']>[0]) => () => { opening().thoughts.clear(); opening().speak(line); tidy() }
   const where = (id: string, when: Step, label: string, o: THREE.Object3D, run: () => void): Find => ({ id, when, label, x: o.position.x, z: o.position.z, group: o, run })
   const all: Find[] = [
-    where('pot', 'first', 'Take the pot', pot, () => pick('pot', some(after('pan')))),
-    where('recipe', 'first', 'Read the paper by the door', recipe, () => { opening().recipe(() => pick('recipe', some(after('recipe')))) }),
-    where('scrap', 'first', 'Pick up the scrap of paper', torn, () => { opening().scrap(0, () => pick('scrap', some(after('scrap')))) }),
-    where('seeds', 'second', 'Take the seeds', seeds, () => pick('seeds', () => { farm.find('tomato-seeds', 3); tidy(); opening().thoughts.clear(); opening().speak('seeds') })),
+    where('pot', 'first', 'Take the pot', pot, () => pick('pot', after('pan'))),
+    where('recipe', 'first', 'Read the paper by the door', recipe, () => { opening().recipe(() => pick('recipe', after('recipe'))) }),
+    where('scrap', 'first', 'Pick up the scrap of paper', torn, () => { opening().scrap(0, () => pick('scrap', after('scrap'))) }),
+    where('seeds', 'second', 'Take the seeds', seeds, () => pick('seeds', () => { farm.find('tomato-seeds', 3); after('seeds')() })),
+    where('tin', 'second', 'Take the sheet of tin', tin, () => pick('tin', after('tin'))),
     ...SCRAPS.map(([x, z], i) => {
       const o = put(makePaper(0.3, 0.16), x, z, 0.32, i * 1.3)
       o.rotation.x = -1
@@ -109,11 +119,7 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
       farm.find(p.id)
       if (step() !== 'food') return
       opening().finish('food')
-      for (const id of ['pot', 'recipe', 'scrap']) if (taken.has(id)) opening().count('first')
-      tidy()
-      opening().thoughts.clear()
-      opening().speak('eaten')
-      if (step() === 'second') opening().speak('next')
+      after('eaten')()
       save.flush()
     })
   }
@@ -132,6 +138,7 @@ export function makeFinds({ player, sound, farm, opening, person }: Parts) {
     },
     get complete() { const now = ended < 0; if (now) ended = 0; return now },
     update(dt: number, time: number, wake: number) {
+      tidy()
       if (ended > 0 && (ended -= dt) <= 0) ended = -1
       for (const f of all) f.group.visible = !taken.has(f.id) && !opening().steps.past(f.when) && (f.when !== 'page' || step() === 'page')
       const mine = person() === 'sister' ? 'sister' : 'brother', shown = opening().steps.past('pillow')

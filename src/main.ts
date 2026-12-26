@@ -28,13 +28,14 @@ import { makeFarm } from './game/farm'
 import { BY_FIRE, chosen, makeChoosing } from './game/choosing'
 import { makeComic } from './game/comic'
 import { makeChart } from './game/chart'
+import { makeErrands } from './game/errands'
 import { makeFinds } from './game/finds'
 import { makeTorch } from './game/torch'
 import { save } from './game/save'
 import { makeSpeed } from './game/speed'
 import { makeIndoors } from './game/indoors'
 import { makeRepairs } from './game/repairs'
-import { CLEARING, DARK_HOUR, LATEST, LEASH, makeOpening } from './game/opening'
+import { CLEARING, DARK_HOUR, DUSK, LATEST, MORNING, LEASH, makeOpening } from './game/opening'
 
 const DAY_SECONDS = 20 * 60
 const WOOD_NEEDED = 4
@@ -44,6 +45,7 @@ const EMBERS = { day: 0.16, night: 0.2, size: 11 }
 const WAKE_SECONDS = 9
 const SUNRISE = 0.31
 const COZY_HOUR = 0.93
+const LIGHT = { afternoon: 0.7, night: 0.87, falling: 0.055 }
 const OUTSIDE = { x: 1.5, z: 12, yaw: 2.6 }
 const VIEW_HOME = { x: 13.4, z: -23 }
 
@@ -146,6 +148,13 @@ indoors.hide(finds.group)
 indoors.hide(finds.still)
 indoors.hide(neighbours.group)
 obstacles.push(...finds.solids)
+const errands = makeErrands({ player, sound, dust, sparks, scenery, torch, opening: () => opening, night: () => torch.rules.dark(sky.night) })
+scene.add(errands.group)
+scenery.still(errands.still)
+indoors.hide(errands.group)
+indoors.hide(errands.still)
+obstacles.push(...errands.solids)
+mist.uLamp.value.set(errands.lamp.x, errands.lamp.z, CLEARING.from * 4)
 const chart = makeChart($('chart'), () => player.pos, () => { canvas.focus(); if (opening.steps.step === 'pillow') { opening.finish('pillow'); opening.speak('chart') } })
 indoors.hide(torch.group)
 function currentGoal() {
@@ -164,7 +173,7 @@ function nearestAction(): Action | null {
   const door = indoors.action(cat), mend = lit && !door && !indoors.inside && !indoors.passing ? repairs.ready(player) : null
   if (door && indoors.inside && opening.blocks()) return { label: door.label, run: opening.tooCold }
   if (door || indoors.inside || indoors.passing) return door
-  const find = finds.action()
+  const find = finds.action() ?? errands.action()
   if (find) return find
   if (opening.free) for (const c of chops) if (!c.down && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 2) {
     return { label: 'Chop', run: () => player.act('chop', c, () => hit(c)) }
@@ -550,7 +559,10 @@ function step(dt: number, time: number) {
   }
   const was = clock
   clock = (clock + passed) % 1
-  if (!lit && !opening.steps.past('rest') && was <= LATEST && clock > LATEST) clock = LATEST
+  const evening = opening.steps.past('second') && !opening.steps.past('evening')
+  if (evening && stage === 'play' && !opening.playing && clock > MORNING - 0.1 && clock < DUSK) clock = Math.min(DUSK, clock + dt * LIGHT.falling)
+  const latest = !opening.steps.past('rest') ? LATEST : evening ? LIGHT.night : LIGHT.afternoon
+  if (!lit && was <= latest && clock > latest) clock = latest
 
   if (stage === 'waking') {
     wakeTime += dt
@@ -669,11 +681,16 @@ function step(dt: number, time: number) {
   if (!lit && opening.free) embers(time)
   hearth.beam.uniforms.uA.value = stage === 'waking' ? THREE.MathUtils.smoothstep(wakeTime, 0.6, 1.6) * (1 - THREE.MathUtils.smoothstep(wakeTime, 5, 9)) * 0.45 : 0
   cottage.update(wake, sky.night, opening.window)
-  yard.update(wake, sky.night)
+  yard.update(wake, sky.night, errands.burn)
   cat.update(dt, time, player.pos.x, player.pos.z)
   if (birds.update(dt, time, player.pos, wake > 0.95, sky.night)) sound.flutter()
 
   finds.update(dt, time, wake)
+  errands.update(dt, time, sky.night)
+  const spread = errands.burn, eased = spread * spread * (3 - 2 * spread)
+  mist.uLamp.value.z = athome() || opening.flying || spread <= 0 ? CLEARING.from * 4 : THREE.MathUtils.lerp(CLEARING.from, errands.lamp.clears, eased)
+  if (spread > 0 && spread < 1) mist.uWave.value = Math.sin(spread * Math.PI) * 0.22
+  else if (stage === 'play' && opening.steps.step === 'reeds' && !opening.playing) mist.uWave.value = 0
   if (finds.complete) say('Chapter one ends here', 'The road goes on, and so will the story. Your home and garden are yours to tend.', 8000)
   ambient(time)
   sparks.update(dt)
@@ -741,7 +758,7 @@ if (newcomer) choosing = makeChoosing(scene, player, $<HTMLFormElement>('choose'
 opening = makeOpening({
   player, indoors, dressing, sound, sparks, calm, newcomer, from: debug.get('step') ?? undefined,
   ui: { thought: $('thought'), lids: $('lids'), skip: $<HTMLButtonElement>('skip'), photo: $('photo'), note: $('note'), snore: $('snore'), view: canvas }, torch, repairs,
-  say, hour: (at) => { if (!debug.has('time')) clock = at }, night: () => torch.rules.dark(sky.night),
+  say, hour: (at) => { if (!debug.has('time')) clock = at }, night: () => torch.rules.dark(sky.night), seeds: () => farm.bag.count('tomato-seeds'), sow: () => { farm.bag.take('tomato-seeds') }, awake: () => lit,
   person: () => chosen()?.person ?? 'sister', drop: (x, z, turn) => dropLog(x, z, turn, 'home'),
   turn: (y, p) => { yaw = turned = y; pitch = tilted = p }, cut: () => { cut = true }, chart: () => { player.act('pickup'); chart.show() }, eye: () => camera.position,
 })
@@ -757,7 +774,7 @@ try { if (sessionStorage.getItem(FRESH)) { sessionStorage.removeItem(FRESH); if 
 await scenery.prepare(camera, lookAt.target)
 let last = performance.now(), time = 0
 const pacer = createPacer(60)
-if (import.meta.env.DEV) Object.assign(window, { game: { torch, comic, finds, chart, neighbours, opening, cottage, repairs, indoors, dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
+if (import.meta.env.DEV) Object.assign(window, { game: { errands, torch, comic, finds, chart, neighbours, opening, cottage, repairs, indoors, dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
 renderer.setAnimationLoop((now) => {
   if (speed.testing) { last = now; return }
   if (!pacer.due(now / 1000)) return

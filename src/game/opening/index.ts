@@ -20,10 +20,12 @@ import { makeCoat } from './coat'
 import { NOTES, RECIPE, SCRAP, linesFor, otherOf, wholeNote, type Line } from './lines'
 import { quiltShape } from '../../world/house/inside/quilt.ts'
 import { FILMS } from './film.ts'
+import { makeShelf } from './shelf'
+import { SILL, makeSill } from './sill'
 import { createSteps, type Step } from './steps'
 import { makeThoughts } from './thoughts'
 
-export const DARK_HOUR = 0.06, LATEST = 0.1, MORNING = 0.33
+export const DARK_HOUR = 0.06, LATEST = 0.1, MORNING = 0.33, DUSK = 0.79
 export const LEASH = { x: COTTAGE.x, z: COTTAGE.z, r: 12.5 }
 export const CLEARING = { from: -5, to: 10.5, lamp: 7.5, window: 3.6, day: 16 }
 const TIMES = { lamp: 5.4, out: 1.5, sleep: 9.4, wake: 10.4, drowse: 17.6, rise: 19.2 }, OPEN = 1.4
@@ -31,7 +33,7 @@ const PARTING = { start: 1.9, open: 2.3, grow: 5.2, end: 9 }
 const BED = { head: [2.6, 0.83], lean: 0.45 }, BEDSIDE = { x: 0.95, z: -0.42, yaw: 0.35 }
 const WOOD = [[-1.5, 4.7, 0.4], [-3.1, 5.3, 1.2], [-4.9, 3.6, -0.5]]
 const NEAR = { pegs: 1.35, picture: 1.5, fireplace: 1.75 }
-const GLOWS: Partial<Record<Step, string>> = { cold: 'pegs', note: 'letter', dark: 'door', home: 'fireplace', food: 'door', pot: 'fireplace', pillow: 'pillow', trail: 'door', shutter: 'door', sticks: 'door', look: 'door', rest: 'fireplace', photo: 'picture' }
+const GLOWS: Partial<Record<Step, string>> = { cold: 'pegs', note: 'letter', dark: 'door', home: 'fireplace', food: 'door', pot: 'fireplace', clear: 'door', second: 'door', lamp: 'door', evening: 'fireplace', pillow: 'pillow', trail: 'door', shutter: 'door', sticks: 'door', look: 'door', rest: 'fireplace', photo: 'picture' }
 const HOLD = 0.6
 const COLD = { breath: 2.7, shiver: 8 }
 const NIGHTWEAR: Outfit = { top: { piece: 'tunic', dyes: ['cream'] }, bottom: { piece: 'loose-trousers', dyes: ['linen'] }, feet: { piece: 'clogs', dyes: ['walnut', 'cream'] } }
@@ -47,16 +49,17 @@ type Parts = {
   torch: HeldTorch; repairs: ReturnType<typeof makeRepairs>
   say: (title: string, line: string) => void; hour: (at: number) => void
   person: () => Person; night: () => boolean; newcomer: boolean; calm: boolean; from?: string
+  seeds: () => number; sow: () => void; awake: () => boolean
   drop: (x: number, z: number, turn: number) => void; turn: (yaw: number, pitch: number) => void
   chart: () => void; cut: () => void; eye: () => THREE.Vector3
 }
 
 export function makeOpening(it: Parts) {
   const { player, indoors, dressing, sound, sparks, ui, torch, repairs } = it, { room } = indoors
-  const steps = createSteps(it.from ? { step: it.from, order: 2 } : save.section('opening', () => steps), it.newcomer), thoughts = makeThoughts(ui.thought)
+  const steps = createSteps(it.from ? { step: it.from, order: 3 } : save.section('opening', () => steps), it.newcomer), thoughts = makeThoughts(ui.thought)
   const at = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), basis = new THREE.Matrix4(), lean = new THREE.Quaternion(), home = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), COTTAGE.turn)
   const flame = glow('#ffc76a', 0.34, 0), core = glow('#fff1c4', 0.1, 0), hint = glow('#ffd08a', 1, 0), clothes = new THREE.Group()
-  let scene1 = -1, parting = -1, opened = -1, fire = steps.warm ? 1 : 0, breath = 1, shiver = 3, choosingClothes = false, looking: 'photo' | 'note' | null = null, reading: (() => void) | null = null, held = 0, fly = -1, resting = -1, snored = 0, warned = false, walked = 0, coat: ReturnType<typeof makeCoat> | null = null, seenIn = false, cutTo = '', lidsAt = -1
+  let scene1 = -1, parting = -1, opened = -1, fire = steps.warm ? 1 : 0, breath = 1, shiver = 3, choosingClothes = false, looking: 'photo' | 'note' | null = null, reading: (() => void) | null = null, held = 0, fly = -1, resting = -1, snored = 0, warned = false, walked = 0, admired = false, wasOut = false, coat: ReturnType<typeof makeCoat> | null = null, seenIn = false, cutTo = '', lidsAt = -1
   const letter = mesh(new THREE.PlaneGeometry(0.24, 0.3).rotateX(-Math.PI / 2), lambert({ color: '#f6ecd2', emissive: '#f6ecd2', emissiveIntensity: 0.12, side: THREE.DoubleSide }), NOTE.x, NOTE.y, NOTE.z)
   letter.rotation.y = 0.5
   letter.castShadow = letter.visible = false
@@ -179,7 +182,7 @@ export function makeOpening(it: Parts) {
     resting += dt
     const past = (t: number) => was < t && resting >= t, t = resting
     if (past(REST.dawn)) { cutTo = 'yard'; indoors.away(true); it.cut() }
-    if (past(REST.title)) it.say('Chapter one', 'The village around you')
+    if (past(REST.title)) { if (steps.step === 'evening') it.say('Day two', 'A bigger fire'); else it.say('Chapter one', 'The village around you') }
     if (t > REST.dawn) it.hour(THREE.MathUtils.lerp(0.225, MORNING, THREE.MathUtils.smoothstep(t, REST.dawn, REST.up)))
     lids(t < REST.shut ? 1 - t / REST.shut : t < REST.dawn ? 0 : t < REST.open ? (t - REST.dawn) / (REST.open - REST.dawn) : t < REST.close ? 1 : 1 - (t - REST.close) / (REST.up - REST.close))
     if (t < REST.up) return
@@ -187,10 +190,11 @@ export function makeOpening(it: Parts) {
     cutTo = ''
     indoors.away(false)
     it.cut()
-    finish('rest')
+    const next = steps.step === 'evening' ? 'day two' : 'morning'
+    finish(steps.step)
     it.hour(MORNING)
     opened = 0
-    speak('morning')
+    speak(next)
   }
   function snore(dt: number, vol: number) {
     ui.snore.hidden = vol <= 0
@@ -210,6 +214,10 @@ export function makeOpening(it: Parts) {
   const pan = makePot()
   pan.position.copy(room.hearth()).add(at.set(0.78, 0.02, 0.5))
   room.group.add(pan)
+  const shelf = makeShelf()
+  shelf.group.position.copy(room.hearth())
+  const sill = makeSill()
+  room.group.add(shelf.group, sill.group)
   function setDown() {
     player.act('lay', room.group.localToWorld(at.copy(room.hearth())), () => { sound.place(); finish('pot'); thoughts.clear(); speak('hook') })
   }
@@ -265,9 +273,10 @@ export function makeOpening(it: Parts) {
       }
       if (steps.step === 'shutter' && repairs.mending.done('shutter')) finish('shutter')
       if (steps.step === 'sticks') for (let i = 0, n = torch.rules.sticks; i < n; i++) steps.gather('sticks')
-      if (steps.past('rest')) it.hour(MORNING)
+      if (steps.past('rest')) it.hour(steps.past('second') && !steps.past('evening') ? DUSK : MORNING)
     },
     get goal() {
+      if (steps.step === 'lamp' && !torch.lit) return torch.rules.sticks ? 'Light a torch, then light the lamp by the gate.' : 'Gather a small stick for a torch.'
       if (steps.step !== 'look' || torch.lit) return steps.goal
       return torch.rules.sticks ? 'Light the torch, then see how far the mist has moved.' : 'Gather a small stick for the torch.'
     },
@@ -279,11 +288,18 @@ export function makeOpening(it: Parts) {
       if (step === 'shutter' && !indoors.inside && !indoors.passing && byShutter()) return { label: 'Mend the shutter', run: mendShutter }
       if (!indoors.inside) return null
       if (step === 'note' && near('letter', NOTE.near)) return { label: 'Read the note', run: () => open('note') }
-      if (step === 'rest' && near('fireplace', NEAR.fireplace)) return { label: 'Rest by the fire', run: rest }
+      if ((step === 'rest' || step === 'evening') && near('fireplace', NEAR.fireplace)) return { label: 'Rest by the fire', run: rest }
       if (step === 'pot' && near('fireplace', NEAR.fireplace)) return { label: 'Put down the pot', run: setDown }
+      if (steps.past('second')) {
+        const p = toYard(player.pos.x, player.pos.z)
+        if (Math.hypot(p.x - SILL.from.x, p.z - SILL.from.z) < SILL.near) {
+          if (sill.planted) return { label: 'Look at the cup', run: () => { if (!thoughts.busy) speak(it.awake() ? 'sprout' : 'soil') } }
+          if (it.seeds() > 0) return { label: 'Plant a tomato seed in the chipped cup', run: () => player.act('plant', room.group.localToWorld(at.set(SILL.x, 0, SILL.z)), (e) => { if (e === 'set' && !sill.planted) { sill.plant(); it.sow(); sound.plant(); thoughts.clear(); speak('sill') } }) }
+        }
+      }
       if (step === 'pillow' && byBed()) return { label: 'Look under the pillow', run: it.chart }
       if (steps.step === 'cold' && near('pegs', NEAR.pegs)) return { label: 'Put on warm clothes', run: dress }
-      if (steps.past('cold') && near('picture', NEAR.picture)) return { label: 'Look at the picture', run: () => { if (steps.past('pot')) open('photo'); else if (steps.past('rest')) { if (!thoughts.busy) speak('later') } else if (!thoughts.busy) speak('tooDark') } }
+      if (steps.past('cold') && near('picture', NEAR.picture)) return { label: 'Look at the picture', run: () => { if (steps.past('evening')) open('photo'); else if (steps.past('food')) { if (!thoughts.busy) speak('soot') } else if (steps.past('rest')) { if (!thoughts.busy) speak('later') } else if (!thoughts.busy) speak('tooDark') } }
       if (steps.step === 'home' && near('fireplace', NEAR.fireplace)) return { label: 'Light the fire', run: kindle }
       if (!steps.past('home') && steps.past('cold') && near('fireplace', NEAR.fireplace)) return { label: 'Look at the fireplace', run: () => { if (!thoughts.busy) speak('needsWood') } }
       return null
@@ -360,6 +376,13 @@ export function makeOpening(it: Parts) {
         if (far > FAR_ENOUGH && walked > 3 && torch.lit) { finish('look'); thoughts.clear(); speak('edge') }
         else if (far > FAR_ENOUGH && !torch.lit && !warned && !thoughts.busy) { warned = true; speak('noTorch') }
       }
+      if (steps.step === 'evening') wasOut ||= !indoors.inside
+      if (steps.step === 'evening' && wasOut && indoors.inside && !indoors.passing && !admired) { admired = true; thoughts.clear(); speak('shelf') }
+      sill.update(dt, it.awake())
+      shelf.tin.visible = steps.past('second')
+      shelf.seeds.visible = steps.past('second')
+      shelf.bundle.visible = steps.past('reeds')
+      shelf.recipe.visible = steps.past('pot')
       const burn = this.lamp
       local(flame, 'nightstand')
       local(core, 'nightstand')

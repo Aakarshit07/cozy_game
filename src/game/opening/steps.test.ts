@@ -7,7 +7,7 @@ test('a newcomer goes through every step in order', () => {
   while (!s.done) {
     if (s.step === 'wood') for (let i = 0; i < LEFTOVER; i++) s.gather('wood')
     else if (s.step === 'sticks') for (let i = 0; i < TWIGS; i++) s.gather('sticks')
-    else assert.ok(s.finish(s.step))
+    else assert.ok(s.finish(s.step) || s.gather(s.step))
     seen.push(s.step)
   }
   assert.deepEqual(seen, STEPS.map((x) => x.id))
@@ -27,7 +27,7 @@ test('a step cannot finish early or twice', () => {
 })
 test('every step comes back after closing the game', () => {
   for (const { id } of STEPS) {
-    const s = createSteps(JSON.parse(JSON.stringify(createSteps({ step: id, order: 2 }, true))), false)
+    const s = createSteps(JSON.parse(JSON.stringify(createSteps({ step: id, order: 3 }, true))), false)
     assert.equal(s.step, id)
     assert.equal(s.got, id === 'home' ? LEFTOVER : 0)
   }
@@ -63,7 +63,14 @@ test('every step tells the player one thing to do, except asleep, the Hearth and
 
 test('a save from 5.10, made after the fire, goes on from the shutter', () => {
   assert.equal(createSteps({ step: 'photo' }, false).step, 'shutter')
-  assert.equal(createSteps({ step: 'photo', order: 2 }, false).step, 'photo')
+  assert.equal(createSteps({ step: 'photo', order: 3 }, false).step, 'photo')
+})
+test('a save from 5.11 does not skip the workbench', () => {
+  assert.equal(createSteps({ step: 'second', order: 2 }, false).step, 'pot')
+  assert.equal(createSteps({ step: 'pot', order: 2 }, false).step, 'pot')
+  assert.equal(createSteps({ step: 'photo', order: 2 }, false).step, 'clear')
+  assert.equal(createSteps({ step: 'hearth', order: 2 }, false).step, 'hearth')
+  assert.equal(createSteps({ step: 'done', order: 2 }, false).step, 'done')
 })
 test('pieces already found are kept after a reload, and the count can still be finished', () => {
   const steps = createSteps({ step: 'page' }, false)

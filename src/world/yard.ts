@@ -176,7 +176,8 @@ export function makeYard(lampGlass: THREE.Material) {
     g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.24, 8), lampGlass, x, gy + 1.4, F + 0.35), mesh(new THREE.ConeGeometry(0.18, 0.16, 8), iron, x, gy + 1.6, F + 0.35), mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 8), iron, x, gy + 1.27, F + 0.35))
   }
   const gateLight = new THREE.PointLight('#ffb765', 0, 9, 1.5)
-  gateLight.position.set(GATE.x, archY + 1.6, F + 0.7)
+  const byGate = new THREE.Vector3(GATE.x, archY + 1.6, F + 0.7), byLamp = new THREE.Vector3(4.6, archY + 2, 10.4)
+  gateLight.position.copy(byGate)
   g.add(gateLight)
 
   for (const [x, z, a] of [[3.7, 4.4, 0.7], [4.3, 5, 1.4], [3.1, 5.3, -0.4]]) messes.roof.broken.push(piece([x, y(x, z) + 0.07, z], [0.03, a, 0.05], [1.3, 0.07, 0.2], '#b0916c'))
@@ -199,5 +200,5 @@ export function makeYard(lampGlass: THREE.Material) {
   g.add(planks.build(BLOCK), stones.build(), leaves.build(), roses.build(false), logs.build(new THREE.CylinderGeometry(0.13, 0.13, 0.75, 6, 1, true).rotateZ(Math.PI / 2)), ends.build(false))
   g.position.set(COTTAGE.x, 0, COTTAGE.z)
   g.rotation.y = COTTAGE.turn
-  return { group: g, solids, rails, can, messes, lights, update: (wake: number, night: number) => { gateLight.intensity = wake * night * 11 } }
+  return { group: g, solids, rails, can, messes, lights, update: (wake: number, night: number, lamp = 0) => { gateLight.position.copy(lamp > wake ? byLamp : byGate); gateLight.intensity = Math.max(wake, lamp) * night * 11 } }
 }

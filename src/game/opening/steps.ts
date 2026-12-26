@@ -2,6 +2,8 @@ export const LEFTOVER = 3
 export const TWIGS = 3
 export const FIRST = 3
 export const SCRAPS = 3
+export const PAIR = 2
+export const BUNDLE = 5
 type Row = { id: string; goal: string; inside: boolean; warm: boolean; count?: number; keep?: boolean }
 const rows = <const T extends readonly Row[]>(list: T) => list
 export const STEPS = rows([
@@ -18,8 +20,14 @@ export const STEPS = rows([
   { id: 'rest', goal: 'Go in and rest by the fire.', inside: true, warm: true },
   { id: 'food', goal: 'Look for something to eat. Berries grow by the nearest house.', inside: true, warm: true },
   { id: 'first', goal: 'See what else is left at the first house.', inside: false, warm: true, count: FIRST, keep: true },
-  { id: 'second', goal: 'Look in the next house.', inside: false, warm: true },
   { id: 'pot', goal: 'Take the pot home to the fireplace.', inside: false, warm: true },
+  { id: 'clear', goal: 'Cut away the tree that fell behind the house.', inside: true, warm: true, count: 3, keep: true },
+  { id: 'posts', goal: 'Raise the two front posts.', inside: false, warm: true, count: 2, keep: true },
+  { id: 'boards', goal: 'Lift the roof boards back into place.', inside: false, warm: true, count: 3, keep: true },
+  { id: 'second', goal: 'Look in the next house.', inside: false, warm: true, count: PAIR, keep: true },
+  { id: 'lamp', goal: 'Light the lamp by the gate.', inside: false, warm: true },
+  { id: 'reeds', goal: 'Gather reeds and poles in the thicket.', inside: false, warm: true, count: BUNDLE, keep: true },
+  { id: 'evening', goal: 'Go home and rest by the fire.', inside: false, warm: true },
   { id: 'photo', goal: 'Look at the picture by the fireplace.', inside: true, warm: true },
   { id: 'find', goal: 'Find the big fireplace. The path leads to it.', inside: false, warm: true },
   { id: 'hearth', goal: '', inside: false, warm: true },
@@ -32,9 +40,10 @@ export type Step = (typeof STEPS)[number]['id']
 
 const isStep = (id: unknown): id is Step => STEPS.some((s) => s.id === id)
 
-const ORDER = 2
+const ORDER = 3
+const MOVED: Record<string, Partial<Record<string, Step>>> = { old: { photo: 'shutter', second: 'pot' }, 2: { photo: 'clear', second: 'pot' } }
 export function createSteps(saved: unknown, newcomer: boolean) {
-  const old = (saved ?? {}) as { step?: unknown; order?: unknown }, raw = old.step === 'photo' && old.order !== ORDER ? { step: 'shutter' } : old
+  const old = (saved ?? {}) as { step?: unknown; order?: unknown }, moved = old.order === ORDER ? undefined : MOVED[old.order === 2 ? 2 : 'old'][String(old.step)], raw = moved ? { step: moved } : old
   let at = STEPS.findIndex((s) => s.id === (isStep(raw.step) ? raw.step : newcomer ? 'asleep' : 'done')), got = 0
   if (STEPS[at].id === 'home') got = LEFTOVER
   const start: Row = STEPS[at], before = (raw as { got?: unknown }).got

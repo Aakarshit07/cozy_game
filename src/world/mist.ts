@@ -31,6 +31,7 @@ export const mist = {
   uC: { value: new THREE.Vector2(HEARTH.x, HEARTH.z) },
   uR: { value: -20 },
   uHome: { value: new THREE.Vector3(COTTAGE_SPOT.x, COTTAGE_SPOT.z, -20) },
+  uLamp: { value: new THREE.Vector3(0, 0, -20) },
   uWave: { value: 0 },
   uMist: { value: new THREE.Color('#a9b4bc') },
   uAir: { value: new THREE.Color('#cfe3ea') },
@@ -56,8 +57,8 @@ function paintNoise() {
 }
 
 const CLEARED = `
-uniform vec2 uC; uniform float uR; uniform vec3 uHome;
-float beyond(vec2 p){ return min(distance(p,uC)-uR, (distance(p,uHome.xy)-uHome.z)*2.2); }`
+uniform vec2 uC; uniform float uR; uniform vec3 uHome, uLamp;
+float beyond(vec2 p){ return min(distance(p,uC)-uR, min(distance(p,uHome.xy)-uHome.z, distance(p,uLamp.xy)-uLamp.z)*2.2); }`
 
 export const mistGLSL = `${CLEARED}
 uniform float uWave, uTime, uDusk, uSee, uGone, uHid; uniform vec3 uMist, uAir;

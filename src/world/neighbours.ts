@@ -124,15 +124,21 @@ export function makeMushrooms(seed: number, log = false) {
   group.add(fruit)
   return { group, fruit }
 }
-export function makePrints(points: { x: number; z: number }[]) {
+export function makePrints(points: { x: number; z: number }[], small = 1) {
   const pad = new THREE.CircleGeometry(0.045, 10).rotateX(-Math.PI / 2), prints = new Bits(pad, PRINT)
   points.forEach((p, i) => {
     const q = points[Math.min(points.length - 1, i + 1)], o = points[Math.max(0, i - 1)], turn = Math.atan2(q.x - o.x, q.z - o.z), side = i % 2 ? 0.09 : -0.09
     const put = (across: number, ahead: number, s: number) => { const x = p.x + Math.cos(turn) * across + Math.sin(turn) * ahead, z = p.z - Math.sin(turn) * across + Math.cos(turn) * ahead; prints.add([x, height(x, z) + 0.035, z], [0, turn, 0], s) }
-    put(side, 0, 1.15)
-    for (const [a, b] of [[-0.05, 0.065], [0, 0.085], [0.05, 0.065]]) put(side + a, b, 0.5)
+    put(side * small, 0, 1.15 * small)
+    for (const [a, b] of [[-0.05, 0.065], [0, 0.085], [0.05, 0.065]]) put((side + a) * small, b * small, 0.5 * small)
   })
   return prints.build(false)
+}
+export function makeTin() {
+  const wave = new THREE.PlaneGeometry(0.62, 0.46, 24, 1), p = wave.attributes.position
+  for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 42) * 0.014)
+  wave.computeVertexNormals()
+  return mesh(wave, lambert({ color: '#9aa7ab', side: THREE.DoubleSide }))
 }
 export function makeToken(kind: 'ribbon' | 'button') {
   const g = new THREE.Group()

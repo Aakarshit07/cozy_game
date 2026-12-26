@@ -10,8 +10,8 @@ p.setDefaultTimeout(90000)
 let errors = 0
 p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ReadPixels/.test(m.text())) { errors++; console.log(m.type(), m.text().slice(0, 900)) } })
 p.on('pageerror', (e) => { errors++; console.log('PAGE ERROR', e.message) })
-if (part !== 'start') await p.addInitScript(([person, kind]) => { try { localStorage.clear(); localStorage.setItem('hearthwood', JSON.stringify({ version: 1, sections: { who: { person, name: 'Kim' }, story: { lit: false, clock: { food: 0.36, second: 0.4 }[kind] ?? 0.08, laid: 0, down: [] }, torch: { sticks: 0 }, ...(kind === 'page' && { story: { lit: true, clock: 0.42 } }) } })) } catch {} }, [who, part])
-const from = { start: '', fire: 'step=note', torch: 'step=sticks', rest: 'step=rest', food: 'step=food&time=0.36', second: 'step=second&time=0.4', page: 'step=page&lit&time=0.42', hearth: 'step=hearth&time=0.45' }[part]
+if (part !== 'start') await p.addInitScript(([person, kind]) => { try { localStorage.clear(); localStorage.setItem('hearthwood', JSON.stringify({ version: 1, sections: { who: { person, name: 'Kim' }, story: { lit: false, clock: { food: 0.36, second: 0.4, bench: 0.5, evening: 0.79, lamp: 0.45 }[kind] ?? 0.08, laid: 0, down: [] }, torch: { sticks: 0 }, ...(kind === 'page' && { story: { lit: true, clock: 0.42 } }) } })) } catch {} }, [who, part])
+const from = { start: '', fire: 'step=note', torch: 'step=sticks', rest: 'step=rest', food: 'step=food&time=0.36', bench: 'step=clear', lamp: 'step=second', evening: 'step=evening', second: 'step=second&time=0.4', page: 'step=page&lit&time=0.42', hearth: 'step=hearth&time=0.45' }[part]
 await p.goto(`http://localhost:${process.env.PORT ?? 5199}/?${from}`)
 await p.waitForFunction(() => window.game)
 await p.evaluate(async () => {
@@ -64,8 +64,29 @@ if (part === 'second') {
   await p.click('#play'); await run(1); await leave(); await walk(4, 9); await walk(11, 8.5); await by(1, 0, 6.5, 0.6); await snap('50-second-house', [0.9, 0.22, 9])
   await find('seeds'); await run(0.3); await key('KeyE', 2); await snap('51-seeds', [0.9, 0.5, 5]); await run(5)
   await by(1, -3.4, 3.8, 0.4); await by(1, -5.6, 3.6, 0.5); await snap('52-foxes', [1.4, 0.35, 5]); await key('KeyE', 1.5); await snap('53-hello'); await p.evaluate(() => { const f = window.game.finds.foxes; window.game.near = [[f.x - 2.6, 1.5 + f.y, f.z - 2.4], [f.x, 0.4 + f.y, f.z]] }); await look('53-foxes', ...(await p.evaluate(() => window.game.near))); await by(1, 0, 7, 0.6); await snap('53-pot-back', [Math.PI - 2.2 + 0.6, 0.2, 4])
-  await walk(8, 7, 0.6); await walk(0, 10.6, 0.6); await back(); await key('KeyE', 5); await go(-1.2, -0.5); await key('KeyE', 5); await snap('54-pot')
-  await run(6); await go(-0.6, -0.9); await key('KeyE', 1); await key('KeyE', 2); await snap('55-after-photo')
+}
+const at = (id, stop) => p.evaluate(([id, stop]) => { const s = window.game.errands.spot(id); return window.game.walk(s.x, s.z, stop) }, [id, stop])
+if (part === 'bench') {
+  await p.click('#play'); await run(1); await go(0.6, 1.2); await key('KeyE', 5); await snap('54-out', [0.5, 0.3, 9])
+  await go(-6.2, 3.4); await go(-6.2, -3.6); await go(-3.4, -4.4); await snap('55-fallen', [0.5, 0.35, 7])
+  for (let i = 0; i < 3; i++) { await go([-2.7, -3.9, -5][i], -5, 0.6); await key('KeyE', 2.2); if (i === 1) await snap('55-cutting') }
+  await go(-3.4, -4.6); await snap('56-cleared', [0.5, 0.35, 7])
+  for (let i = 0; i < 2; i++) { await key('KeyE', 2.4); await snap(`57-post-${i}`) }
+  for (let i = 0; i < 3; i++) { await go(-3.4, -5); await key('KeyE', 2.4); await snap(`58-board-${i}`) }
+  await run(5); await key('KeyE', 1); await snap('59-bench', [0.7, 0.12, 4])
+}
+if (part === 'lamp') {
+  await p.click('#play'); await run(1); await leave(); await walk(4, 9); await walk(11, 8.5); await by(1, 0, 6.5, 0.6)
+  await find('tin'); await run(0.3); await snap('70-tin', [0.9, 0.4, 5]); await key('KeyE', 2); await find('seeds'); await run(0.3); await key('KeyE', 2); await snap('71-dusk', [0.9, 0.22, 9])
+  await walk(11, 8.5); await walk(8, 6.5); await run(5); await snap('72-dark'); await walk(9.1, 2.6, 0.5); await walk(6.6, 8.2, 0.5); await run(1); await snap('73-stick'); await at('lamp', 1.4); await run(0.4); await snap('74-at-lamp', [0.2, 0.25, 7])
+  await key('KeyE', 1.5); await snap('75-torch'); await key('KeyE', 2.6); await key('KeyE', 0.1); await run(1.6); await snap('76-lighting'); await run(4); await snap('77-path', [0.4, 0.3, 11]); await snap('77-thicket', [2.7 + Math.PI * 0, 0.22, 9])
+  for (const id of ['reeds 0', 'poles 0', 'reeds 1', 'reeds 2', 'poles 1']) { await at(id, 1.2); await run(0.3); if (id === 'poles 0') await snap('78-in-thicket', [2.6, 0.2, 5]); await key('KeyE', 2.4) }
+  await snap('79-gathered', [Math.PI, 0.25, 8])
+}
+if (part === 'evening') {
+  await p.click('#play'); await run(1); await p.evaluate(() => window.game.farm.find('tomato-seeds', 3)); await snap('80-out', [0.5, 0.3, 9]); await go(0.6, 3.2); await key('KeyE', 5); await snap('81-in')
+  await go(1.9, 0); await run(0.4); await snap('82-sill'); await key('KeyE', 3); await snap('83-cup', [-1.4, 0.4, 4]); await go(-1.2, -0.5); await snap('84-shelf', [0.1, 0.25, 4]); await run(4); await key('KeyE', 1.2); await run(3.4); await snap('85-dawn'); await run(3); await snap('86-day-two')
+  await run(6); await snap('87-morning'); await go(-0.6, -0.9); await key('KeyE', 1); await key('KeyE', 2); await snap('88-photo')
 }
 if (part === 'hearth') {
   await p.click('#play'); await run(0.5); await snap('55-wood-goal')

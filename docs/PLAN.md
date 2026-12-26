@@ -2,7 +2,7 @@
 
 One thing now, two things next, everything else waits. Finished work moves to [LOG.md](LOG.md).
 
-**Status:** version 5.10 is released. Version 5.11, the prologue and chapter one from [NARRATIVE.md](NARRATIVE.md), is on the branch `claude/sweet-fermi-uzgvin` and not released.
+**Status:** version 5.10 is released. Versions 5.11 and 5.12, the prologue, chapter one and its longer first day from [NARRATIVE.md](NARRATIVE.md), are on the branch `claude/sweet-fermi-uzgvin` and not released.
 
 **Waiting for the owner**
 - Play the prologue and chapter one, and agree to the parts marked **changes** in [NARRATIVE.md](NARRATIVE.md): the story in the game now differs from [STORY.md](STORY.md)
@@ -22,9 +22,9 @@ Guides worth reading when a task needs them, never installed: [awesome-gamedev-a
 ### The prologue and chapter one
 Asked for by the narrative lead, in [NARRATIVE.md](NARRATIVE.md). Built in 5.11, from the title screen to the signpost past the Hearth.
 
-The narrative lead has played 5.11 and finds the story too fast. The answer is written in [NARRATIVE.md](NARRATIVE.md): the story worked out backwards from its ending, and chapter one over three days, aiming for an hour, with a workbench, path lamps and five side stories. The whole plan is checked by `node tools/story.mjs`. Nothing of it is built yet. Build day one first and time a player before the rest.
+The narrative lead has played 5.11 and finds the story too fast. The answer is written in [NARRATIVE.md](NARRATIVE.md): the story worked out backwards from its ending, and chapter one over three days, aiming for an hour, with a workbench, path lamps and five side stories. The whole plan is checked by `node tools/story.mjs`. Day one is built in 5.12: the lean-to with its workbench, the lamp by the gate, the thicket and the evening by the fire. Next, a player times day one. Days two and three are adjusted to what that shows, and built only after it. Until then the older, faster chapter follows day one.
 
-Left from chapter one: the coat in the second house, the fishing rod on the mended roof, and the satchel view. Near the gate the picture needs more drawing than the limits allow: 229 calls against 200, and 1,056,000 triangles against 955,000.
+Left from chapter one: the coat in the second house, the fishing rod on the mended roof, and the satchel view. Near the gate the picture needs more drawing than the limits allow: 235 calls against 200, and 1,067,000 triangles against 955,000.
 
 The repairs and the room inside, from 5.9, are still waiting for the owner's word too. The shared meal after a repair waits for cooking.
 
