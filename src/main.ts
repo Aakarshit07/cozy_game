@@ -493,13 +493,14 @@ function moveCamera(dt: number, time: number, snap = false) {
 }
 
 const LEVELS = [
-  { ratio: 1.75, lens: 12, smooth: 2, edges: true, shadow: 2048, grass: 1 },
-  { ratio: 1.25, lens: 8, smooth: 2, edges: true, shadow: 2048, grass: 0.85 },
-  { ratio: 1, lens: 0, smooth: 2, edges: false, shadow: 1024, grass: 0.5 },
-  { ratio: 0.8, lens: 0, smooth: 2, edges: false, shadow: 1024, grass: 0.4 },
-  { ratio: 0.62, lens: 0, smooth: 0, edges: false, shadow: 1024, grass: 0.3 },
+  { ratio: 1.75, ease: 1, lens: 12, smooth: 2, edges: true, shadow: 2048, grass: 1 },
+  { ratio: 1.25, ease: 0.8, lens: 8, smooth: 2, edges: true, shadow: 2048, grass: 0.85 },
+  { ratio: 1, ease: 1, lens: 0, smooth: 2, edges: false, shadow: 1024, grass: 0.5 },
+  { ratio: 0.8, ease: 1, lens: 0, smooth: 2, edges: false, shadow: 1024, grass: 0.4 },
+  { ratio: 0.62, ease: 1, lens: 0, smooth: 0, edges: false, shadow: 1024, grass: 0.3 },
 ] as const
-const LOW = 2
+const MIDDLE = 1, LOW = 2
+const sharpness = ({ ratio, ease }: { ratio: number; ease: number }) => Math.min(devicePixelRatio, ratio, ease < 1 ? Math.max(1, devicePixelRatio * ease) : ratio)
 const governor = createGovernor({ levels: LEVELS.length })
 const lookAt = makeLook(renderer, scene, camera), { focus } = lookAt
 let mirrored = -1
@@ -525,7 +526,7 @@ function setDetail() {
   resize()
 }
 $('detail').onclick = () => { if (speed.testing) return; governor.choose(governor.level >= LOW ? 0 : LOW); setDetail() }
-const speed = makeSpeed(renderer, $('speeds'), () => ({ name: governor.level >= LOW ? 'low' : 'high', step: governor.level + 1, steps: LEVELS.length }), draw, [
+const trials = [
   { name: 'Without the lake reflection', off: () => { without.mirror = true }, on: () => { without.mirror = false } },
   { name: 'Without moving shadows', off: () => { without.shadows = true }, on: () => { without.shadows = false } },
   { name: 'Without grass', off: () => { grass.group.visible = false }, on: () => { grass.group.visible = true } },
@@ -536,11 +537,12 @@ const speed = makeSpeed(renderer, $('speeds'), () => ({ name: governor.level >= 
   { name: 'Without smooth edges', off: () => lookAt.smooth(0, false), on: setDetail },
   { name: 'With extra smooth edges', off: () => lookAt.smooth(4, LEVELS[level()].edges), on: setDetail },
   { name: 'With a quarter of the pixels', off: () => resize(0.5), on: setDetail },
-])
+]
+const speed = makeSpeed(renderer, $('speeds'), () => ({ name: governor.level >= LOW ? 'low' : 'high', step: governor.level + 1, steps: LEVELS.length }), draw, trials)
 $('speeds').onclick = speed.toggle
 function resize(part = 1) {
   const w = innerWidth, h = innerHeight
-  renderer.setPixelRatio(Math.min(devicePixelRatio, LEVELS[level()].ratio) * part)
+  renderer.setPixelRatio(sharpness(LEVELS[level()]) * part)
   renderer.setSize(w, h, false)
   lookAt.fit()
   camera.aspect = w / h
@@ -801,7 +803,9 @@ if (touring) {
   let ridden = 0
   void makeRoute({
     renderer, pictures, draw,
-    details: [{ name: 'High detail', level: 0 }, { name: 'Low detail', level: LOW }],
+    details: [{ name: 'High detail', level: 0 }, { name: 'Middle detail', level: MIDDLE }, { name: 'Low detail', level: LOW }],
+    trials: [...trials.filter((t) => ['Without soft effects', 'Without grass', 'Without trees', 'Without moving shadows'].includes(t.name)),
+      { name: 'With lighter smooth edges', off: () => lookAt.smooth(0, true), on: setDetail }],
     pin: (to) => { pinned = to; setDetail() },
     start: () => {
       clock = ROUTE_HOUR
