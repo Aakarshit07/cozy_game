@@ -36,6 +36,7 @@ export const mist = {
   uMist: { value: new THREE.Color('#a9b4bc') },
   uAir: { value: new THREE.Color('#cfe3ea') },
   uTime: { value: 0 },
+  uPixel: { value: 0 },
   uDusk: { value: 0 },
   uSee: { value: 0 },
   uGone: { value: 0 },

@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { GLOW } from './buildings'
-import { lambert } from './mist'
+import { lambert, misty } from './mist'
+import { SLIM, SLIM_WIDE, round, solid, turned } from './slim'
 import { height, rng } from './terrain'
 
 export const THICKET = { x: -2.6, z: 20 }
@@ -19,9 +20,9 @@ function reeds() {
   const r = rng(71), all: THREE.BufferGeometry[] = []
   for (let i = 0; i < 16; i++) {
     const a = r() * 6.283, out = Math.sqrt(r()) * 0.2, tall = 0.95 + r() * 0.55, lean = 0.05 + out * 0.9, head = i % 3 === 0
-    const put = (g: THREE.BufferGeometry) => g.rotateX(lean).rotateY(a).translate(Math.sin(a) * out, 0, Math.cos(a) * out)
-    all.push(put(tint(new THREE.CylinderGeometry(0.004, 0.012, tall, 4).translate(0, tall / 2, 0), ['#9aa65f', '#b3ab6a', '#86985a'][i % 3])))
-    if (head) all.push(put(tint(new THREE.CapsuleGeometry(0.022, 0.13, 3, 7).translate(0, tall, 0), '#7a5138')))
+    const put = (g: THREE.BufferGeometry) => turned(g, lean, a).rotateX(lean).rotateY(a).translate(Math.sin(a) * out, 0, Math.cos(a) * out)
+    all.push(put(tint(round(new THREE.CylinderGeometry(0.004, 0.012, tall, 4), (y) => 0.008 - 0.008 * (y / tall)).translate(0, tall / 2, 0), ['#9aa65f', '#b3ab6a', '#86985a'][i % 3])))
+    if (head) all.push(put(tint(solid(new THREE.CapsuleGeometry(0.022, 0.13, 3, 7)).translate(0, tall, 0), '#7a5138')))
   }
   return mergeGeometries(all.map((g) => g.index ? g.toNonIndexed() : g))
 }
@@ -35,9 +36,9 @@ function pole() {
 }
 
 export function makeThicket() {
-  const group = new THREE.Group(), skin = lambert({ vertexColors: true }), dummy = new THREE.Object3D()
-  const spread = (geometry: THREE.BufferGeometry, places: number[][], seed: number) => {
-    const m = new THREE.InstancedMesh(geometry, skin, places.length), r = rng(seed)
+  const group = new THREE.Group(), skin = lambert({ vertexColors: true }), stems = misty(new THREE.MeshLambertMaterial({ vertexColors: true }), SLIM_WIDE, SLIM), dummy = new THREE.Object3D()
+  const spread = (geometry: THREE.BufferGeometry, places: number[][], seed: number, look: THREE.Material = skin) => {
+    const m = new THREE.InstancedMesh(geometry, look, places.length), r = rng(seed)
     const spots = places.map(([dx, dz]) => ({ x: THICKET.x + dx, z: THICKET.z + dz, turn: r() * 6.28, size: 0.9 + r() * 0.25, lean: (r() - 0.5) * 0.14 }))
     const show = (i: number, on: boolean) => {
       const s = spots[i]
@@ -54,7 +55,7 @@ export function makeThicket() {
     group.add(m)
     return { spots, show }
   }
-  const all = { reeds: spread(reeds(), REEDS, 73), poles: spread(pole(), POLES, 74) }
+  const all = { reeds: spread(reeds(), REEDS, 73, stems), poles: spread(pole(), POLES, 74) }
   const air = new THREE.BufferGeometry(), r = rng(75), flies = Array.from({ length: FLIES }, () => ({ a: r() * 6.28, d: Math.sqrt(r()) * 3.6, p: r() * 6.28, y: 0.4 + r() * 1.5 }))
   air.setAttribute('position', new THREE.BufferAttribute(new Float32Array(FLIES * 3), 3))
   const light = new THREE.PointsMaterial({ color: '#e9ff8a', map: GLOW, size: 0.34, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), swarm = new THREE.Points(air, light)

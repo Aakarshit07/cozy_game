@@ -3,6 +3,7 @@ import '@fontsource/alegreya/latin-500.css'
 import '@fontsource/alegreya/latin-700.css'
 import '@fontsource/alegreya/latin-500-italic.css'
 import './style.css'
+import { pixelAt } from './world/slim'
 import { mist, lambert } from './world/mist'
 import { COTTAGE, FAR_HEARTH, HEARTH, HEARTH_SOLIDS, PLAY, POND, WATER_Y, ground, height, wayPast, fromYard, makeTerrain, pathDistance } from './world/terrain'
 import { Sky } from './world/sky'
@@ -494,7 +495,7 @@ function moveCamera(dt: number, time: number, snap = false) {
 
 const LEVELS = [
   { ratio: 1.75, ease: 1, lens: 12, smooth: 2, edges: true, shadow: 2048, grass: 1 },
-  { ratio: 1.25, ease: 0.8, lens: 8, smooth: 2, edges: true, shadow: 2048, grass: 0.85 },
+  { ratio: 1.25, ease: 0.8, lens: 8, smooth: 0, edges: true, shadow: 2048, grass: 0.85 },
   { ratio: 1, ease: 1, lens: 0, smooth: 2, edges: false, shadow: 1024, grass: 0.5 },
   { ratio: 0.8, ease: 1, lens: 0, smooth: 2, edges: false, shadow: 1024, grass: 0.4 },
   { ratio: 0.62, ease: 1, lens: 0, smooth: 0, edges: false, shadow: 1024, grass: 0.3 },
@@ -513,10 +514,12 @@ const draw = () => {
 }
 let pinned: number | undefined
 const level = () => pinned ?? governor.level
+let slimmest = 0
 function setDetail() {
   const l = LEVELS[level()], low = level() >= LOW, shadow = sky.sun.shadow
   lookAt.lens(l.lens)
   lookAt.smooth(l.smooth, l.edges)
+  slimmest = l.smooth ? 0 : 1
   pond.water.setLow(low)
   grass.density(l.grass)
   shadow.mapSize.set(l.shadow, l.shadow)
@@ -548,6 +551,7 @@ function resize(part = 1) {
   camera.aspect = w / h
   camera.fov = w < h ? 50 : 36
   camera.updateProjectionMatrix()
+  mist.uPixel.value = slimmest * pixelAt(camera.fov, h * renderer.getPixelRatio())
   const px = (h * renderer.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360))
   sparks.resize(px)
   dust.resize(px)

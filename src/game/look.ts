@@ -221,7 +221,7 @@ export function makeLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, came
       world.samples = samples
     },
     lens(taps: number) {
-      soft.on.value = taps > 0
+      soft.on.value = world.resolveDepthBuffer = taps > 0
       blur.taps.value = taps
       if (!taps) soft.shade.value = soft.blur.value = soft.glow.value = null
     },

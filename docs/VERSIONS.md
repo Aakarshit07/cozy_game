@@ -30,5 +30,6 @@
 | v5.12 | Day one of the longer chapter one: the workbench, the first lamp, the thicket and the evening, on a branch and not released | `docs/screenshots/v5.12` |
 | v5.13 | A speed route: the same run from the gate to the Hearth, timed on high and low detail | Same look as v5.12 |
 | v5.14 | Automatic quality has a real middle step that keeps the soft effects, and the speed route shows what each part costs | Same look as v5.12 on high and low |
+| v5.15 | The middle step smooths edges more cheaply, and thin reeds stay whole | Same look as v5.12 on high and low |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).

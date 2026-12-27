@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FLOAT_GLSL, bakeLake } from '../../engine/water/index.ts'
 import { createWater, reflects } from '../../engine/water/water.three.ts'
 import { makeDucks } from './critters'
+import { SLIM, SLIM_WIDE, round, slim, solid } from './slim'
 import { AWAKE, lambert, mist, mistGLSL, misty, softLeaf } from './mist'
 import { rockGeometry, type Trees } from './plants'
 import type { Sky } from './sky'
@@ -26,13 +27,14 @@ const tinted = (g: THREE.BufferGeometry, color: (x: number, y: number, z: number
 }
 const blend = (a: string, b: string) => { const from = new THREE.Color(a), to = new THREE.Color(b), c = new THREE.Color(); return (t: number) => c.lerpColors(from, to, THREE.MathUtils.clamp(t, 0, 1)) }
 
-function ribbon(len: number, wide: number, lean0: number, lean: number, turn: number, low: string, tip: string, fat = 0.35) {
-  const steps = 4, pos: number[] = [], shade = blend(low, tip), idx: number[] = [], col: number[] = []
+function ribbon(len: number, wide: number, lean0: number, lean: number, turn: number, low: string, tip: string, fat = 0.35, thin = false) {
+  const steps = 4, half: number[] = [], pos: number[] = [], shade = blend(low, tip), idx: number[] = [], col: number[] = []
   let y = 0, z = 0
   for (let i = 0; i <= steps; i++) {
     const t = i / steps, a = lean0 + lean * t * t, w = wide * Math.pow(Math.sin(Math.PI * Math.min(1, fat + t * (1 - fat))), 0.8)
     if (i) { y += (Math.cos(a) * len) / steps; z += (Math.sin(a) * len) / steps }
     pos.push(-w, y, z, w, y, z)
+    half.push(w, w)
     for (let k = 0; k < 2; k++) shade(t).toArray(col, col.length)
     if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k) }
   }
@@ -41,6 +43,7 @@ function ribbon(len: number, wide: number, lean0: number, lean: number, turn: nu
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
   g.setIndex(idx)
   g.rotateY(turn).computeVertexNormals()
+  if (thin) slim(g, (i, out) => { const s = i % 2 ? 1 : -1; out.set(s * Math.cos(turn), 0, -s * Math.sin(turn)); return half[i] })
   return g.toNonIndexed()
 }
 
@@ -67,20 +70,20 @@ function makeReeds(r: () => number) {
   const parts: THREE.BufferGeometry[] = []
   for (let i = 0; i < 12; i++) {
     const a = r() * 6.283, d = r() * 0.17
-    parts.push(ribbon(0.8 + r() * 0.75, 0.017 + r() * 0.01, 0.04 + r() * 0.12, 0.25 + r() * 0.95, a, '#4d6b35', i % 4 ? '#93aa55' : '#b9b266', 0.42).translate(Math.sin(a) * d, 0, Math.cos(a) * d))
+    parts.push(ribbon(0.8 + r() * 0.75, 0.017 + r() * 0.01, 0.04 + r() * 0.12, 0.25 + r() * 0.95, a, '#4d6b35', i % 4 ? '#93aa55' : '#b9b266', 0.42, true).translate(Math.sin(a) * d, 0, Math.cos(a) * d))
   }
   const stem = blend('#5d7a3c', '#a3a55c'), head = blend('#6b4430', '#8f6041')
   for (let i = 0; i < 3; i++) {
     const h = 1.15 + r() * 0.5, x = (r() - 0.5) * 0.26, z = (r() - 0.5) * 0.26
-    parts.push(tinted(new THREE.CylinderGeometry(0.006, 0.011, h, 4, 1, true).translate(x, h / 2, z), (_, y) => stem(y / h)))
-    if (i < 2) parts.push(tinted(new THREE.CapsuleGeometry(0.027, 0.15, 1, 5).translate(x, h - 0.1, z), (_, y) => head((y - h + 0.2) * 4)))
+    parts.push(tinted(round(new THREE.CylinderGeometry(0.006, 0.011, h, 4, 1, true), (y) => 0.0085 - 0.005 * (y / h)).translate(x, h / 2, z), (_, y) => stem(y / h)))
+    if (i < 2) parts.push(tinted(solid(new THREE.CapsuleGeometry(0.027, 0.15, 1, 5)).translate(x, h - 0.1, z), (_, y) => head((y - h + 0.2) * 4)))
   }
   const stands: [number, number, number][] = [[1.62, 0.26, 24], [2.5, 0.2, 17], [3.25, 0.3, 26], [4.2, 0.2, 18], [4.78, 0.16, 12], [5.65, 0.24, 24], [6.2, 0.06, 5], [0.98, 0.05, 4]]
   const at = stands.flatMap(([a, wide, n]) => Array.from({ length: n }, () => {
     const off = (r() + r() + r()) / 1.5 - 1, e = pondEdge(a + off * wide, -0.75 + r() * 1.05 + Math.abs(off) * 0.3)
     return { x: e.x, y: height(e.x, e.z) - 0.03, z: e.z, s: (0.82 + r() * 0.42) * (1 - Math.abs(off) * 0.3), tilt: 0.16 }
   }))
-  return instanced(mergeGeometries(parts), leafy('transformed.x += (sin(uTime*1.1+instanceMatrix[3].x*.8)*.05+sin(uTime*2.3+instanceMatrix[3].z*3.)*.014)*position.y*position.y;', 'reed'), at, r)
+  return instanced(mergeGeometries(parts), leafy('transformed.x += (sin(uTime*1.1+instanceMatrix[3].x*.8)*.05+sin(uTime*2.3+instanceMatrix[3].z*3.)*.014)*position.y*position.y;' + SLIM_WIDE, 'reed', SLIM), at, r)
 }
 
 function makeLilies(r: () => number) {
