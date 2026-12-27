@@ -8,7 +8,7 @@ One thing now, two things next, everything else waits. Finished work moves to [L
 - Play the prologue and chapter one, and agree to the parts marked **changes** in [NARRATIVE.md](NARRATIVE.md): the story in the game now differs from [STORY.md](STORY.md)
 - Decide on the torch, which burns sticks, while the rules exclude fuel
 - Confirm or change the suggested order for a bigger world: repair scenes, separate room and outside, field tiles and a bigger farm, a builder
-- Run the speed route of version 5.15 on the Windows laptop and copy the results. Version 5.14 took 25.0 ms a picture on high, 19.0 on middle and 16.3 on low, and middle should now be under 17
+- Say whether version 5.15 feels smooth when played on the Windows laptop, and whether the grass sparkle on the middle step is a bother. The speed route gives 25.0 ms a picture on high, 17.1 on middle and 15.5 on low. If it does not feel smooth, soft effects and grass on the middle step are the next to trim
 - Check the drafts of [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) and [CLAUDE.md](../CLAUDE.md)
 - Check the new faces and hair, and decide whether her clothes, hair clip and boots should follow Fern's character sheet
 - Decide when her expression changes. The cross face is built, but nothing shows it yet
