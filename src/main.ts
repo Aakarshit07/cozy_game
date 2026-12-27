@@ -34,6 +34,8 @@ import { makeFinds } from './game/finds'
 import { makeTorch } from './game/torch'
 import { save } from './game/save'
 import { makeSpeed } from './game/speed'
+import { AIM, makeRoute, trackAt } from './game/route'
+import { pictures, touring } from './game/touring'
 import { makeIndoors } from './game/indoors'
 import { makeRepairs } from './game/repairs'
 import { CLEARING, DARK_HOUR, LATEST, MORNING, LEASH, makeOpening } from './game/opening'
@@ -48,11 +50,12 @@ const SUNRISE = 0.31
 const COZY_HOUR = 0.93
 const LIGHT = { afternoon: 0.7, night: 0.87, falling: 0.006, waiting: 0.022 }
 const OUTSIDE = { x: 1.5, z: 12, yaw: 2.6 }
+const ROUTE_HOUR = 0.42
 const VIEW_HOME = { x: 13.4, z: -23 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = $<HTMLCanvasElement>('view')
-const debug = new URLSearchParams(import.meta.env.DEV ? location.search : '')
+const debug = new URLSearchParams(touring ? `lit&time=${ROUTE_HOUR}` : import.meta.env.DEV ? location.search : '')
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
 renderer.shadowMap.enabled = true
@@ -507,8 +510,10 @@ const draw = () => {
   if (!without.shadows) scenery.shadows.frame()
   indoors.draw(camera.position, lookAt.draw)
 }
+let pinned: number | undefined
+const level = () => pinned ?? governor.level
 function setDetail() {
-  const l = LEVELS[governor.level], low = governor.level >= LOW, shadow = sky.sun.shadow
+  const l = LEVELS[level()], low = level() >= LOW, shadow = sky.sun.shadow
   lookAt.lens(l.lens)
   lookAt.smooth(l.smooth, l.edges)
   pond.water.setLow(low)
@@ -529,13 +534,13 @@ const speed = makeSpeed(renderer, $('speeds'), () => ({ name: governor.level >= 
   { name: 'Without the lake', off: () => { pond.group.visible = false }, on: () => { pond.group.visible = true } },
   { name: 'Without soft effects', off: () => lookAt.lens(0), on: setDetail },
   { name: 'Without smooth edges', off: () => lookAt.smooth(0, false), on: setDetail },
-  { name: 'With extra smooth edges', off: () => lookAt.smooth(4, LEVELS[governor.level].edges), on: setDetail },
+  { name: 'With extra smooth edges', off: () => lookAt.smooth(4, LEVELS[level()].edges), on: setDetail },
   { name: 'With a quarter of the pixels', off: () => resize(0.5), on: setDetail },
 ])
 $('speeds').onclick = speed.toggle
 function resize(part = 1) {
   const w = innerWidth, h = innerHeight
-  renderer.setPixelRatio(Math.min(devicePixelRatio, LEVELS[governor.level].ratio) * part)
+  renderer.setPixelRatio(Math.min(devicePixelRatio, LEVELS[level()].ratio) * part)
   renderer.setSize(w, h, false)
   lookAt.fit()
   camera.aspect = w / h
@@ -545,10 +550,11 @@ function resize(part = 1) {
   sparks.resize(px)
   dust.resize(px)
 }
-addEventListener('resize', () => { if (!speed.testing) resize() })
+addEventListener('resize', () => { if (!speed.testing && !touring) resize() })
 
 const dir = new THREE.Vector3()
 let edgeTold = 0
+let onRoute: number | null = null
 function step(dt: number, time: number) {
   mist.uTime.value = time
   const dayPart = clock > 0.23 && clock < 0.77
@@ -610,12 +616,20 @@ function step(dt: number, time: number) {
     going = left > 0.6 ? Math.min(1, left) : 0
   }
   going = indoors.lead(dt, dir) ?? going
+  if (onRoute !== null) {
+    trackAt(onRoute, camera.position, aim)
+    dir.set(aim.x - player.pos.x, 0, aim.z - player.pos.z)
+    const behind = dir.length()
+    if (behind > 1) player.pos.addScaledVector(dir, 1 - 1 / behind)
+    going = Math.min(1, behind)
+    dir.normalize()
+  }
   const posed = stage === 'play' && opening.pose(dt), strides = posed ? 0 : Math.max(1, Math.ceil(dt / 0.02 - 0.01))
   if (!posed && stage === 'play') opening.awake()
   let footfall = false
   for (let i = 0; i < strides; i++) {
     slideRails()
-    footfall = player.update(dt / strides, time, dir, going, input.run && stage === 'play' && !indoors.passing, indoors.inside || indoors.passing ? [] : obstacles) || footfall
+    footfall = player.update(dt / strides, time, dir, going, onRoute !== null || input.run && stage === 'play' && !indoors.passing, onRoute !== null || indoors.inside || indoors.passing ? [] : obstacles) || footfall
   }
   if (stage === 'play') {
     indoors.walked()
@@ -697,7 +711,12 @@ function step(dt: number, time: number) {
   ambient(time)
   sparks.update(dt)
   dust.update(dt)
-  moveCamera(dt, time)
+  if (onRoute === null) moveCamera(dt, time)
+  else {
+    trackAt(onRoute, camera.position, aim)
+    camera.lookAt(aim.x, aim.y + AIM, aim.z)
+    camera.updateMatrixWorld()
+  }
   mist.uSee.value = stage === 'play' && !opening.playing && !indoors.inside ? camera.position.distanceTo(player.pos) : 0
   grass.update(camera, player.pos)
   focus.value = camera.position.distanceTo(stage === 'waking' ? hearth.group.position : athome() ? tmp.set(BY_FIRE.x, 1, BY_FIRE.z) : opening.outside ? tmp.set(COTTAGE.x, 1, COTTAGE.z) : player.pos)
@@ -777,7 +796,23 @@ await scenery.prepare(camera, lookAt.target)
 let last = performance.now(), time = 0
 const pacer = createPacer(60)
 if (import.meta.env.DEV) Object.assign(window, { game: { errands, torch, comic, finds, chart, neighbours, opening, cottage, repairs, indoors, dressing, farm, pond, governor, setDetail, scenery, view: (e: number[], l: number[]) => { camera.position.set(e[0], e[1], e[2]); camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(); mist.uSee.value = 0; grass.update(camera, player.pos); sky.update(clock, wake, tmp.set(l[0], 0, l[2]), camera.position); focus.value = camera.position.distanceTo(tmp.set(l[0], l[1], l[2])) }, draw, lookAt, sky, scene, player, camera, renderer, hearth, chops, step, cam: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = zoomTo = d }, state: () => ({ stage, lit, wood, laid, clock, wake, action: action?.label }), POND } })
-renderer.setAnimationLoop((now) => {
+if (touring) {
+  $('title').classList.add('gone')
+  let ridden = 0
+  void makeRoute({
+    renderer, pictures, draw,
+    details: [{ name: 'High detail', level: 0 }, { name: 'Low detail', level: LOW }],
+    pin: (to) => { pinned = to; setDetail() },
+    start: () => {
+      clock = ROUTE_HOUR
+      ridden = 0
+      trackAt(0, camera.position, aim)
+      player.place(aim.x, aim.z, Math.PI)
+    },
+    move: (k, dt) => { onRoute = k; step(dt, ridden += dt) },
+  }).run()
+}
+else renderer.setAnimationLoop((now) => {
   if (speed.testing) { last = now; return }
   if (!pacer.due(now / 1000)) return
   const seconds = (now - last) / 1000, dt = Math.min(0.05, seconds)

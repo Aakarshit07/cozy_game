@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createGovernor, createMeter, createPacer } from './index.ts'
+import { createGovernor, createMeter, createPacer, spread } from './index.ts'
 
 const noise = (seed: number) => () => {
   seed = (seed * 1664525 + 1013904223) >>> 0
@@ -138,4 +138,11 @@ test('the meter stays within its memory however fast frames come', () => {
   for (let i = 0; i < 1000; i++) meter.add(0.001, { calls: i, triangles: 0 })
   assert.ok(Math.abs(meter.read()!.rate - 1000) < 1e-6)
   assert.equal(meter.read()!.calls, 983.5)
+})
+test('a spread gives the middle, the slow twentieth and the worst, whatever the order', () => {
+  const times = Array.from({ length: 100 }, (_, i) => ((i * 37) % 100) + 1), kept = [...times]
+  assert.deepEqual(spread(times), { typical: 50, slow: 95, worst: 100 })
+  assert.deepEqual(times, kept)
+  assert.deepEqual(spread([7]), { typical: 7, slow: 7, worst: 7 })
+  assert.deepEqual(spread([]), { typical: 0, slow: 0, worst: 0 })
 })

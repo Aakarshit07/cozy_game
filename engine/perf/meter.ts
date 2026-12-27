@@ -1,5 +1,12 @@
 export type Reading = { rate: number; slowest: number; calls: number; triangles: number }
 
+export type Spread = { typical: number; slow: number; worst: number }
+
+export function spread(times: readonly number[]): Spread {
+  const sorted = [...times].sort((a, b) => a - b), at = (part: number) => sorted[Math.max(0, Math.ceil(sorted.length * part) - 1)] ?? 0
+  return { typical: at(0.5), slow: at(0.95), worst: at(1) }
+}
+
 export function createMeter(span = 4, most = 512) {
   const gaps = new Float64Array(most), calls = new Float64Array(most), triangles = new Float64Array(most)
   let first = 0, count = 0, time = 0, fresh = true

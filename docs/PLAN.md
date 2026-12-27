@@ -2,13 +2,13 @@
 
 One thing now, two things next, everything else waits. Finished work moves to [LOG.md](LOG.md).
 
-**Status:** version 5.10 is released. Versions 5.11 and 5.12, the prologue, chapter one and its longer first day from [NARRATIVE.md](NARRATIVE.md), are on the branch `claude/sweet-fermi-uzgvin` and not released.
+**Status:** version 5.10 is released. Versions 5.11 to 5.13, the prologue, chapter one, its longer first day from [NARRATIVE.md](NARRATIVE.md) and the speed route, are on the branch `claude/sweet-fermi-uzgvin` and not released.
 
 **Waiting for the owner**
 - Play the prologue and chapter one, and agree to the parts marked **changes** in [NARRATIVE.md](NARRATIVE.md): the story in the game now differs from [STORY.md](STORY.md)
 - Decide on the torch, which burns sticks, while the rules exclude fuel
 - Confirm or change the suggested order for a bigger world: repair scenes, separate room and outside, field tiles and a bigger farm, a builder
-- Test high detail on the Windows laptop. Version 5.5 gave 33 to 42 frames a second there, and 26 to 34 ms a picture
+- Run the speed route on the Windows laptop, three times, and copy the results. The biggest cost it shows is fixed first. Version 5.5 gave 33 to 42 frames a second there, and 26 to 34 ms a picture
 - Check the drafts of [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) and [CLAUDE.md](../CLAUDE.md)
 - Check the new faces and hair, and decide whether her clothes, hair clip and boots should follow Fern's character sheet
 - Decide when her expression changes. The cross face is built, but nothing shows it yet

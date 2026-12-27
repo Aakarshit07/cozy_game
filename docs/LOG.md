@@ -2,6 +2,10 @@
 
 What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pictures of each version are listed in [VERSIONS.md](VERSIONS.md).
 
+## 2026-12-27
+
+- **Version 5.13: the speed route.** "Run the speed route" in the Speed panel opens a fresh copy of the valley, with the Hearth lit at a fixed hour, and the hero runs the same track past the gate, path, meadow, lake and Hearth. It draws the same 420 pictures on high detail, on low, and on high again, with automatic quality held still, and shows the typical, slow and worst time and the most drawn. It never saves, so the player's progress is safe. The idea of a fixed route comes from [threejs-game-rendering](https://github.com/marginsystems/threejs-game-rendering), read and not installed. Not yet run on a real computer, and the reviewer has not seen it. In development, `?route=20` runs a short one.
+
 ## 2026-12-26
 
 - **Version 5.12: day one of the longer chapter one.** Behind the house a tree has fallen on a small roof; cutting it away and raising the roof uncovers a workbench. The second house now also holds a sheet of tin. The day moves slowly to dusk, the torch lights the lamp by the gate, and the mist opens on a thicket with reeds, poles and fireflies. The finds stand on a new shelf over the fire, and resting there starts day two. Side stories begun: a tomato seed in a chipped cup, and a third set of small fox prints. Places to linger, added by the lead as suggestions: the coat pegs, height marks at the first house, a wooden duck at the second, and watching the fireflies. The bench makes nothing until day two, and the older, faster chapter follows day one. Older saves keep their place or return to the lean-to. The reviewer found three must-fix and five small problems, all fixed except one: the thicket can still be seen by day, so the line about it was changed instead. The reviewer has not seen the fixes. It judged the first build at 6 to 9 minutes for a new player, against an aim of 14. The day is longer now, but nobody has timed it. Near the gate it is still over the drawing limits. Sound and real phones are not checked.

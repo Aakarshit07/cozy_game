@@ -28,5 +28,6 @@
 | v5.10 | The opening: dark room, clothes, first fire, picture, Hearth at sunrise | `docs/screenshots/v5.10` |
 | v5.11 | The start screens, comic, prologue and chapter one, on a branch and not released | `docs/screenshots/v5.11` |
 | v5.12 | Day one of the longer chapter one: the workbench, the first lamp, the thicket and the evening, on a branch and not released | `docs/screenshots/v5.12` |
+| v5.13 | A speed route: the same run from the gate to the Hearth, timed on high and low detail | Same look as v5.12 |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).

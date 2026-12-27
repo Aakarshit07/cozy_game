@@ -1,7 +1,9 @@
 import type * as THREE from 'three'
 import { createMeter } from '../../engine/perf/index.ts'
+import { askRoute } from './touring'
 
 declare const __VERSION__: string
+export const version = __VERSION__
 
 const REFRESH = 0.5
 const NAMES = ['Frames a second', 'Slowest frame', 'Drawing calls', 'Triangles', 'Picture scale', 'Detail'] as const
@@ -9,12 +11,12 @@ type Detail = { name: string; step: number; steps: number }
 
 const whole = (n: number) => Math.round(n).toLocaleString('en-GB')
 
-function cardName(renderer: THREE.WebGLRenderer) {
+export function cardName(renderer: THREE.WebGLRenderer) {
   const gl = renderer.getContext(), more = gl.getExtension('WEBGL_debug_renderer_info')
   return String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || 'not given by this browser')
 }
 
-async function toClipboard(text: string) {
+export async function toClipboard(text: string) {
   try {
     await navigator.clipboard.writeText(text)
     return true
@@ -109,6 +111,8 @@ export function makeSpeed(renderer: THREE.WebGLRenderer, button: HTMLElement, de
         meter.clear()
       }
     }
+    const route = Object.assign(document.createElement('button'), { textContent: 'Run the speed route' })
+    route.onclick = () => { if (!testing && !askRoute()) route.textContent = 'This browser does not allow it' }
     byHand = Object.assign(document.createElement('textarea'), { readOnly: true, hidden: true, rows: 4 })
     byHand.setAttribute('aria-label', 'Speed, to copy by hand')
     byHand.addEventListener('keydown', (e) => { if (e.code !== 'Escape') e.stopPropagation() })
@@ -123,7 +127,7 @@ export function makeSpeed(renderer: THREE.WebGLRenderer, button: HTMLElement, de
     const made = document.createElement('section')
     made.id = 'speed'
     made.setAttribute('aria-label', 'Speed')
-    made.append(list, find, copy, byHand)
+    made.append(list, route, find, copy, byHand)
     document.body.append(made)
     return made
   }
