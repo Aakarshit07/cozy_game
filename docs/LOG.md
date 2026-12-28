@@ -2,6 +2,10 @@
 
 What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pictures of each version are listed in [VERSIONS.md](VERSIONS.md).
 
+## 2026-12-28
+
+- **Version 5.15 measured on the Mac (Apple M1, 1440 x 733, 2 dots per pixel), one run.** High detail: typical 27.0 ms, middle 16.1, low 14.5. On high detail, one change at a time saves: grass 6.5 ms, soft effects 5, lighter edge smoothing 3.6, moving shadows 1.7, trees 1.6. High paints about 3.2 million dots here and middle 1.6 million, against 1.6 and 1.0 million on the Windows laptop. On both computers low is only about 1.6 ms faster than middle, so about 14 to 15 ms remain that the detail steps do not touch. What that remainder is made of has not been measured.
+
 ## 2026-12-27
 
 - **Version 5.15 measured on the Windows laptop, one run.** High detail: typical 25.0 ms, middle 17.1, low 15.5. Middle was 19.0 in 5.14, so the lighter smoothing saved about 2 ms there, less than the 3 to 4 expected, and it sits just on the edge of smooth. On high detail, one change at a time saves: lighter edge smoothing 5 ms, soft effects and grass about 4 each, trees 2.5, moving shadows 1.6. Single runs differ by up to 2 ms, so the order of the middle ones is not certain.
