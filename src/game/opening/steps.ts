@@ -43,6 +43,7 @@ const isStep = (id: unknown): id is Step => STEPS.some((s) => s.id === id)
 export const DAYLIGHT: Partial<Record<Step, number>> = { clear: 0.45, posts: 0.48, boards: 0.52, second: 0.63, lamp: 0.79, reeds: 0.79, evening: 0.79 }
 const ORDER = 3
 const MOVED: Record<string, Partial<Record<string, Step>>> = { old: { photo: 'shutter', second: 'pot' }, 2: { photo: 'clear', second: 'pot' } }
+export const savedAt = (step: Step) => ({ step, order: ORDER })
 export function createSteps(saved: unknown, newcomer: boolean) {
   const old = (saved ?? {}) as { step?: unknown; order?: unknown }, moved = old.order === ORDER ? undefined : MOVED[old.order === 2 ? 2 : 'old'][String(old.step)], raw = moved ? { step: moved } : old
   let at = STEPS.findIndex((s) => s.id === (isStep(raw.step) ? raw.step : newcomer ? 'asleep' : 'done')), got = 0

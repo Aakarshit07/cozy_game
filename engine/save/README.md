@@ -10,4 +10,6 @@ save.flush()                                          // false if the browser re
 
 `save.startOver(['settings'])` forgets everything but the sections named; reload afterwards.
 
+`save.moveOn({ story: later })` saves everything with the named sections replaced; reload afterwards.
+
 Raise `version` and pass `migrate` when a section changes shape. Where storage is blocked, it keeps working in memory for that visit.

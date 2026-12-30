@@ -206,6 +206,7 @@ The code has no comments. What they explained is kept here, by file. The name in
 - `found`: Whether anything was saved before.
 - `locked`: True when an unreadable save, usually from a newer version, is being protected. Only `startOver` replaces it.
 - `startOver`: Forgets everything except the named sections, and saves nothing more. Reload the game afterwards.
+- `moveOn`: Saves everything with the given sections replaced, and saves nothing more. Reload the game afterwards.
 
 ## `engine/wardrobe/index.ts`
 

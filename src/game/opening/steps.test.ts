@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LEFTOVER, STEPS, TWIGS, createSteps } from './steps.ts'
+import { LEFTOVER, STEPS, TWIGS, createSteps, savedAt } from './steps.ts'
 
 test('a newcomer goes through every step in order', () => {
   const s = createSteps(undefined, true), seen = [s.step]
@@ -84,4 +84,8 @@ test('pieces already found are kept after a reload, and the count can still be f
     const odd = createSteps({ step: 'first', got }, false)
     assert.ok(odd.got >= 0 && odd.got < 3)
   }
+})
+test('a story moved on to a later step opens there', () => {
+  const steps = createSteps(savedAt('page'), false)
+  assert.deepEqual([steps.step, steps.got, steps.past('hearth')], ['page', 0, true])
 })

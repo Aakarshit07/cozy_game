@@ -47,3 +47,13 @@ test('a save this version cannot read is never overwritten', () => {
   assert.equal(a.startOver(), true)
   assert.equal(createSave({ key: 'g', version: 1, store }).locked, false)
 })
+test('moving on keeps the rest, replaces what is given, and later flushes cannot undo it', () => {
+  const store = memoryStore(), a = createSave({ key: 'g', version: 1, store })
+  a.section('farm', () => 1); a.section('story', () => 'early')
+  assert.equal(a.moveOn({ story: 'late' }), true)
+  a.flush()
+  const b = createSave({ key: 'g', version: 1, store })
+  assert.deepEqual([b.section('farm', () => 0), b.section('story', () => 0)], [1, 'late'])
+  store.setItem('g', JSON.stringify({ version: 2, sections: {} }))
+  assert.equal(createSave({ key: 'g', version: 1, store }).moveOn({ story: 'late' }), false)
+})

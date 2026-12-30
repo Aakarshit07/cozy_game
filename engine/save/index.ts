@@ -38,6 +38,16 @@ export function createSave({ key, version, migrate, store = browserStore() }: Sa
       sections = next
       return true
     },
+    moveOn(changes: Record<string, unknown>): boolean {
+      if (over || locked) return false
+      const next = { ...sections }
+      for (const [name, write] of writers) next[name] = write()
+      Object.assign(next, changes)
+      try { store.setItem(key, JSON.stringify({ version, sections: next })) } catch { return false }
+      sections = next
+      over = true
+      return true
+    },
     get found() { return Object.keys(sections).length > 0 },
     get locked() { return locked },
     startOver(keep: string[] = []): boolean {

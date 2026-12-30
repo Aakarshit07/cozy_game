@@ -2,7 +2,7 @@
 
 One thing now, two things next, everything else waits. Finished work moves to [LOG.md](LOG.md).
 
-**Status:** version 5.10 is released. Versions 5.11 to 5.18, the prologue, chapter one, its longer first day from [NARRATIVE.md](NARRATIVE.md) and the speed route, are on the branch `claude/sweet-fermi-uzgvin` and not released.
+**Status:** version 5.10 is released. Versions 5.11 to 5.19, the prologue, chapter one, its longer first day from [NARRATIVE.md](NARRATIVE.md) and the speed route, are on the branch `claude/sweet-fermi-uzgvin` and not released.
 
 **Waiting for the owner**
 - Play the prologue and chapter one, and agree to the parts marked **changes** in [NARRATIVE.md](NARRATIVE.md): the story in the game now differs from [STORY.md](STORY.md)

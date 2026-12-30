@@ -29,7 +29,7 @@ import { makeFarm } from './game/farm'
 import { BY_FIRE, chosen, makeChoosing } from './game/choosing'
 import { makeComic } from './game/comic'
 import { makeChart } from './game/chart'
-import { DAYLIGHT } from './game/opening/steps'
+import { DAYLIGHT, savedAt } from './game/opening/steps'
 import { makeErrands } from './game/errands'
 import { makeFinds } from './game/finds'
 import { makeTorch } from './game/torch'
@@ -40,6 +40,7 @@ import { pictures, touring } from './game/touring'
 import { makeIndoors } from './game/indoors'
 import { makeRepairs } from './game/repairs'
 import { CLEARING, DARK_HOUR, LATEST, MORNING, LEASH, makeOpening } from './game/opening'
+import { wearLook } from './game/people'
 
 const DAY_SECONDS = 20 * 60
 const WOOD_NEEDED = 4
@@ -113,7 +114,7 @@ const logMat = lambert({ color: '#c9b48f' })
 
 const input = new Input(canvas)
 let opening: ReturnType<typeof makeOpening>
-const FRESH = 'hearthwood fresh'
+const FRESH = 'hearthwood fresh', AHEAD = 'hearthwood ahead', AFTER_HEARTH = 0.42
 let stage: 'title' | 'choose' | 'comic' | 'play' | 'waking' = 'title'
 const athome = () => !debug.has('lit') && (stage === 'title' || stage === 'choose' || stage === 'comic')
 let lit = false, wood = 0, laid = 0
@@ -274,7 +275,7 @@ function embers(time: number) {
   hearth.halo.scale.setScalar(EMBERS.size)
   m.opacity = THREE.MathUtils.lerp(EMBERS.day, EMBERS.night, sky.night) * (0.8 + Math.sin(time * 1.1) * 0.2)
 }
-let choosing: ReturnType<typeof makeChoosing> | null = null, comicSeen = false
+let choosing: ReturnType<typeof makeChoosing> | null = null, comicSeen = false, skipping = false
 comicSeen = save.section('comic', () => comicSeen) === true
 const startGame = () => {
   $('title').classList.add('gone')
@@ -284,8 +285,27 @@ const startGame = () => {
   choosing.open()
 }
 $('play').onclick = startGame
+function goAhead() {
+  if (!opening.steps.past('cold')) wearLook(chosen()?.person ?? 'sister')
+  if (!opening.steps.past('second') && !farm.bag.count('tomato-seeds')) farm.bag.add('tomato-seeds', 3)
+  repairs.mending.mend('shutter')
+  if (!save.moveOn({ comic: true, opening: savedAt('page'), story: { lit: true, clock: AFTER_HEARTH } })) return false
+  try { sessionStorage.setItem(AHEAD, '1') } catch { }
+  location.reload()
+  return true
+}
+function arrive() {
+  begin()
+  player.place(VIEW_HOME.x, VIEW_HOME.z, Math.atan2(COTTAGE.x - VIEW_HOME.x, COTTAGE.z - VIEW_HOME.z))
+  faceTowards(COTTAGE)
+  pitch = 0.3
+  moveCamera(0, 0, true)
+  opening.speak('scraps')
+  for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => sound.start(), { once: true })
+}
 function chose() {
   choosing = null
+  if (skipping && goAhead()) return
   if (!debug.has('time')) clock = DARK_HOUR
   sound.start()
   tell()
@@ -781,6 +801,17 @@ if (!newcomer && !debug.has('lit')) {
   }
   again.onblur = () => { sure = false; again.textContent = 'Start a new game' }
 }
+if (!lit) {
+  const ahead = $<HTMLButtonElement>('ahead'), label = ahead.textContent
+  let sure = newcomer
+  ahead.hidden = false
+  ahead.onclick = () => {
+    if (newcomer) { skipping = true; startGame() }
+    else if (!sure) { sure = true; ahead.textContent = 'Skip the story in between?' }
+    else if (!goAhead()) ahead.textContent = 'This browser would not save the skip'
+  }
+  ahead.onblur = () => { sure = newcomer; ahead.textContent = label }
+}
 if (newcomer) choosing = makeChoosing(scene, player, $<HTMLFormElement>('choose'), calm, chose)
 opening = makeOpening({
   player, indoors, dressing, sound, sparks, calm, newcomer, from: debug.get('step') ?? undefined,
@@ -798,6 +829,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save.
 
 moveCamera(0, 0, true)
 try { if (sessionStorage.getItem(FRESH)) { sessionStorage.removeItem(FRESH); if (newcomer) startGame() } } catch { }
+try { if (sessionStorage.getItem(AHEAD)) { sessionStorage.removeItem(AHEAD); if (opening.steps.step === 'page') arrive() } } catch { }
 await scenery.prepare(camera, lookAt.target)
 let last = performance.now(), time = 0
 const pacer = createPacer(60)
