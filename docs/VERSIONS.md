@@ -33,5 +33,6 @@
 | v5.15 | The middle step smooths edges more cheaply, and thin reeds stay whole | Same look as v5.12 on high and low |
 | v5.16 | The gate lamp beside the gate, light beams in the morning and evening, and warmer lamplight against a bluer night | `docs/screenshots/v5.16` |
 | v5.17 | No separate lamp post: the hero lights the lantern on the gate | `docs/screenshots/v5.17` |
+| v5.18 | No light beams | Same look as v5.17, without the beams |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).

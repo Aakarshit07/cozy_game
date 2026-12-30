@@ -28,7 +28,7 @@ export class Sky {
   night = 0
   private top = new THREE.Color()
   private low = new THREE.Color()
-  dir = new THREE.Vector3()
+  private dir = new THREE.Vector3()
   private lit = new THREE.Vector3(0, 1, 0)
   private u = {
     uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uGrey: { value: new THREE.Color() },

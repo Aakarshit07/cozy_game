@@ -57,7 +57,7 @@ function paintNoise() {
   return t
 }
 
-export const CLEARED = `
+const CLEARED = `
 uniform vec2 uC; uniform float uR; uniform vec3 uHome, uLamp;
 float beyond(vec2 p){ return min(distance(p,uC)-uR, min(distance(p,uHome.xy)-uHome.z, distance(p,uLamp.xy)-uLamp.z)*2.2); }`
 

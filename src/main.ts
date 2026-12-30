@@ -17,7 +17,6 @@ import { GLOW, makeHearth } from './world/buildings'
 import { makeCottage } from './world/cottage'
 import { COTTAGE_RECIPE } from './world/house/recipe'
 import { HOUSES, makeNeighbours } from './world/neighbours'
-import { makeShafts } from './world/shafts'
 import { GATE, makeYard } from './world/yard'
 import { makeBirds, makeCat } from './world/critters'
 import { makePond } from './world/pond'
@@ -154,9 +153,6 @@ indoors.hide(finds.group)
 indoors.hide(finds.still)
 indoors.hide(neighbours.group)
 obstacles.push(...finds.solids)
-const shafts = makeShafts()
-scene.add(shafts.group)
-indoors.hide(shafts.group)
 const errands = makeErrands({ player, sound, dust, sparks, scenery, torch, opening: () => opening, night: () => torch.rules.dark(sky.night), found: finds.has, outside: () => !indoors.inside })
 scene.add(errands.group)
 scenery.still(errands.still)
@@ -509,7 +505,7 @@ const sharpness = ({ ratio, ease }: { ratio: number; ease: number }) => Math.min
 const governor = createGovernor({ levels: LEVELS.length })
 const lookAt = makeLook(renderer, scene, camera), { focus } = lookAt
 let mirrored = -1
-const without = { mirror: false, shadows: false, beams: false }
+const without = { mirror: false, shadows: false }
 const draw = () => {
   neighbours.view(camera.position)
   if (!without.mirror && (!indoors.inside || opening?.outside || Math.abs(clock - mirrored) > 0.02) && pond.reflect(renderer, scene, camera)) mirrored = clock
@@ -536,7 +532,6 @@ $('detail').onclick = () => { if (speed.testing) return; governor.choose(governo
 const trials = [
   { name: 'Without the lake reflection', off: () => { without.mirror = true }, on: () => { without.mirror = false } },
   { name: 'Without moving shadows', off: () => { without.shadows = true }, on: () => { without.shadows = false } },
-  { name: 'Without light beams', off: () => { without.beams = true }, on: () => { without.beams = false } },
   { name: 'Without grass', off: () => { grass.group.visible = false }, on: () => { grass.group.visible = true } },
   { name: 'Without trees', off: () => { trees.group.visible = false }, on: () => { trees.group.visible = true } },
   { name: 'Without the cottage and yard', off: () => { cottage.group.visible = yard.group.visible = false }, on: () => { cottage.group.visible = yard.group.visible = true } },
@@ -732,8 +727,6 @@ function step(dt: number, time: number) {
   grass.update(camera, player.pos)
   focus.value = camera.position.distanceTo(stage === 'waking' ? hearth.group.position : athome() ? tmp.set(BY_FIRE.x, 1, BY_FIRE.z) : opening.outside ? tmp.set(COTTAGE.x, 1, COTTAGE.z) : player.pos)
   sky.update(athome() ? COZY_HOUR : clock, wake, stage === 'waking' ? tmp.set(HEARTH.x - 4, 0, HEARTH.z + 14) : athome() ? tmp.set(COTTAGE.x, 0, COTTAGE.z) : opening.outside ? tmp.set(COTTAGE.x, 0, COTTAGE.z) : player.pos, camera.position)
-  shafts.update(sky.dir, sky.sun.color, sky.night, sky.sun.target.position, stage === 'waking' ? THREE.MathUtils.smoothstep(wakeTime, 2, 5) : 0)
-  shafts.group.visible &&= level() < LOW && !without.beams
   indoors.update(dt, time, wake, camera.position, athome() ? 1 : opening.fire, opening.lamp, torch.lit ? { at: torch.tip(torchAt), flame: torch.flame } : null, athome())
   const atHome = athome() ? 0.55 : indoors.inside ? opening.fire * 0.55 : 0, fireNear = lit && !indoors.inside ? Math.max(0, 1 - Math.hypot(HEARTH.x - player.pos.x, HEARTH.z - player.pos.z) / 18) : atHome
   pond.update(dt, time, player, wake, sky)
@@ -815,7 +808,7 @@ if (touring) {
   void makeRoute({
     renderer, pictures, draw,
     details: [{ name: 'High detail', level: 0 }, { name: 'Middle detail', level: MIDDLE }, { name: 'Low detail', level: LOW }],
-    trials: [...trials.filter((t) => ['Without light beams', 'Without soft effects', 'Without grass', 'Without trees', 'Without moving shadows'].includes(t.name)),
+    trials: [...trials.filter((t) => ['Without soft effects', 'Without grass', 'Without trees', 'Without moving shadows'].includes(t.name)),
       { name: 'With lighter smooth edges', off: () => lookAt.smooth(0, true), on: setDetail }],
     pin: (to) => { pinned = to; setDetail() },
     start: () => {
