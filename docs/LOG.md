@@ -2,6 +2,10 @@
 
 What has been done, newest first. What comes next is in [PLAN.md](PLAN.md). Pictures of each version are listed in [VERSIONS.md](VERSIONS.md).
 
+## 2026-12-30
+
+- **Version 5.16: the gate lamp in its place, and warmer light.** The narrative lead said the lamp stood in the wrong place. It stood alone in the grass across the path, about three metres from the gate. It now stands by the fence beside the gate, its light comes from the lamp itself, stays there after the Hearth is lit, and clears a little further so the thicket still opens. Asked for after a video of another game: soft light beams in the morning and evening, faint at noon, strongest as the mist lifts, and only where the mist is gone (`src/world/shafts.ts`). They are one drawing call and are off on low detail. Lamp and gate light is more golden, night mist is bluer, and glows fade out softly instead of ending in a ring. The speed route now also times high detail without the beams. Their cost on a real computer is not measured yet.
+
 ## 2026-12-28
 
 - **Version 5.15 measured on the Mac (Apple M1, 1440 x 733, 2 dots per pixel), one run.** High detail: typical 27.0 ms, middle 16.1, low 14.5. On high detail, one change at a time saves: grass 6.5 ms, soft effects 5, lighter edge smoothing 3.6, moving shadows 1.7, trees 1.6. High paints about 3.2 million dots here and middle 1.6 million, against 1.6 and 1.0 million on the Windows laptop. On both computers low is only about 1.6 ms faster than middle, so about 14 to 15 ms remain that the detail steps do not touch. What that remainder is made of has not been measured.

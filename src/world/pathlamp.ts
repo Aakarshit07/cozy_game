@@ -4,7 +4,9 @@ import { glow } from './buildings'
 import { lambert } from './mist'
 import { fromYard, height } from './terrain'
 
-export const GATE_LAMP = { ...fromYard(4.6, 10.6), clears: 13.5 }
+const LAMP = { x: 5.05, z: 8.55 }, GLASS = 1.72
+export const GATE_LAMP = { ...fromYard(LAMP.x, LAMP.z), clears: 15.5 }
+export const LAMPLIGHT = new THREE.Vector3(LAMP.x - 0.1, height(GATE_LAMP.x, GATE_LAMP.z) + GLASS + 0.25, LAMP.z + 0.4)
 
 export function makePathLamp({ x, z }: { x: number; z: number }) {
   const group = new THREE.Group(), still = new THREE.Group(), wood = lambert({ color: '#7a5c42' }), iron = lambert({ color: '#4d474f' }), tin = lambert({ color: '#8b9599' }), stone = lambert({ color: '#a9a094' })
@@ -15,11 +17,11 @@ export function makePathLamp({ x, z }: { x: number; z: number }) {
   still.add(mesh(new THREE.ConeGeometry(0.26, 0.2, 4).rotateY(Math.PI / 4), tin, 0, 2, 0), mesh(new THREE.TorusGeometry(0.045, 0.01, 6, 14), iron, 0, 2.13, 0), mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.07, 10), tin, 0, 1.58, 0), mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.07, 6), lambert({ color: '#f6ecd2' }), 0, 1.65, 0))
   still.position.set(x, y, z)
   still.rotation.y = 0.4
-  const pane = mesh(new THREE.BoxGeometry(0.19, 0.3, 0.19), glass, x, y + 1.72, z), halo = glow('#ffb45e', 2.4, 0), core = glow('#fff1c4', 0.5, 0)
+  const pane = mesh(new THREE.BoxGeometry(0.19, 0.3, 0.19), glass, x, y + GLASS, z), halo = glow('#ffa648', 3.4, 0), core = glow('#fff1c4', 0.5, 0)
   pane.rotation.y = 0.4
   pane.castShadow = false
   pane.visible = false
-  halo.position.set(x, y + 1.74, z)
+  halo.position.set(x, y + GLASS + 0.02, z)
   core.position.copy(halo.position)
   group.add(pane, halo, core)
   return {

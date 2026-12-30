@@ -15,7 +15,7 @@ const STOPS: Stop[] = [
   { t: 1.0, top: '#1a35a4', low: '#3c60d0', air: '#2b4abc', sun: '#6484ff', power: 1.7, fill: 2.0, ground: '#2c48a8' },
 ]
 const GREY_DAY = new THREE.Color('#aab5bb')
-const GREY_NIGHT = new THREE.Color('#2f3b4b')
+const GREY_NIGHT = new THREE.Color('#283a5a')
 
 const HUES = STOPS.map((s) => ({ top: new THREE.Color(s.top), low: new THREE.Color(s.low), air: new THREE.Color(s.air), sun: new THREE.Color(s.sun), ground: new THREE.Color(s.ground) }))
 
@@ -28,7 +28,7 @@ export class Sky {
   night = 0
   private top = new THREE.Color()
   private low = new THREE.Color()
-  private dir = new THREE.Vector3()
+  dir = new THREE.Vector3()
   private lit = new THREE.Vector3(0, 1, 0)
   private u = {
     uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uGrey: { value: new THREE.Color() },
