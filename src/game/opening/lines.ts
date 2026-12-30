@@ -39,7 +39,7 @@ const LINES = {
   tools: { sister: ['Two sets of tools. Two people worked here.'], brother: ['Two sets of tools. That’s one each.'] },
   plans: { sister: ['Tin bends. Reeds twist. Poles hold things up.', 'Good. I’m not wasting any of it.'], brother: ['Tin, reeds and poles.', 'That’s going to be something. I’ll know what when I see it.'] },
   tin: { sister: ['A good sheet of tin, just banging about.', 'You’re coming with me.'], brother: ['A piece of tin! It makes thunder. Listen.', 'Wobble, wobble.'] },
-  dusk: ['It’s getting dark already.', 'There’s an old lamp just outside our gate.'],
+  dusk: ['It’s getting dark already.', 'There’s an old lantern by our gate.'],
   wick: ['The wick is fresh. It only needs a flame. My torch would do.'],
   path: { sister: ['Somebody got this ready.', 'Reeds, over in that thicket. And good straight poles. I can use those.'], brother: ['Somebody forgot to light it.', 'Oh, look. Little lights, by those reeds. And nice straight poles.'] },
   bundle: { sister: ['That’s a good bundle. Home, before something else wants mending.'], brother: ['That’s plenty. I look like a hedge.'] },

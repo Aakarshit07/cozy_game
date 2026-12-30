@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergeStill } from '../../../engine/perf/merge.three.ts'
 import { LEANTO, cutAt, makeLeanTo, place, type LeanToState } from '../../world/leanto'
-import { GATE_LAMP, makePathLamp } from '../../world/pathlamp'
+import { GATE_LAMP, makeGateLamp } from '../../world/gatelamp'
 import { PICKS, THICKET, makeThicket } from '../../world/thicket'
 import { height } from '../../world/terrain'
 import { glow } from '../../world/buildings'
@@ -22,7 +22,7 @@ type Deed = { label: string; run: () => void } | null
 export function makeErrands({ player, sound, dust, sparks, scenery, torch, opening, night, found, outside }: Needs) {
   const saved = save.section('errands', () => ({ picked: [...picked] })) as { picked?: unknown } | undefined
   const picked = new Set(Array.isArray(saved?.picked) ? saved.picked.filter((t): t is string => typeof t === 'string') : [])
-  const leanto = makeLeanTo(), lamp = makePathLamp(GATE_LAMP), thicket = makeThicket(), looks = makeLooks(), bundle = makeBundle(), still = new THREE.Group(), group = new THREE.Group()
+  const leanto = makeLeanTo(), lamp = makeGateLamp(), thicket = makeThicket(), looks = makeLooks(), bundle = makeBundle(), still = new THREE.Group(), group = new THREE.Group()
   const steps = () => opening().steps, step = () => steps().step
   const far = (p: { x: number; z: number }) => Math.hypot(p.x - player.pos.x, p.z - player.pos.z)
   const count = (id: Step, most: number) => (steps().past(id) ? most : step() === id ? steps().got : 0)
@@ -35,7 +35,7 @@ export function makeErrands({ player, sound, dust, sparks, scenery, torch, openi
   mergeStill(bundle, { alike })
   player.rig.body.add(bundle)
   leanto.root.add(drawn)
-  still.add(leanto.root, lamp.still)
+  still.add(leanto.root)
   const plants = (['reeds', 'poles'] as const).flatMap((kind) => thicket[kind].spots.slice(0, PICKS[kind]).map((s, i) => ({ ...s, id: `${kind} ${i}`, kind, i })))
   for (const p of plants) if (picked.has(p.id)) thicket[p.kind].show(p.i, false)
   const hint = glow('#ffd08a', 1.1, 0), hints = plants.map((p) => { const h = glow('#ffd08a', 0.9, 0); h.position.set(p.x, height(p.x, p.z) + 0.7, p.z); return h })
@@ -43,7 +43,7 @@ export function makeErrands({ player, sound, dust, sparks, scenery, torch, openi
 
   const trunk = Array.from({ length: LEANTO.cuts }, (_, i) => ({ ...cutAt(i + 1), r: 0.36, slip: true }))
   const slump = [-0.55, 0.55].map((x) => ({ ...place(x, 0.1), r: 0.5, slip: false }))
-  const solids = [...trunk, ...slump, ...[-0.55, 0, 0.55].map((x) => ({ ...place(x, -0.45), r: 0.42, slip: false })), ...[-1, 1].map((s) => ({ ...place(s * 1.12, 0.72), r: 0.18, slip: true })), lamp.solid, thicket.solid]
+  const solids = [...trunk, ...slump, ...[-0.55, 0, 0.55].map((x) => ({ ...place(x, -0.45), r: 0.42, slip: false })), ...[-1, 1].map((s) => ({ ...place(s * 1.12, 0.72), r: 0.18, slip: true })), thicket.solid]
 
   const puff = (p: { x: number; z: number }, up: number, colours: string[]) => { const y = height(p.x, p.z) + up; for (let i = 0; i < 16; i++) dust.add(p.x + (Math.random() - 0.5) * 0.8, y, p.z + (Math.random() - 0.5) * 0.8, { v: [0, 1.1, 0], spread: 1.1, life: 0.8, size: 0.11, g: 3, color: colours[i % colours.length] }) }
   const did = (id: Step, line: Parameters<Opening['speak']>[0]) => { if (!opening().count(id) || step() === id) return; opening().thoughts.clear(); opening().speak(line) }
@@ -64,7 +64,7 @@ export function makeErrands({ player, sound, dust, sparks, scenery, torch, openi
       if (e !== 'flare') return
       burn = 0
       sound.kindle()
-      for (let i = 0; i < 18; i++) sparks.add(lamp.x, height(lamp.x, lamp.z) + 1.75, lamp.z, { v: [0, 0.7, 0], spread: 0.6, life: 1.2, size: 0.05, color: '#ffc46a' })
+      for (let i = 0; i < 18; i++) sparks.add(lamp.x, height(lamp.x, lamp.z) + GATE_LAMP.up, lamp.z, { v: [0, 0.7, 0], spread: 0.6, life: 1.2, size: 0.05, color: '#ffc46a' })
       opening().finish('lamp')
       opening().thoughts.clear()
       opening().speak('path')
@@ -98,9 +98,9 @@ export function makeErrands({ player, sound, dust, sparks, scenery, torch, openi
       if (s === 'posts' && far(place(0, 1.2)) < NEAR.build) return { label: 'Raise a post', run: raise }
       if (s === 'boards' && far(place(0, 1)) < NEAR.build) return { label: 'Lift the roof boards', run: roof }
       if (s === 'lamp' && far(lamp) < NEAR.lamp) {
-        if (torch.lit) return { label: 'Light the lamp', run: kindle }
+        if (torch.lit) return { label: 'Light the lantern', run: kindle }
         if (night() && torch.rules.sticks > 0) return { label: 'Light a torch', run: opening().lightTorch }
-        return { label: 'Look at the lamp', run: () => { if (!opening().thoughts.busy) opening().speak('wick') } }
+        return { label: 'Look at the lantern', run: () => { if (!opening().thoughts.busy) opening().speak('wick') } }
       }
       if (s === 'reeds') {
         const p = plants.filter((p) => !picked.has(p.id) && far(p) < NEAR.pick).sort((a, b) => far(a) - far(b))[0]

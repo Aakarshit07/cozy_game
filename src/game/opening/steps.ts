@@ -25,7 +25,7 @@ export const STEPS = rows([
   { id: 'posts', goal: 'Raise the two front posts.', inside: false, warm: true, count: 2, keep: true },
   { id: 'boards', goal: 'Lift the roof boards back into place.', inside: false, warm: true, count: 3, keep: true },
   { id: 'second', goal: 'Look in the next house.', inside: false, warm: true, count: PAIR, keep: true },
-  { id: 'lamp', goal: 'Light the lamp by the gate.', inside: false, warm: true },
+  { id: 'lamp', goal: 'Light the lantern by the gate.', inside: false, warm: true },
   { id: 'reeds', goal: 'Gather reeds and poles in the thicket.', inside: false, warm: true, count: BUNDLE, keep: true },
   { id: 'evening', goal: 'Go home and rest by the fire.', inside: false, warm: true },
   { id: 'photo', goal: 'Look at the picture by the fireplace.', inside: true, warm: true },

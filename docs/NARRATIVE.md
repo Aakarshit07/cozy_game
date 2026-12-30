@@ -397,7 +397,7 @@ Feeling: curious, then amazed, then at home.
 
 The workbench has no list of recipes. It offers something once the hero has seen what it is for.
 
-**The path lamps.** Three old lamps stand between the house and the Hearth. A stick lit at one lamp lights the next, so the hero carries the fire up the path. A lamp with a hood stays lit. The sibling had trimmed the first one as a light to come home by, and ran out of time to light it.
+**The path lamps.** Three old lamps stand between the house and the Hearth. The first is the small lantern already on the garden gate, with no post of its own. A stick lit at one lamp lights the next, so the hero carries the fire up the path. A lamp with a hood stays lit. The sibling had trimmed the first one as a light to come home by, and ran out of time to light it.
 
 #### Day one. Something to eat
 
@@ -406,7 +406,7 @@ The workbench has no list of recipes. It offers something once the hero has seen
 3. **Home again.** **Goal: Take the pot home.** Over the fireplace there is only a pale ring where a pot and its iron hook used to hang. Whoever left took them for the road. Sister: "Of course it is." Brother: "Cold mushrooms, then."
 4. **The lean-to.** Behind the house a tree has fallen on a small roof. **Goal: Cut the tree away**, then **Raise the posts**, then **Lay the roof back.** Under it stands a workbench with two sets of tools, one very tidy and one not. Sister, seeing the brother's: "Who puts a hammer in a jam jar?" Brother, seeing the sister's: "They're all in order. I'm scared to touch them."
 5. **The second house.** **Goal: Look in the next house.** Tomato seeds, a coat, and paw prints by the door. A sheet of tin from the gutter bangs in the wind.
-6. **The first lamp.** Dusk. The lamp by the gate has a fresh, trimmed wick. **Goal: Light the lamp by the gate.** The mist steps back, and there is a path. Sister: "Somebody got this ready." Brother: "Somebody forgot to light it."
+6. **The first lamp.** Dusk. The small lantern on the gate has a fresh, trimmed wick. **Goal: Light the lantern by the gate.** The mist steps back, and there is a path. Sister: "Somebody got this ready." Brother: "Somebody forgot to light it."
 7. **The thicket.** Fireflies, and the first place that is pretty by night. **Goal: Bring home reeds and poles.**
 8. **Evening.** **Goal: Rest by the fire.** The day's finds stand on the shelf.
 

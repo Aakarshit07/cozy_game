@@ -5,7 +5,7 @@ import { COTTAGE, YARD, fromYard, height, rng } from './terrain'
 import { BLOCK, Bits, box, mesh, pick } from './bits'
 import { bloomMat, roseGeometry } from './house/blooms'
 import { sprigCard, sprigMaterial } from './leaves'
-import { LAMPLIGHT } from './pathlamp'
+import { LAMPLIGHT } from './gatelamp'
 import type { Circle } from './plants'
 import type { Mess, Piece } from './storm'
 
@@ -201,5 +201,5 @@ export function makeYard(lampGlass: THREE.Material) {
   g.add(planks.build(BLOCK), stones.build(), leaves.build(), roses.build(false), logs.build(new THREE.CylinderGeometry(0.13, 0.13, 0.75, 6, 1, true).rotateZ(Math.PI / 2)), ends.build(false))
   g.position.set(COTTAGE.x, 0, COTTAGE.z)
   g.rotation.y = COTTAGE.turn
-  return { group: g, solids, rails, can, messes, lights, update: (wake: number, night: number, lamp = 0) => { gateLight.position.copy(lamp > 0 ? LAMPLIGHT : byGate); gateLight.intensity = Math.max(wake, lamp) * night * 14 } }
+  return { group: g, solids, rails, can, messes, lights, update: (wake: number, night: number, lamp = 0) => { gateLight.position.copy(lamp > wake ? LAMPLIGHT : byGate); gateLight.intensity = Math.max(wake, lamp) * night * 14 } }
 }

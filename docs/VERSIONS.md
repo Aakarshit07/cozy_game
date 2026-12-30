@@ -32,5 +32,6 @@
 | v5.14 | Automatic quality has a real middle step that keeps the soft effects, and the speed route shows what each part costs | Same look as v5.12 on high and low |
 | v5.15 | The middle step smooths edges more cheaply, and thin reeds stay whole | Same look as v5.12 on high and low |
 | v5.16 | The gate lamp beside the gate, light beams in the morning and evening, and warmer lamplight against a bluer night | `docs/screenshots/v5.16` |
+| v5.17 | No separate lamp post: the hero lights the lantern on the gate | `docs/screenshots/v5.17` |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).

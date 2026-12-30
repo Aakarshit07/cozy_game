@@ -276,8 +276,8 @@ export function makeOpening(it: Parts) {
       if (steps.past('rest')) it.hour(steps.past('second') && !steps.past('evening') ? DUSK : MORNING)
     },
     get goal() {
-      if (steps.step === 'lamp' && !it.night()) return 'Go back to the old lamp by the gate.'
-      if (steps.step === 'lamp' && !torch.lit) return torch.rules.sticks ? 'Light a torch, then light the lamp by the gate.' : 'Gather a small stick for a torch.'
+      if (steps.step === 'lamp' && !it.night()) return 'Go back to the old lantern by the gate.'
+      if (steps.step === 'lamp' && !torch.lit) return torch.rules.sticks ? 'Light a torch, then light the lantern by the gate.' : 'Gather a small stick for a torch.'
       if (steps.step !== 'look' || torch.lit) return steps.goal
       return torch.rules.sticks ? 'Light the torch, then see how far the mist has moved.' : 'Gather a small stick for the torch.'
     },
