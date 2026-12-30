@@ -18,6 +18,7 @@ export type Piece = {
   hides?: Match[]
   covers?: string[]
   locked?: boolean
+  for?: string
 }
 export type Worn = { piece: string; dyes: string[] }
 export type Outfit = Record<string, Worn>
@@ -36,7 +37,9 @@ export function createWardrobe(catalog: Catalog) {
   const listeners = new Set<(changed: string[]) => void>()
   const tints = new Map<string, string[]>()
   let unlocked = new Set(catalog.pieces.filter((p) => !p.locked).map((p) => p.id))
-  let worn = copy(start)
+  let worn = copy(start), wearer: string | null = null, usual: Outfit = start
+  const suits = (p: Piece) => !p.for || !wearer || p.for === wearer
+  const mayWear = (p: Piece) => unlocked.has(p.id) && suits(p)
 
   const fits = (match: Match, p: Piece) => match === p.id || match === p.slot || (match[0] === '#' && !!p.tags?.includes(match.slice(1)))
   const names = (list: Match[] | undefined, p: Piece) => !!list?.some((m) => fits(m, p))
@@ -50,7 +53,7 @@ export function createWardrobe(catalog: Catalog) {
     for (const o of losers) { delete next[o.slot]; removed.push(o.id) }
     for (const o of losers) {
       if (slots.get(o.slot)!.optional) continue
-      const swap = catalog.pieces.find((c) => c.slot === o.slot && unlocked.has(c.id) && !hides(c, p) && !inside(next).some((q) => clash(c, q)))
+      const swap = catalog.pieces.find((c) => c.slot === o.slot && mayWear(c) && !hides(c, p) && !inside(next).some((q) => clash(c, q)))
       if (!swap) return
       next[o.slot] = { piece: swap.id, dyes: [...(tints.get(swap.id) ?? swap.dyes)] }
     }
@@ -64,38 +67,38 @@ export function createWardrobe(catalog: Catalog) {
   }
   const goodDye = (slot: string, id: unknown) => palette(slot).some((d) => d.id === id)
 
-  function check(raw: unknown): { outfit: Outfit; dropped: string[] } {
+  function check(raw: unknown, allowed = mayWear, first = usual): { outfit: Outfit; dropped: string[] } {
     const dropped: string[] = []
     let outfit: Outfit = {}
     const given = isRecord(raw) ? raw : {}
     for (const s of catalog.slots) {
       const w = Object.hasOwn(given, s.id) ? given[s.id] : undefined
       const p = isRecord(w) && typeof w.piece === 'string' ? pieces.get(w.piece) : undefined
-      if (p && p.slot === s.id && unlocked.has(p.id) && !inside(outfit).some((o) => clash(o, p))) {
+      if (p && p.slot === s.id && allowed(p) && !inside(outfit).some((o) => clash(o, p))) {
         const dyes = isRecord(w) && Array.isArray(w.dyes) ? w.dyes : []
         outfit[s.id] = { piece: p.id, dyes: p.dyes.map((d, i) => (goodDye(s.id, dyes[i]) ? dyes[i] : d)) }
       } else if (w) dropped.push(p?.id ?? s.id)
     }
     for (const s of catalog.slots) if (!s.optional && !outfit[s.id]) {
-      const spare = catalog.pieces.filter((p) => p.slot === s.id && unlocked.has(p.id))
-      const first = start[s.id].piece
-      spare.sort((a, b) => Number(b.id === first) - Number(a.id === first))
+      const spare = catalog.pieces.filter((p) => p.slot === s.id && allowed(p))
+      const best = first[s.id] ?? start[s.id]
+      spare.sort((a, b) => Number(b.id === best.piece) - Number(a.id === best.piece))
       const p = spare.find((p) => !inside(outfit).some((o) => clash(o, p)))
-      if (!p) return { outfit: copy(start), dropped: [...dropped, ...Object.values(outfit).map((w) => w.piece)] }
-      outfit[s.id] = { piece: p.id, dyes: [...(p.id === first ? start[s.id].dyes : p.dyes)] }
+      if (!p) return { outfit: copy(first), dropped: [...dropped, ...Object.values(outfit).map((w) => w.piece)] }
+      outfit[s.id] = { piece: p.id, dyes: [...(p.id === best.piece ? best.dyes : p.dyes)] }
     }
     return { outfit, dropped }
   }
 
   return {
     slots: catalog.slots as readonly Slot[],
-    choices: (slot: string) => catalog.pieces.filter((p) => p.slot === slot && unlocked.has(p.id)),
+    choices: (slot: string) => catalog.pieces.filter((p) => p.slot === slot && mayWear(p)),
     dyes: (slot: string) => palette(slot) as readonly Dye[],
     piece: (id: string) => pieces.get(id),
     outfit: () => copy(worn),
     wear(id: string, dyes?: string[]): Result {
       const p = pieces.get(id)
-      if (!p || !unlocked.has(id)) return { ok: false, removed: [] }
+      if (!p || !mayWear(p)) return { ok: false, removed: [] }
       const base = tints.get(id) ?? p.dyes
       const done = settle(worn, p.slot, { piece: id, dyes: base.map((d, i) => (goodDye(p.slot, dyes?.[i]) ? dyes![i] : d)) })
       if (!done) return { ok: false, removed: [] }
@@ -114,13 +117,18 @@ export function createWardrobe(catalog: Catalog) {
       commit({ ...worn, [slot]: { ...w, dyes: w.dyes.map((d, i) => (i === part ? dye : d)) } })
       return true
     },
+    dressFor(who: string | null, outfit: Outfit = start) {
+      wearer = who
+      usual = copy(check(outfit, mayWear, start).outfit)
+      commit(check(worn).outfit)
+    },
     wearAll(outfit: Outfit) { commit(check(outfit).outfit) },
     hiddenBy(slot: string): string | undefined {
       const p = worn[slot] && pieces.get(worn[slot].piece)!
       return p && inside(worn).find((o) => hides(o, p))?.slot
     },
     look(outfit?: Outfit): Shown[] {
-      const shown = outfit ? check(outfit).outfit : worn
+      const shown = outfit ? check(outfit, (p) => unlocked.has(p.id), start).outfit : worn
       const on = catalog.slots.flatMap((s) => (shown[s.id] ? [pieces.get(shown[s.id].piece)!] : []))
       const seen = on.filter((p) => !on.some((o) => hides(o, p)))
       return seen.map((p) => ({
@@ -137,7 +145,7 @@ export function createWardrobe(catalog: Catalog) {
         const open = catalog.slots.filter((s) => !keep.includes(s.id)).sort((a, b) => Number(!!a.optional) - Number(!!b.optional))
         const stuck = open.some((s) => {
           if (s.optional && r() < 0.3) return false
-          const can = catalog.pieces.filter((p) => p.slot === s.id && unlocked.has(p.id) && !inside(next).some((o) => clash(o, p) || hides(o, p) || hides(p, o)))
+          const can = catalog.pieces.filter((p) => p.slot === s.id && mayWear(p) && !inside(next).some((o) => clash(o, p) || hides(o, p) || hides(p, o)))
           if (!can.length) return !s.optional
           next[s.id] = { piece: can[(r() * can.length) | 0].id, dyes: [] }
           return false
@@ -175,7 +183,7 @@ export function createWardrobe(catalog: Catalog) {
       if (!isRecord(data)) return { dropped: [] }
       const list = Array.isArray(data.unlocked) ? data.unlocked : []
       unlocked = new Set(catalog.pieces.filter((p) => !p.locked || list.includes(p.id)).map((p) => p.id))
-      const { outfit, dropped } = check(isRecord(data.worn) ? data.worn : start)
+      const { outfit, dropped } = check(isRecord(data.worn) ? data.worn : usual)
       commit(outfit)
       return { dropped }
     },

@@ -3,6 +3,8 @@ import type { Dye } from '../../engine/wardrobe/index.ts'
 import { height } from '../world/terrain'
 import type { Circle } from '../world/plants'
 import { wardrobe } from './clothes'
+import { chosen } from './choosing'
+import { dressFor } from './people'
 import type { Player } from './player'
 import { save } from './save'
 
@@ -15,6 +17,7 @@ const CLOSE = new Set(['hat', 'hair', 'skin', 'neck'])
 
 export function makeDressing(player: Player, panel: HTMLElement, button: HTMLButtonElement) {
   wardrobe.restore(save.section('wardrobe', () => wardrobe.toJSON()))
+  dressFor(chosen()?.person ?? 'sister')
   player.rig.dress(wardrobe.look())
 
   let slot = 'hat', part = 0, open = false, whole = false, before: Element | null = null

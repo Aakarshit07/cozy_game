@@ -190,3 +190,21 @@ test('look can show another outfit without putting it on', () => {
   assert.deepEqual(w.outfit(), before)
   assert.equal(changes, 0)
 })
+test('a wearer only ever gets their own pieces and the shared ones', () => {
+  const c = catalog(), own: Record<string, string> = { gown: 'ann', skirt: 'ann', bob: 'ann', vest: 'ben', shirt: 'ben' }
+  c.pieces.push({ id: 'crop', slot: 'hair', name: 'Crop', dyes: ['dark'], for: 'ben' }, { id: 'smock', slot: 'top', name: 'Smock', dyes: ['oat'] })
+  for (const p of c.pieces) if (own[p.id]) p.for = own[p.id]
+  const w = createWardrobe(c), usual: Outfit = { hair: { piece: 'crop', dyes: ['fair'] }, top: { piece: 'shirt', dyes: ['blue'] }, legs: { piece: 'trousers', dyes: ['soot'] }, feet: { piece: 'shoes', dyes: ['oat'] } }
+  w.wear('gown'); w.wear('cap')
+  w.dressFor('ben', usual)
+  assert.deepEqual([w.outfit().hair, w.outfit().top, w.outfit().hat?.piece], [usual.hair, usual.top, 'cap'])
+  assert.equal(w.wear('gown').ok, false)
+  assert.deepEqual(w.choices('top').map((p) => p.id), ['shirt', 'smock'])
+  const theirs = (o: Outfit) => Object.values(o).every((x) => [undefined, 'ben'].includes(c.pieces.find((p) => p.id === x.piece)!.for))
+  for (let i = 0; i < 500; i++) { const o = w.random(i); assert.ok(theirs(o)); sound(o, c); w.wearAll(o); assert.ok(theirs(w.outfit())) }
+  w.restore({ worn: { hair: { piece: 'bob', dyes: ['dark'] }, top: { piece: 'gown', dyes: ['red'] } } })
+  assert.ok(theirs(w.outfit()))
+  assert.equal(w.look({ ...usual, top: { piece: 'gown', dyes: ['blue'] } }).find((l) => l.slot === 'top')!.piece, 'gown')
+  w.dressFor(null)
+  assert.equal(w.wear('gown').ok, true)
+})

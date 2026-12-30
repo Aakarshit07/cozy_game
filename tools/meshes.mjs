@@ -28,6 +28,7 @@ const { rows, missed } = await p.evaluate(async () => {
     }
   })
   look('')
+  wardrobe.dressFor(null)
   const missed = new Set(wardrobe.slots.flatMap((s) => wardrobe.choices(s.id).map((c) => c.id)))
   for (let seed = 1; seed < 200 && missed.size; seed++) {
     const outfit = wardrobe.random(seed), fresh = Object.values(outfit).filter((w) => missed.has(w.piece))

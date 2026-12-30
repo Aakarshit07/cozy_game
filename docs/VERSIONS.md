@@ -35,5 +35,6 @@
 | v5.17 | No separate lamp post: the hero lights the lantern on the gate | `docs/screenshots/v5.17` |
 | v5.18 | No light beams | Same look as v5.17, without the beams |
 | v5.19 | A button on the title screen that skips to after the Hearth is lit | `docs/screenshots/v5.19` |
+| v5.20 | Each sibling has their own clothes, and the rest are unisex | `docs/screenshots/v5.20` |
 
 To recapture the screenshots: `npm run dev -- --port 5199`, then `node tools/shots.mjs <folder> day,door,night` (or `play` to run the whole scene).

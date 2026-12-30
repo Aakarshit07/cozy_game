@@ -36,7 +36,8 @@ const NEAR = { pegs: 1.35, byPegs: 0.95, picture: 1.5, fireplace: 1.75 }
 const GLOWS: Partial<Record<Step, string>> = { first: 'door', posts: 'door', boards: 'door', reeds: 'door', find: 'door', cold: 'pegs', note: 'letter', dark: 'door', home: 'fireplace', food: 'door', pot: 'fireplace', clear: 'door', second: 'door', lamp: 'door', evening: 'fireplace', pillow: 'pillow', trail: 'door', shutter: 'door', sticks: 'door', look: 'door', rest: 'fireplace', photo: 'picture' }
 const HOLD = 0.6
 const COLD = { breath: 2.7, shiver: 8 }
-const NIGHTWEAR: Outfit = { top: { piece: 'tunic', dyes: ['cream'] }, bottom: { piece: 'loose-trousers', dyes: ['linen'] }, feet: { piece: 'clogs', dyes: ['walnut', 'cream'] } }
+const NIGHTSHIRT: Record<Person, Outfit[string]> = { sister: { piece: 'tunic', dyes: ['cream'] }, brother: { piece: 'jumper', dyes: ['cream', 'linen'] } }
+const NIGHTWEAR: Outfit = { bottom: { piece: 'loose-trousers', dyes: ['linen'] }, feet: { piece: 'clogs', dyes: ['walnut', 'cream'] } }
 
 const TUCK = { x: 2.34, y: 0.64, z: -1.49, long: 1.15, rise: 0.24, colours: ['#c25b52', '#e8d9b8', '#5f7fa8', '#d9a24e', '#7a9a6e'] }
 const FLY = { long: 11, snore: 2.7 }
@@ -255,7 +256,7 @@ export function makeOpening(it: Parts) {
       if (steps.past('photo')) return
       hang()
       if (steps.step === 'asleep') {
-        wardrobe.wearAll({ hair: LOOKS[it.person()].hair, skin: LOOKS[it.person()].skin, ...NIGHTWEAR })
+        wardrobe.wearAll({ hair: LOOKS[it.person()].hair, skin: LOOKS[it.person()].skin, top: NIGHTSHIRT[it.person()], ...NIGHTWEAR })
         fly = 0
         snored = 1.4
         ui.skip.hidden = false

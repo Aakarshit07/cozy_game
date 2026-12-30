@@ -135,6 +135,7 @@ if (which === 'play') {
       cam.aspect = W / H; cam.fov = 26; cam.updateProjectionMatrix()
       const a = Math.atan2(sun.position.x - sun.target.position.x, sun.position.z - sun.target.position.z)
       cam.position.set(q.x + Math.sin(a) * 4.4, q.y + 1.2, q.z + Math.cos(a) * 4.4); cam.lookAt(q.x, q.y + 0.9, q.z)
+      wardrobe.dressFor(null)
       for (let i = 0; i < 40; i++) {
         wardrobe.wearAll(wardrobe.random(i + 1))
         player.group.rotation.y = a + (i % 4 === 3 ? Math.PI - 0.6 : i % 2 ? 0.6 : -0.5)

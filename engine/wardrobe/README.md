@@ -41,6 +41,8 @@ locker.wearAll(locker.random(42, { keep: ['pack'] }))
 - `hides`: the other piece stays on but leaves `look()`, and returns when it can be seen. Choosing a hidden piece takes off whatever hides it.
 - `covers`: free names for areas. Other pieces get them in `covered`, so your drawing can trim what is beneath.
 
+**Who may wear what**: a piece with `for: 'pilot'` is only for that wearer, and a piece without `for` suits everyone. `dressFor('pilot', usual)` sets the wearer, takes off what is not theirs, and fills required slots from their usual outfit. `dressFor(null)` lifts the rule. `look(outfit)` ignores the wearer.
+
 **Random outfits** use one strong colour, a neighbour or opposite of it, and `neutral` dyes. Slots marked `free` take any colour.
 
 **Saving**: `restore(data)` accepts anything `toJSON()` ever gave. Unknown pieces and dyes are dropped, required slots refilled, and `{ dropped }` names what went.

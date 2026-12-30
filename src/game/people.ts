@@ -12,4 +12,5 @@ export const LOOKS: Record<Person, Outfit> = {
     top: { piece: 'knotted', dyes: ['ink', 'cream'] }, bottom: { piece: 'loose-trousers', dyes: ['ink'] }, feet: { piece: 'tall-laced', dyes: ['soot', 'cream'] }, bag: { piece: 'strap', dyes: ['soot'] },
   },
 }
-export const wearLook = (who: Person) => wardrobe.wearAll(LOOKS[who])
+export const dressFor = (who: Person) => wardrobe.dressFor(who, LOOKS[who])
+export const wearLook = (who: Person) => { dressFor(who); wardrobe.wearAll(LOOKS[who]) }
